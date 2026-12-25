@@ -130,7 +130,7 @@ cR=.34;cM=.55;cC=1.;cE=vec3(0.);float ao=vD.y;
       col*=mix(.35,1.,ao);diffuseColor.rgb=col;}
     float gAO=ao;`)
   .replace('#include <color_fragment>', '').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=cM;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=cE;')
-  .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat=cC;')
+  .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nmaterial.clearcoat=cC;{vec3 wn=inverseTransformDirection(normal,viewMatrix),wv=normalize(vFogW);float fr=.20+.80*pow(1.-max(dot(-wv,wn),0.),4.);totalEmissiveRadiance+=lampR(vFogW+cameraPosition,reflect(wv,wn))*fr*max(cC,.15)*11.;}`)
   // fake moving scenery in the reflections: dark tree line that streams past, plus occlusion of bounced light near the ground
   .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replace('vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );', `vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );
       {vec3 wp=vFogW+cameraPosition;vec2 q=(wp.xz+reflectVec.xz*14.)/38.;float t=texture2D(uNoise,q).r*.30+texture2D(uNoise,q*3.7).g*.10-.055;float e=reflectVec.y;float k=smoothstep(t+.05,t-.02,e)*smoothstep(-.25,.0,e);envMapColor.rgb*=mix(1.,.30,k*(1.-roughness*.6));}`))

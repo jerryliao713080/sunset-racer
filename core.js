@@ -1,6 +1,6 @@
 'use strict';
 /* Shared helpers, global shader patches, textures and geometry tools. Everything hangs off window.G */
-window.G = { parts: [] };
+window.G = { parts: [], builds: [], anim: [], trash: [] };
 (() => {
 const G = window.G;
 G.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -17,27 +17,37 @@ G.fbm = (x, y, o = 5) => { let s = 0, a = .5, n = 0; for (let i = 0; i < o; i++)
 
 G.init = THREE => {
   G.THREE = THREE;
-  G.sunAz = Math.atan2(.80, -.60); const el = 19 * Math.PI / 180;
-  G.sun = new THREE.Vector3(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el));
-  G.SZ = 1536;
-  G.U = { uTime: { value: 0 }, uSun: { value: G.sun }, uSunAz: { value: G.sunAz }, uHT: { value: null }, uNoise: { value: null }, uSky: { value: null } };
+  const v3 = (a, b, c) => new THREE.Vector3(a, b, c), blk = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blk.needsUpdate = true;
+  G.sun = v3(0, 1, 0); G.world = new THREE.Group(); G.scene.add(G.world); G.blk = blk;
+  G.U = { uTime: { value: 0 }, uSun: { value: G.sun }, uSunAz: { value: 0 }, uHT: { value: blk }, uNoise: { value: null }, uSky: { value: null }, uSZ: { value: 1536 }, uSkyK: { value: 4 }, uFog: { value: .00068 }, uFogS: { value: v3(1, .5, .2) }, uAmb0: { value: v3(.2, .17, .15) }, uAmb1: { value: v3(.4, .5, .72) },
+    uDisc: { value: v3(34, 24, 13) }, uDay: { value: 1 }, uLM: { value: blk }, uLS: { value: blk }, uRM: { value: blk }, uHead: { value: new THREE.Vector4() }, uHeadD: { value: v3(0, 0, 1) } };
+  // look of one track: sun, sky exposure, haze, ambient light
+  G.setLook = D => { const U = G.U, el = D.sun[1] * Math.PI / 180; G.sunAz = D.sun[0]; G.sun.set(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el)); G.SZ = D.SZ; U.uSunAz.value = G.sunAz; U.uSZ.value = D.SZ; U.uSkyK.value = D.skyK; U.uFog.value = D.fog; U.uFogS.value.set(...D.fogS); U.uAmb0.value.set(...D.amb0); U.uAmb1.value.set(...D.amb1); U.uDisc.value.set(...D.disc); U.uDay.value = D.night ? 0 : 1; U.uLM.value = U.uLS.value = U.uRM.value = blk; G.light.color.set(D.light[0]); G.light.intensity = D.light[1]; G.light.castShadow = !D.night; };
+  // throw away everything that belongs to the current track
+  G.clear = () => { const seen = new Set(), drop = o => { if (o && !seen.has(o)) { seen.add(o); o.dispose?.(); } }; G.world.traverse(o => { if (o.geometry) drop(o.geometry); for (const m of [o.material].flat()) if (m) { if (m.map) drop(m.map); if (m.emissiveMap) drop(m.emissiveMap); drop(m); } if (o.isInstancedMesh) drop(o); }); G.world.clear(); G.trash.splice(0).forEach(drop); G.lod.length = 0; G.anim.length = 0; };
 
   const C = THREE.ShaderChunk;
   G.GLSL = `
-  uniform float uTime,uSunAz;uniform vec3 uSun;uniform sampler2D uHT,uNoise,uSky;
+  uniform float uTime,uSunAz,uSZ,uSkyK,uFog,uDay;uniform vec3 uSun,uFogS,uAmb0,uAmb1,uDisc,uHeadD;uniform vec4 uHead;uniform sampler2D uHT,uNoise,uSky,uLM,uLS,uRM;
   vec3 skyTex(vec3 d){float e=asin(clamp(d.y,0.,1.));vec2 u=vec2((atan(d.x,d.z)-uSunAz)/6.2831853+.5,sqrt(e/1.5707963));
-    vec3 c=texture2D(uSky,vec2(u.x,clamp(u.y,.004,.996))).rgb;return pow(c,vec3(2.2))*4.;}
-  float sunVis(vec3 w){vec2 u=w.xz/${G.SZ.toFixed(1)}+.5;float s=texture2D(uHT,u).g;float v=smoothstep(-4.,4.,w.y-s+1.);
+    vec3 c=texture2D(uSky,vec2(u.x,clamp(u.y,.004,.996))).rgb;return pow(c,vec3(2.2))*uSkyK;}
+  float sunVis(vec3 w){vec2 u=w.xz/uSZ+.5;float s=texture2D(uHT,u).g;float v=smoothstep(-4.,4.,w.y-s+1.);
     float cl=texture2D(uNoise,w.xz/1500.+uTime*.0025).r;return v*mix(.62,1.,smoothstep(.36,.46,cl));}
-  vec3 fogMix(vec3 c,vec3 w){float d=length(w);vec3 v=w/max(d,.001);float f=1.-exp(-pow(d*.00068,1.35));
-    float s=max(dot(v,uSun),0.);vec3 fc=skyTex(vec3(v.x,.035,v.z))*.92+vec3(1.,.5,.2)*pow(s,10.)*.35;return mix(c,fc,f);}
+  vec3 fogMix(vec3 c,vec3 w){float d=length(w);vec3 v=w/max(d,.001);float f=1.-exp(-pow(d*uFog,1.35));
+    float s=max(dot(v,uSun),0.);vec3 fc=skyTex(vec3(v.x,.035,v.z))*.92+uFogS*pow(s,10.)*.35;return mix(c,fc,f);}
+  // night: street light and shop light from a baked map, plus the player's headlamps
+  vec3 lampL(vec3 w,vec3 n){if(uDay>.5)return vec3(0.);vec2 u=w.xz/uSZ+.5;vec3 c=texture2D(uLM,u).rgb;c*=c*8.5;float h=max(w.y-texture2D(uHT,u).r-.6,0.);c*=exp(-h*.115)*(.40+.60*clamp(n.y*.7+.4,0.,1.));
+    vec3 d=w-uHead.xyz;float l=max(length(d),.6);d/=l;float k=dot(d,uHeadD);c+=uHead.w*vec3(1.,.95,.84)*(smoothstep(.900,.997,k)+.30*smoothstep(.70,.95,k))*(max(dot(n,-d),0.)*1.6+.10)*46./(l+7.)*smoothstep(75.,20.,l);return c;}
+  // what a glossy surface sees when its reflection reaches lamp height
+  vec3 lampR(vec3 w,vec3 r){if(uDay>.5||r.y<.05)return vec3(0.);float t=(8.6-(w.y-texture2D(uHT,w.xz/uSZ+.5).r))/r.y;if(t<0.||t>85.)return vec3(0.);vec3 c=texture2D(uLS,(w.xz+r.xz*t)/uSZ+.5).rgb;return c*c*(1.-t/85.);}
   `;
   C.fog_pars_vertex = `#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif`;
   C.fog_vertex = `#ifdef USE_FOG\nvFogW=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif`;
   C.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vFogW;\n${G.GLSL}\n#endif`;
   C.fog_fragment = `#ifdef USE_FOG\ngl_FragColor.rgb=fogMix(gl_FragColor.rgb,vFogW);\n#endif`;
   C.lights_fragment_begin = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',
-    'getDirectionalLightInfo( directionalLight, directLight );\n#ifdef USE_FOG\ndirectLight.color*=sunVis(vFogW+cameraPosition);\n#endif');
+    'getDirectionalLightInfo( directionalLight, directLight );\n#ifdef USE_FOG\ndirectLight.color*=sunVis(vFogW+cameraPosition);\n#endif')
+    .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );\n#ifdef USE_FOG\nirradiance+=lampL(vFogW+cameraPosition,inverseTransformDirection(normal,viewMatrix));\n#endif');
 
   let key = 0;
   // every material goes through here so it receives the shared uniforms
@@ -47,9 +57,9 @@ G.init = THREE => {
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', C.lights_fragment_begin.replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );',
       `vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );
        vec3 wN=inverseTransformDirection(normal,viewMatrix);
-       irradiance+=3.14159*mix(vec3(.20,.17,.15),vec3(.40,.50,.72),wN.y*.5+.5)*${(o.amb || 1).toFixed(2)};`));
+       irradiance+=3.14159*mix(uAmb0,uAmb1,wN.y*.5+.5)*${(o.amb || 1).toFixed(2)};`));
     if (o.glow) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-      {vec3 V=normalize(-vFogW);float b=pow(max(dot(-V,uSun),0.),3.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.6,1.1,.45)*b*${o.glow.toFixed(2)}*sunVis(vFogW+cameraPosition);}`);
+      {vec3 V=normalize(-vFogW);float b=pow(max(dot(-V,uSun),0.),3.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.6,1.1,.45)*uDay*b*${o.glow.toFixed(2)}*sunVis(vFogW+cameraPosition);}`);
     if (o.soft) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', C.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     if (o.wind) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', `#include <begin_vertex>
       {vec3 ip=vec3(0.);\n#ifdef USE_INSTANCING\nip=instanceMatrix[3].xyz;\n#endif
@@ -86,10 +96,14 @@ G.init = THREE => {
   G.box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   G.cyl = (a, b, h, s = 10, open) => new THREE.CylinderGeometry(a, b, h, s, 1, !!open);
   G.tex = (w, h, draw, o = {}) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; Object.assign(t, o); return t; };
+  G.keep = t => (G.trash.push(t), t);
+  G.i16 = b => { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Int16Array(a.buffer); };
+  // merge many small pieces [{g,m,c,e}] into one mesh per map cell
+  G.bake = (list, mat, cell = 220, uv, cast = true, far = 0) => { const cells = new Map(); for (const it of list) { const e = it.m.elements, k = Math.floor(e[12] / cell) * 1000 + Math.floor(e[14] / cell); (cells.get(k) || cells.set(k, []).get(k)).push(it); } for (const L of cells.values()) { const m = new THREE.Mesh(G.merge(L, uv), mat); m.castShadow = cast; m.receiveShadow = true; m.geometry.computeBoundingSphere(); G.world.add(m); if (far) { m.boundingSphere = m.geometry.boundingSphere; m.userData.far = far; G.lod.push(m); } } };
   // instanced mesh from a list of matrices; split into map cells so the camera can cull them
   G.scatter = (geo, mat, list, o = {}) => { const cells = new Map(), cs = o.cell || 190;
     for (const it of list) { const e = it.m.elements, k = o.cell === 0 ? 0 : Math.floor(e[12] / cs) * 1000 + Math.floor(e[14] / cs); (cells.get(k) || cells.set(k, []).get(k)).push(it); }
-    const out = []; for (const L of cells.values()) { const im = new THREE.InstancedMesh(geo, mat, L.length); L.forEach((it, i) => { im.setMatrixAt(i, it.m); if (it.c) im.setColorAt(i, it.c); }); im.castShadow = o.cast !== false; im.receiveShadow = o.recv !== false; im.computeBoundingSphere(); im.userData.far = o.far || 0; G.scene.add(im); out.push(im); if (o.far) G.lod.push(im); } return out; };
+    const out = []; for (const L of cells.values()) { const im = new THREE.InstancedMesh(geo, mat, L.length); L.forEach((it, i) => { im.setMatrixAt(i, it.m); if (it.c) im.setColorAt(i, it.c); }); im.castShadow = o.cast !== false; im.receiveShadow = o.recv !== false; im.computeBoundingSphere(); im.userData.far = o.far || 0; G.world.add(im); out.push(im); if (o.far) G.lod.push(im); } return out; };
   G.lod = [];
 };
 G.font = "'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif";
