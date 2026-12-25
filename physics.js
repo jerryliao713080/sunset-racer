@@ -14,6 +14,13 @@ P.k = s => lerpA(T.K, s); P.kv = s => lerpA(T.KV, s); P.slope = s => lerpA(T.TY,
   for (let i = 0; i < n; i++) { const k = Math.abs(T.K[i]), bk = Math.sin(T.bank(k)), den = k - P.MU * .90 * (P.AERO + Math.min(T.KV[i], 0) * Math.min(1, .2 + k * 90)); C[i] = Math.min(MAX, den > 1e-4 ? Math.sqrt((P.MU * .90 * g + g * bk) / den) : MAX); }
   V.set(C); for (let i = 2 * n - 1; i >= 0; i--) { const a = i % n, b = (a + 1) % n, v = V[b], dec = 11.5 * Math.min(1, P.MU / 1.9) + P.MU * .45 * P.AERO * v * v + P.DRAG * v * v + g * T.TY[a]; V[a] = Math.min(V[a], Math.sqrt(v * v + 2 * dec * T.ds)); } }
 P.plan = s => lerpA(P.PLAN, s);
+// The brake helper has its own table: the pace the player's car can really carry, taking the bend a little wide-tight-wide
+// (curvature averaged over the few metres a driver uses to open it up), and the point where it has to start slowing for it.
+{ const n = T.n, C = P.HC = new Float32Array(n), V = P.HV = new Float32Array(n), W = Math.round(13 / T.ds), mu = P.MU * 1.04, gr = Math.min(1, P.MU / 1.9); P.HD = 12.5 * gr;
+  for (let i = 0; i < n; i++) { let k = 0; for (let j = -W; j <= W; j++) k += Math.abs(T.K[(i + j + n) % n]); k /= 2 * W + 1; const bk = Math.sin(T.bank(k)), den = k - mu * (P.AERO + Math.min(T.KV[i], 0) * Math.min(1, .2 + k * 90)); C[i] = Math.min(92, den > 1e-4 ? Math.sqrt((mu * g + g * bk) / den) : 92); }
+  V.set(C); for (let i = 2 * n - 1; i >= 0; i--) { const a = i % n, v = V[(a + 1) % n]; V[a] = Math.min(V[a], Math.sqrt(v * v + 2 * (P.HD + P.DRAG * v * v + g * T.TY[a]) * T.ds)); } }
+// where the bend is about to open up it already answers with the pace of the way out, so the car is let go before the exit, not after it
+P.help = (s, u, c) => Math.max(lerpA(P.HV, s + u * .05), lerpA(P.HV, s + u * .34)) * (P.hx || 1.04) * Math.sqrt(c && c.spec ? c.spec.mu || 1 : 1);
 
 P.reset = c => Object.assign(c, { u: 0, w: 0, r: 0, psi: 0, delta: 0, z: 0, vz: 0, N: g, lift: 0, air: 0, rp: 0, str: 0, turnT: 0, wall: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, ax: 0, ay: 0, gx: 0, gy: 0, beta: 0, sat: 0, drift: 0, land: 0, brSt: 0, stuck: 0, jolt: 0, hurt: 0 });
 
@@ -42,7 +49,8 @@ P.step = (c, q, dt) => { const o = c.spec || PLAIN, oMu = o.mu || 1, oTr = o.tra
   for (let i = 0; i < n; i++) { const k = P.k(c.s), slope = P.slope(c.s), gb = c.air ? 0 : g * Math.sin(T.bank(k)), u = c.u, uu = Math.max(u, 4.5), aero = P.AERO * u * u;
     P.body(c, u, c.ax, c.ay, h); const N = c.N, off = Math.abs(c.x) > 8.5, mu = P.MU * oMu * (q.auto ? 1 : sG) * (off ? 1 - .34 * oDirt : 1), G = mu * N + 1e-6, beta = Math.atan2(c.w, uu);
     // pedals: automatic throttle, optional brake helper
-    let thr = 1, bk = q.br && !c.drift ? 1 : q.br ? .16 : 0; if (q.auto) { thr = u < 27 ? .35 : 0; if (u > 30) bk = .4; } else if (q.assist && !c.drift) { const lim = P.plan(c.s + u * .12) * Math.sqrt(oMu); if (u > lim * 1.02) thr = 0; bk = Math.max(bk, clamp((u / lim - 1.05) * 6, 0, .72) * (1 - .5 * ss(.35, .9, Math.abs(c.ay) / G))); } if (bk) thr = 0;
+    let thr = 1, bk = q.br && !c.drift ? 1 : q.br ? .16 : 0; if (q.auto) { thr = u < 27 ? .35 : 0; if (u > 30) bk = .4; } else if (q.assist && !c.drift) { // helper: only what the bend needs, and off the brake the moment the speed fits. 1 = light, 2 = careful
+      const x = u / (P.help(c.s, u, c) * (q.assist === 2 ? .91 : 1)); thr *= 1 - ss(.985, 1.01, x); bk = Math.max(bk, clamp((x - .995) / .03, 0, 1.25) * P.HD / (G * .90)); } if (bk > .02) thr = 0;
     if (c.hurt > 0) { c.hurt -= h; thr *= .12; } c.jolt *= 1 - 3 * h;
     const Gs = G * Math.sqrt(1 - (.78 * bk) ** 2); // braking takes its share of the grip
     // the wheel
