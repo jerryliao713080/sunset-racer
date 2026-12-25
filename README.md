@@ -121,7 +121,7 @@ python3 -m http.server 8000
 - `trees.js`、`tex/`：樹木和掃描材質（路面、草地、岩石、磁磚、灰泥），賽道用到才會下載
 - `street.js`：街頭車流、警察、碰撞、零件飛散和慢動作
 - `crash.js`：自己的車撞壞的樣子：車頭壓扁、引擎蓋掀開飛走、輪胎脫落、騰空翻滾，以及重新上路
-- `cockpit.js`：駕駛座視角的儀表台、方向盤、指針和手
+- `cockpit.js`、`cabin/`：駕駛座：內裝、會轉的方向盤、即時儀表和後照鏡
 - `physics.js`：輪胎抓地力、離心力、重力、避震和車重轉移
 - `weather.js`：雨天與雪天的光線、抓地力、積雪和落下的雨雪
 - `tracks.js`：賽道清單、每條賽道的光線和難度設定、切換賽道
@@ -173,6 +173,7 @@ python3 -m http.server 8000
 - 背景音樂（`music/`）："Rollin at 5"、"Club Diver"、"Rocket"、"Electro Cabello"、"Latin Industries"、"Ouroboros"、"MTA"、"Pinball Spring 160"、"Show Your Moves"、"Volatile Reaction"，作者 Kevin MacLeod（[incompetech.com](https://incompetech.com/)），Licensed under Creative Commons: By Attribution 3.0，https://creativecommons.org/licenses/by/3.0/ ；本遊戲重新壓縮並統一音量
 - 讀取畫面的圖（`load-l.webp`、`load-p.webp`）：自己用 [Blender](https://www.blender.org/) 算圖。車輛是上表的模型，人物是 AI 生成的虛構角色（由作者以 Gemini 生成），天空和路面是 [Poly Haven](https://polyhaven.com/) 的「The Sky Is On Fire」與「Asphalt 02」（CC0）。圖中的車是 `r34`、`fd`、`a80`、`veneno`、`r35`、`p930`，沿用原作者的 CC BY 授權
 - 世界地圖（`map.js`）：[Natural Earth](https://www.naturalearthdata.com/)，公眾領域
+- 駕駛座內裝（`cabin/`）：AI 生成的虛構內裝照片（由作者以 Gemini 生成），以 [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) 放大後，把車窗和方向盤分開；儀表由遊戲依每台車重畫，並非原廠內裝
 - 遊戲標誌：以 [Archivo](https://github.com/Omnibus-Type/Archivo) 字型（SIL Open Font License 1.1）的字形修改成圖案
 - 引擎錄音（`snd/`）：CryHam 為 [Stunt Rally 3](https://github.com/stuntrally/stuntrally3) 以 [engine-sim](https://github.com/ange-yaghi/engine-sim) 錄製，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權；本遊戲重新剪成循環片段並調整過音色
 
