@@ -58,15 +58,15 @@ G.TRACKS = [
     grass: ['vec3(.060,.135,.026)', 'vec3(.125,.215,.040)', 'vec3(.20,.24,.065)'], gravel: 'vec3(.50,.45,.38)',
     road: { wet: ['.62', '.80', '.8'], lanes: '', kerb: 'vec3 kc=mix(vec3(.62,.035,.03),vec3(.80,.58,.03),kp);', dirt: 'vec3(.10,.13,.05)' }, tint: ['#9cc3b0', '#1d3f2c'] },
 
-  { id: 'banqiao', name: '板橋夜賽', sub: '新北街道賽', km: 4.8, laps: 2, lv: 4, note: '縣民大道、文化路、府中、新站路', path: 'M62 57L61 55L60 54L59 52L59 50L60 49L62 48L63 47L65 46L66 45L67 43L69 42L70 41L72 40L73 39L75 38L76 37L78 36L79 35L81 34L82 33L84 31L85 30L86 29L85 27L84 26L83 24L82 23L81 21L80 20L79 18L78 16L77 15L76 13L75 12L75 10L74 9L73 7L71 6L70 7L69 8L68 10L67 11L66 13L65 14L64 16L63 18L62 19L61 21L60 22L59 24L58 25L57 26L56 28L55 29L53 31L52 32L51 34L50 35L49 37L48 38L47 40L46 41L45 43L44 44L43 46L42 47L41 48L39 50L38 51L37 53L36 54L35 56L34 57L33 59L32 60L31 62L30 63L29 65L28 66L27 68L25 69L24 70L23 72L22 73L21 74L20 76L20 78L19 80L18 81L17 83L16 84L16 86L15 88L14 89L15 91L17 92L18 93L20 94L22 94L23 94L25 93L27 93L28 92L29 90L30 89L31 87L32 86L33 84L34 83L35 81L36 80L37 78L38 77L40 76L41 75L43 74L45 73L46 72L48 72L50 71L51 70L53 69L55 68L56 68L58 67L59 66L61 65L63 64L64 63L64 61L63 60L62 58Z',
-    files: ['tracks/banqiao.js', 'tracks/scene-city.js', 'tracks/street-tw.js', 'tracks/sky-night.js'], sky: 'night', scene: 'banqiao', kind: 'city', night: 1, SZ: 2048, lim: 8.9, bank: [2.2, .03], hills: 0, grip: .95,
-    crests: [[1007, 1.0, 26], [2027, 1.15, 27], [2727, 1.0, 26], [4067, 1.1, 26]],
-    tour: [[1500, 44, 30, 22, 5, -4, 74, '文化路'], [3180, 38, 30, 20, 0, 0, 70, '府中老街'], [4722, 22, 66, 50, 9, 4, 70, '板橋車站', 26, 34, 67, .97]],
-    poi: [[36, '板橋車站'], [3205, '慈惠宮'], [3560, '府中商圈'], [4420, '新板特區'], [4600, '新北市政府']], field: (x, z) => (G.fbm(x * .0036 + 3, z * .0036 + 9, 2) - .5) * 9,
+  { id: 'banqiao', name: '板橋', title: '板橋街道賽', sub: '新北街道賽', rec: 'banqiao-v4:night', km: 4.9, laps: 2, lv: 4, note: '板信雙子星、館前路、府中、環狀線', path: 'M53 53L51 55L50 56L48 57L47 58L46 59L44 60L43 62L42 63L41 65L39 66L38 67L38 69L40 70L41 72L42 73L43 75L44 76L44 78L45 80L45 82L45 83L45 85L46 87L46 89L44 90L42 90L41 90L39 91L37 91L35 91L33 92L32 92L30 92L28 93L26 93L24 93L23 94L21 94L19 93L19 92L20 90L21 89L23 88L24 86L24 84L23 83L21 82L20 81L18 80L17 79L17 77L17 76L18 74L19 73L21 71L22 70L23 69L24 67L26 66L27 64L28 63L29 61L30 60L31 58L32 57L33 55L34 54L35 52L36 51L37 49L38 48L39 46L40 45L42 44L43 42L44 41L45 39L46 38L47 36L48 35L49 33L50 32L51 30L52 29L54 27L55 26L56 24L57 23L58 21L59 20L60 18L61 17L62 15L63 14L64 12L65 11L66 9L67 7L68 6L69 6L70 8L71 9L72 11L73 12L74 14L75 15L76 17L77 19L78 20L79 22L80 23L81 25L82 26L83 28L83 30L82 31L81 32L79 33L78 34L76 35L75 36L73 37L72 39L70 40L69 41L67 42L66 43L64 44L63 45L61 46L60 47L59 48L57 50L56 51L54 52L53 53Z',
+    files: ['tracks/banqiao.js', 'tracks/landmarks-tw.js', 'tracks/metro-tw.js', 'tracks/wenhua-tw.js', 'tracks/fuzhong-tw.js', 'tracks/guanqian-tw.js', 'tracks/scene-city.js', 'tracks/street-tw.js', 'tracks/sky-night.js'], sky: 'night', scene: 'banqiao', kind: 'city', night: 1, SZ: 2048, lim: 8.9, bank: [2.2, .03], hills: 0, grip: .95,
+    crests: [[1140, .8, 26], [2350, 1.15, 27], [3162, 1.0, 26], [3922, 1.1, 26]],
+    tour: [[2852, 30, 34, 26, 30, 26, 80, '文化路・捷運環狀線'], [1205, -4, 30, 40, 4, -8, 90, '館前路・中山路口'], [4892, 34, 78, 66, -30, -24, 120, '板信雙子星', -50, 62, 278, .97]],
+    poi: [[24, '板橋車站'], [170, '板信雙子星'], [320, '凱撒飯店'], [560, '中山路口'], [782, '板橋地政'], [1050, '妙雲宮'], [1284, '館前路口'], [1590, '府中站'], [1765, '慈惠宮'], [2210, '板橋分局'], [2902, '捷運環狀線'], [4672, '新板特區'], [4852, '新北市政府']], field: (x, z) => (G.fbm(x * .0036 + 3, z * .0036 + 9, 2) - .5) * 9,
     sun: [Math.atan2(.55, -.83), 33], light: ['#9db6ff', .30], skyK: .40, fog: .00115, fogS: [0, 0, 0], amb0: [.050, .040, .042], amb1: [.030, .040, .080], disc: [.5, .5, .42], bounce: 'vec3(.035,.026,.022)', exp: 1.42, sunK: 0, riv: .045,
-    text: TWT + '板橋夜賽街道二段生路文化一南門館前西中山新站車市政府宮慈惠新北歡樂',
+    text: TWT + '板橋街道二段生路文化一南門館前西中山新站車市政府宮慈惠新北歡樂民權板信雙子星商業銀行花園凱撒飯店捷運環狀線公車美景旅妝生活館手搖茶舖現煮鮮奶警察局分鍋燒麵吉大樓海風牙醫植矯正廣告招租牆面燈箱好家裝修全室規劃預約參觀高諾亞眼科雷射心皮膚制牧火活體鮮媽慈航普渡闔境平安圈逛街吃小（）全館折扣新鮮現炒週年慶海陸饗宴時尚眼鏡香氛生活府中廣場服飾韓風選物手作飲畫故事特賣好宅出租近捷涼剉冰夏就要吃五起輕食早午餐美甲睫洗衣坊咖啡辦峽證券希爾頓區農會動婦幼診所電器微笑聯合矯美專師團隊牛肉麵眼藥局鎖匙刻印早店助聽機車便當快炒借款酒寵物大院地政事務榮民服木作具山教耶穌愛你首館招租妙雲寶鼎炭火燒王運用品推拿整復補習班英檢金扶輪廈鳳城樓鍋站前醫檢驗停場婚紗學加油裝上市滿額送街海鮮熱生啤',
     road: { wet: ['.40', '.64', '1.'],
-      lanes: LANES, tw: 1,
+      lanes: LANES + 'float gz=step(10.4,cc)*step(cc,14.2)*step(ao,7.3)*(step(520.,sd)*step(sd,712.)+step(1270.,sd)*step(sd,3622.));as1=mix(as1,vec3(.05,.27,.20),gz*.85*wear);', tw: 1,
       kerb: RED, dirt: 'vec3(.3)' },
     skyline: 'if(d.y<.09&&d.y>-.02){float az=atan(d.x,d.z)*34.;float id=floor(az),h=fract(sin(id*91.7)*4375.);float top=.010+.034*h*h+.012*fract(sin(floor(az*.31)*17.)*911.);if(d.y<top){vec2 w=vec2(fract(az)*7.,d.y*900.);float on=step(.60,fract(sin(dot(floor(w)+id*7.,vec2(12.9,78.2)))*43758.));c=mix(c,vec3(.018,.016,.030),.85)+on*vec3(.85,.60,.32)*.30*step(.2,fract(w.x))*step(.35,fract(w.y));}}', tint: ['#5b3b8c', '#0c1030'] },
 
@@ -101,20 +101,20 @@ G.TRACKS = [
     sun: [Math.atan2(-.72, .60), 38], light: ['#fff0d8', 5.0], skyK: 4.2, fog: .00026, fogS: [.50, .46, .38], amb0: [.20, .19, .17], amb1: [.54, .54, .55], disc: [40, 36, 28], bounce: 'vec3(.17,.155,.135)', exp: 1.12, sunK: .55, riv: -.01,
     text: '舊金山海風輪胎浪花氣泡水雲嶺車燈', road: { wet: ['2.', '3.', '0.'], lanes: LANE2('vec3(.78,.50,.04)', 'float ra=abs(ao-1.9),rz=step(sd,3420.)+step(6680.,sd);float rl=rz*max(1.-smoothstep(.045,.045+aa,abs(ra-.53)),.8*(1.-smoothstep(.03,.03+aa,ra)));as1=mix(as1,vec3(.30,.29,.28),rl);rRough=mix(rRough,.30,rl);'), kerb: RED, dirt: 'vec3(.3)' }, tint: ['#f0a03c', '#1c5a86'] },
 ];
-// the same Banqiao streets on a clear morning
-{ const i = G.TRACKS.findIndex(t => t.id == 'banqiao'), N = G.TRACKS[i]; G.TRACKS.splice(i, 0, { ...N, id: 'banqiao-day', dataId: 'banqiao', name: '板橋白天', title: '板橋街道賽', sub: '新北街道賽・晴天', lv: 3, note: '板橋車站、市政府、慈惠宮、老街屋',
-    files: ['tracks/banqiao.js', 'tracks/scene-city.js', 'tracks/street-tw.js', 'tracks/sky-day.js'], sky: 'day', night: 0, grip: 1, em: .14,
-    sun: [Math.atan2(.62, .55), 43], light: ['#fff0da', 5.0], skyK: 4.2, fog: .00062, fogS: [.50, .44, .34], amb0: [.20, .19, .17], amb1: [.50, .56, .66], disc: [40, 36, 28], bounce: 'vec3(.16,.15,.135)', exp: 1.10, sunK: .5,
-    road: { ...N.road, wet: ['2.', '3.', '0.'] }, text: N.text + '白天賽',
-    skyline: 'if(d.y<.09&&d.y>-.02){float az=atan(d.x,d.z)*34.;float id=floor(az),h=fract(sin(id*91.7)*4375.);float top=.010+.034*h*h+.012*fract(sin(floor(az*.31)*17.)*911.);if(d.y<top){vec2 w=vec2(fract(az)*7.,d.y*900.);c=mix(c,mix(vec3(.40,.44,.50),vec3(.52,.53,.54),h)*(.92+.08*step(.35,fract(w.y))),.55);}}', tint: ['#ffb36b', '#3f78a8'] }); }
-G.trackById = id => G.TRACKS.find(t => t.id == id) || G.TRACKS[0];
+// Banqiao is one course with two times of day: a clear morning (default) and night
+{ const i = G.TRACKS.findIndex(t => t.id == 'banqiao'), N = G.TRACKS[i]; G.TRACKS[i] = { ...N, night2: N, rec: 'banqiao-v4',
+    files: ['tracks/banqiao.js', 'tracks/landmarks-tw.js', 'tracks/metro-tw.js', 'tracks/wenhua-tw.js', 'tracks/fuzhong-tw.js', 'tracks/guanqian-tw.js', 'tracks/scene-city.js', 'tracks/street-tw.js', 'tracks/sky-day.js'], sky: 'day', night: 0, grip: 1, em: .14,
+    sun: [Math.atan2(.62, .55), 43], light: ['#fff0da', 5.0], skyK: 4.2, grey: .30, sat: 1.10, con: 1.36, fog: .00105, fogS: [.50, .46, .38], amb0: [.20, .19, .17], amb1: [.56, .59, .64], disc: [40, 36, 28], bounce: 'vec3(.16,.15,.135)', exp: 1.10, sunK: .5,
+    road: { ...N.road, wet: ['2.', '3.', '0.'] }, 
+    skyline: 'if(d.y<.09&&d.y>-.02){float az=atan(d.x,d.z)*34.;float id=floor(az),h=fract(sin(id*91.7)*4375.);float top=.010+.034*h*h+.012*fract(sin(floor(az*.31)*17.)*911.);if(d.y<top){vec2 w=vec2(fract(az)*7.,d.y*900.);c=mix(c,mix(vec3(.40,.44,.50),vec3(.52,.53,.54),h)*(.92+.08*step(.35,fract(w.y))),.55);}}', tint: ['#ffb36b', '#3f78a8'] }; }
+G.trackById = id => { const t = G.TRACKS.find(t => t.id == id) || (/^banqiao/.test(id) && G.TRACKS.find(t => t.id == 'banqiao')) || G.TRACKS[0]; return t.night2 && G.S && G.S.tod == 'night' ? t.night2 : t; };
 
 // swap the world for another track
 G.setTrack = async (id, say = () => 0, wx) => { const D = G.weather(G.trackById(id), wx), THREE = G.THREE; if (G.D == D) return D;
   await say('下載賽道', 12); await Promise.all(D.files.map(G.load)); await say('載入材質', 18); await Promise.all([G.setTex(D.tex || TEXS[D.kind]), G.loadTrees(D.trees || G.FLORA[D.kind])]); D.data = window.TRACKS[D.dataId || D.id];
   const im = new Image(); im.src = window.SKY[D.sky].img; await im.decode(); const t = new THREE.Texture(im); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   if (D.text) await Promise.race([document.fonts.load("900 80px 'Noto Sans TC'", D.text).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
-  if (G.D) G.clear(); G.D = null; G.U.uSky.value?.dispose(); G.U.uSky.value = t; G.setLook(D); G.post.exp = D.exp * (D.night ? 1.15 : 1.38); G.post.sunK = D.sunK;
+  if (G.D) G.clear(); G.D = null; G.U.uSky.value?.dispose(); G.U.uSky.value = t; G.setLook(D); G.post.exp = D.exp * (D.night ? 1.15 : 1.38); G.post.sunK = D.sunK; G.post.sat = D.sat || 1.24; G.post.con = D.con || 1.46;
   const names = ['鋪設路面', '布置場景', '校正避震']; for (let i = 0; i < G.builds.length; i++) { await say(names[i], 26 + i * 22); G.builds[i](D); }
   G.D = D; await say('暖車中', 90); return D; };
 }

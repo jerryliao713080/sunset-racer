@@ -7,7 +7,8 @@ const THREE = G.THREE, T = G.T, V3 = THREE.Vector3, { clamp, lerp, ss } = G, M =
 const L = T.len, N = T.n, Col = (h, v = .12) => { const c = new THREE.Color(h), k = 1 + (r() - .5) * 2 * v; return c.multiplyScalar(k); };
 const wrap = s => ((s % L) + L) % L, startD = s => { s = wrap(s); return Math.min(s, L - s); };
 const den = G.low ? .6 : 1, K = { r, rr, Col, wrap, startD, den, L, N };
-const barkM = G.lambert({ vertexColors: true }, {}), propM = G.lambert({ vertexColors: true }, { emit: 1 });
+const barkM = G.lambert({ vertexColors: true }, {}), grimy = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{vec3 pw=vFogW+cameraPosition,pn=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));float ra=pn.x*pw.z+pn.z*pw.x,d1=mix(texture2D(uNoise,vec2(ra*.45,pw.y*.06)).g,texture2D(uNoise,pw.xz*.23).g,step(.7,pn.y)),d2=texture2D(uNoise,vec2(ra+pw.x*.3*pn.y,pw.y+pw.z*pn.y)*.37).r;float gm=smoothstep(.44,.78,d1*.62+d2*.42)*mix(1.,.5,step(.7,pn.y));diffuseColor.rgb*=mix(vec3(1.04),vec3(.50,.47,.42),gm*.62)*(.90+.18*d2);}`); }, propM = G.lambert({ vertexColors: true }, { emit: 1, fn: grimy });
 const TR2 = new Set(D.trees || G.FLORA[D.kind]); const lists = { pine: [], fir: [], round: [], cyp: [], bush: [], palm: [] };
 const put = (k, x, z, sc, col, sink = 0) => { const y = G.hAt(x, z); lists[k].push({ m: M(x, y - sink, z, rr(-.04, .04), r() * 6.283, rr(-.04, .04), sc * rr(.9, 1.1), sc * rr(.88, 1.16), sc * rr(.9, 1.1)), c: col }); };
 const slope = (x, z) => Math.hypot(G.hAt(x + 3, z) - G.hAt(x - 3, z), G.hAt(x, z + 3) - G.hAt(x, z - 3)) / 6;
@@ -24,7 +25,7 @@ K.grass = (o0 = 9.3, skip = () => 0, cols = ['#7d9438', '#93a045', '#a99c4a', '#
 // ---------- sweeps along the road ----------
 const sweep = (prof, s0, s1, step, mat, o = {}) => { const C = 48, tot = Math.max(1, Math.round((s1 - s0) / step)); for (let c = 0; c < tot; c += C) { const P = [], U = [], I = [], e = Math.min(tot, c + C); for (let i = c; i <= e; i++) { const s = lerp(s0, s1, i / tot), f = T.frame(s, 0, 0, 0); for (let j = 0; j < prof.length - 1; j++) for (const k of [j, j + 1]) { const v = new V3(-prof[k][0], prof[k][1], 0).applyMatrix4(f); P.push(v.x, v.y, v.z); U.push(s, k - j); } }
     const W = (prof.length - 1) * 2; for (let i = 0; i < e - c; i++) for (let j = 0; j < prof.length - 1; j++) { const a = i * W + j * 2, b = a + 1, d = a + W, g = d + 1; I.push(a, d, b, b, d, g); } const col = P.map((_, i) => (o.c || [1, 1, 1])[i % 3]); const g = G.geo({ position: [P, 3], uv: [U, 2], color: [col, 3], emit: [new Array(P.length / 3).fill(o.e || 0), 1] }, I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = o.cast !== false; m.receiveShadow = true; G.world.add(m); } };
-const metal = G.mat(new THREE.MeshStandardMaterial({ color: '#b9bcc0', roughness: .34, metalness: .85, side: THREE.DoubleSide, envMapIntensity: 1.1 })), conc = G.lambert({ color: '#c9bfb0', side: THREE.DoubleSide }, {}), propD = G.lambert({ vertexColors: true, side: THREE.DoubleSide }, { emit: 1 });
+const metal = G.mat(new THREE.MeshStandardMaterial({ color: '#b9bcc0', roughness: .34, metalness: .85, side: THREE.DoubleSide, envMapIntensity: 1.1 })), conc = G.lambert({ color: '#c9bfb0', side: THREE.DoubleSide }, {}), propD = G.lambert({ vertexColors: true, side: THREE.DoubleSide }, { emit: 1, fn: grimy });
 const post = [], railSeg = (a, b, sd = -1, o = 9.55) => { sweep([[o, .42], [o - .15, .50], [o, .59], [o - .15, .68], [o, .76]].map(q => [q[0] * sd, q[1]]), a, b, 4, metal); for (let s = a; s < b; s += 4) post.push({ m: T.frame(s, sd * (o + .11), .32) }); };
 K.rails = () => G.scatter(box(.12, .95, .12), metal, post, { cell: 150, far: 220 });
 

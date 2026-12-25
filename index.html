@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="落日公路賽"><meta name="theme-color" content="#0a1a28">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <title>落日公路賽</title>
-<meta name="claude:search" content="手機觸控的即時 3D 賽車遊戲，十二條賽道：夕陽海島、板橋白天與夜間街道、台北信義、東京、巴黎、舊金山，以及蒙札、雪邦、穆傑羅、巴塞隆納、斯帕。可以跑單場，也可以跑四種盃賽累積積分搶總冠軍。和七輛對手車搶名次，過彎有離心力和重力，可甩尾集氣、開氮氣加速，還能選車漆顏色。電腦可用鍵盤玩。3D racing game, arcade racer, championship, Three.js, WebGL.">
+<meta name="claude:search" content="手機觸控的即時 3D 賽車遊戲，十一條賽道：夕陽海島、板橋街道（白天或夜晚）、台北信義、東京、巴黎、舊金山，以及蒙札、雪邦、穆傑羅、巴塞隆納、斯帕。可以跑單場，也可以跑四種盃賽累積積分搶總冠軍。和七輛對手車搶名次，過彎有離心力和重力，可甩尾集氣、開氮氣加速，還能選車漆顏色。電腦可用鍵盤玩。3D racing game, arcade racer, championship, Three.js, WebGL.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Saira+Condensed:ital,wght@1,700;1,900&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +14,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#e9a06a;color:var(--ink);font:500 16px/1.5 'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;overscroll-behavior:none}
-#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;container-type:size;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;container-type:size;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #app.rot{transform-origin:0 0;--t:env(safe-area-inset-right,0px);--r:env(safe-area-inset-bottom,0px);--b:env(safe-area-inset-left,0px);--l:env(safe-area-inset-top,0px)}#app.rot .scr{touch-action:pan-x pan-y}
 canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -67,12 +69,13 @@ h1{margin:0;font-weight:900;font-size:clamp(42px,12.5cqw,76px);line-height:1.05;
 #tl{position:absolute;left:calc(24px + var(--l));top:calc(7cqh + 16px + var(--t));font-size:22px;font-weight:900;opacity:0;padding-left:12px;border-left:5px solid var(--hot)}#tl.on{animation:tl 3s both}@keyframes tl{0%{opacity:0;transform:translateX(-14px)}14%,82%{opacity:1;transform:none}100%{opacity:0}}
 #pads{position:absolute;inset:auto 0 0 0;height:150px;pointer-events:none}
 .pad{position:absolute;bottom:calc(24px + var(--b));width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(10,30,36,.30);color:#fff;font-weight:900;font-size:16px;line-height:1.15;display:grid;place-items:center;pointer-events:auto;touch-action:none;padding:0}
-.pad svg{width:34px;height:34px;fill:currentColor}
+.pad svg{width:34px;height:34px;fill:currentColor}.pad .ic{width:66%;height:66%}.tips .ic{width:1.35em;height:1.35em;vertical-align:-.32em;margin:0 .15em}.go,.alt,.go span,#end dd{white-space:nowrap}
 .pad.on{background:rgba(255,255,255,.88);color:#17323a;transform:scale(.95)}
 #pl{left:calc(14px + var(--l))}#pb{left:calc(106px + var(--l))}#pn{right:calc(106px + var(--r))}#pr{right:calc(14px + var(--r))}#pb2{display:none}
 #pn.lit{background:rgba(70,215,255,.88);color:#06242e;border-color:#e6fbff;box-shadow:0 0 30px rgba(80,220,255,.9)}
 #pn.ready{border-color:#7ff3ff;box-shadow:0 0 22px rgba(80,220,255,.55),inset 0 0 14px rgba(80,220,255,.35)}
 #toast{position:absolute;left:0;right:0;top:24%;text-align:center;font-weight:900;font-size:clamp(24px,6.4cqw,36px);opacity:0;transform:translateY(8px);transition:.22s}
+#song{position:absolute;left:calc(14px + var(--l));top:33%;display:grid;grid-template-columns:auto auto auto 1fr;column-gap:3px;align-items:end;padding:9px 15px 9px 12px;border-radius:12px;background:rgba(6,14,24,.62);opacity:0;pointer-events:none}#song b{grid-column:4;grid-row:1;margin-left:9px;font-size:16px;line-height:1.25}#song small{grid-column:4;grid-row:2;margin-left:9px;font-size:12px;opacity:.75}#song i{grid-row:1/3;width:4px;height:26px;border-radius:2px;background:#ffd34d;transform-origin:bottom}#song.on{animation:song 5.2s both}#song.on i{animation:eq .5s ease-in-out infinite alternate}#song i:nth-child(2){animation-delay:-.18s!important}#song i:nth-child(3){animation-delay:-.36s!important}@keyframes song{0%{opacity:0;transform:translateX(-24px)}7%,86%{opacity:1;transform:none}100%{opacity:0}}@keyframes eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
 #toast.on{opacity:1;transform:none}#toast.hot{color:#ffe08a}
 #eRank{font-size:132px}
 #cd{position:absolute;left:0;right:0;top:26%;text-align:center;font-size:150px;line-height:1;opacity:0}
@@ -125,55 +128,58 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
 @media(pointer:coarse){.kb{display:none}}
 @media(max-width:385px){#gname{font-size:min(6.6vw,24px)!important;letter-spacing:-.02em}}
 @media(hover:hover) and (pointer:fine){.pad{width:64px;height:64px;font-size:14px;opacity:.8}#pb{left:calc(86px + var(--l))}#pn{right:calc(86px + var(--r))}#pb2{display:none!important}#pn{bottom:calc(24px + var(--b))}.sp{bottom:calc(24px + var(--b))}}
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#cd.pop{animation:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#song.on{animation-duration:5.2s!important}*{animation-duration:.01s!important;transition:none!important}#cd.pop{animation:none;opacity:1}}
 </style>
+<script>/* phones from before 2022 do not know container units: measure the screen instead */if(!(window.CSS&&CSS.supports&&CSS.supports('container-type','size')))for(const e of document.querySelectorAll('style'))e.textContent=e.textContent.replace(/cqw/g,'vw').replace(/cqh/g,'vh').replace(/cqmin/g,'vmin').replace(/@container/g,'@media')</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-brake" viewBox="0 0 24 24"><g fill="none" stroke="currentColor"><circle cx="11" cy="12" r="8.6" stroke-width="1.9"/><circle cx="11" cy="12" r="2.7" stroke-width="1.8"/></g><g fill="currentColor"><circle cx="13.85" cy="16.94" r=".95"/><circle cx="9.24" cy="17.42" r=".95"/><circle cx="5.79" cy="14.32" r=".95"/><circle cx="5.79" cy="9.68" r=".95"/><circle cx="9.24" cy="6.58" r=".95"/><circle cx="13.85" cy="7.06" r=".95"/></g><path class="cal" d="M16.2 4.3a9.3 9.3 0 0 1 0 15.4l2.3 2.6a12.8 12.8 0 0 0 0-20.6z" fill="#ff5b45"/></symbol><symbol id="i-nos" viewBox="0 0 24 24"><g transform="translate(12 12) rotate(20) scale(.8 .9) translate(-12 -12)"><path d="M8.800 1.200h6.400M12 1.200v3.200" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><path d="M10.300 4.300h3.400v1.500c2.300.6 3.900 2.300 3.900 4.700v10.100a2.300 2.300 0 0 1-2.300 2.300H8.700a2.300 2.300 0 0 1-2.300-2.300V10.500c0-2.400 1.600-4.100 3.900-4.700z" fill="#1c9cf0" stroke="currentColor" stroke-width="1.300" stroke-linejoin="round"/><path d="M6.400 12.200h11.200v6H6.400z" fill="#fff"/><text x="12" y="16.900" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="4.700" fill="#0b4f86" letter-spacing="-.1">N₂O</text></g></symbol></svg>
+
 <div id="app">
   <canvas id="c"></canvas>
   <div id="hud" hidden>
     <div class="tl sh"><b id="rank">8</b><div><small>名次（共 8 台）</small><br><span class="n"><span id="lap">1</span>/<span id="laps">3</span></span> <small>圈</small><br><span class="n" id="time">0:00.00</span></div></div>
     <div class="tr"><canvas id="map" aria-label="賽道小地圖"></canvas><div class="gr"><div id="gm" aria-label="重力表"><i id="gd"></i></div><small class="sh"><span class="n" id="gv">0.0</span> G</small></div><button id="paus" aria-label="暫停"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
-    <div id="road" class="sh"></div><div id="toast" class="sh" role="status"></div><b id="cd" class="sh"></b>
+    <div id="road" class="sh"></div><div id="toast" class="sh" role="status"></div><div id="song"><i></i><i></i><i></i><small>Kevin MacLeod</small><b></b></div><b id="cd" class="sh"></b>
     <div id="sign" class="sh"><svg viewBox="0 0 48 48"><path d="M12 42V26c0-7 5-12 12-12h6V5l14 13-14 13v-9h-6c-2 0-4 2-4 4v16z"/></svg><div><small id="sl">建議</small><br><span class="n" id="sv">120</span></div></div>
     <div class="sp sh"><b id="kmh">0</b><small>km/h</small><div id="nos"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
     <div id="pads">
-      <button class="pad" id="pl" aria-label="左轉"><svg viewBox="0 0 24 24"><path d="M16 3 5 12l11 9z"/></svg></button><button class="pad" id="pb"><span>煞車<br>甩尾</span></button>
-      <button class="pad" id="pn">氮氣</button><button class="pad" id="pr" aria-label="右轉"><svg viewBox="0 0 24 24"><path d="m8 3 11 9-11 9z"/></svg></button><button class="pad" id="pb2"><span>煞車<br>甩尾</span></button>
+      <button class="pad" id="pl" aria-label="左轉"><svg viewBox="0 0 24 24"><path d="M16 3 5 12l11 9z"/></svg></button><button class="pad" id="pb" aria-label="煞車甩尾"><svg class="ic"><use href="#i-brake"/></svg></button>
+      <button class="pad" id="pn" aria-label="氮氣"><svg class="ic"><use href="#i-nos"/></svg></button><button class="pad" id="pr" aria-label="右轉"><svg viewBox="0 0 24 24"><path d="m8 3 11 9-11 9z"/></svg></button><button class="pad" id="pb2" aria-label="煞車甩尾"><svg class="ic"><use href="#i-brake"/></svg></button>
     </div>
   </div>
   <button type="button" id="tour" hidden aria-label="跳過空拍，直接開始"><span class="tb"></span><span class="tb b"></span><span class="tt sh"><strong id="tn"></strong><span id="ts"></span></span><span id="tl"></span><span class="sk sh">點一下跳過</span></button>
   <section id="menu" hidden>
-    <div class="sh"><h1>落日公路賽</h1><p>從海島夕陽開到板橋、東京和巴黎。<br>十二條賽道、十二台車、晴雨雪三種天氣。</p></div>
+    <div class="sh"><h1>落日公路賽</h1><p>從海島夕陽開到板橋、東京和巴黎。<br>十一條賽道、十二台車、晴雨雪三種天氣。</p></div>
     <div class="foot"><button class="alt" id="garb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15v-2.5l2.5-1L8 7.5h7l3.5 4 3 1V15M2.5 16h2M9.5 16h5M19.5 16h2"/><circle cx="7" cy="16" r="2.2"/><circle cx="17" cy="16" r="2.2"/></svg><span></span></button><div class="two"><button class="go" id="single"><span>單場賽</span></button><button class="go b" id="cupb"><span>循環賽</span></button><button class="alt" id="land" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="12" width="20" height="10" rx="2"/><path d="M8 8.5A7 7 0 0 1 18 5M18.5 1.5V5.5H14.5"/></svg><span></span></button></div>
-      <div class="tips sh">油門自動。彎太急會被離心力甩出去，先煞車再轉；轉向時按「煞車甩尾」可以甩尾集氣。氮氣按一下就會噴到用完。<span class="kb"><br>電腦：方向鍵轉向，↓ 甩尾，空白鍵氮氣</span></div></div>
+      <div class="tips sh">油門自動。彎太急會被離心力甩出去，先煞車再轉；轉向時按<svg class="ic"><use href="#i-brake"/></svg>煞車可以甩尾集氣。<svg class="ic"><use href="#i-nos"/></svg>氮氣按一下就會噴到用完。<span class="kb"><br>電腦：方向鍵轉向，↓ 甩尾，空白鍵氮氣</span><span id="ihint" hidden><br>iPhone 全螢幕：按「分享」，選「加入主畫面」</span></div></div>
   </section>
   <section id="gar" hidden><header><button class="x" id="garx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2 class="sh">車庫</h2><span class="n sh" id="gcnt"></span></header>
     <div class="gi" aria-live="polite"><div class="gt sh"><div class="gb"><span class="gm"><span id="gmk"></span><span id="gcls" class="tag"></span></span><strong id="gname"></strong></div><button class="x ar" id="gp" aria-label="上一台"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><button class="x ar" id="gn" aria-label="下一台"><svg viewBox="0 0 20 20"><path d="M7.5 3.5 14 10l-6.5 6.5"/></svg></button></div><div class="sh ge"><span id="geng"></span><br><span id="gnote"></span></div><div id="gst" class="sh"></div><div id="paints" role="group" aria-label="車漆顏色"></div><div class="row"><button class="alt" id="grev">按住聽聲浪</button><button class="go" id="gok"><span>就開這台</span></button></div></div></section>
-  <section id="sel" class="page" hidden><header><button class="x" id="selx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2>選擇賽道</h2><div id="wx" class="seg" role="group" aria-label="天氣"></div></header><div id="cards" class="scr"></div><footer><button class="go" id="selgo"><span>出發</span></button></footer></section>
+  <section id="sel" class="page" hidden><header><button class="x" id="selx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2>選擇賽道</h2><div id="wx" class="seg" role="group" aria-label="天氣"></div></header><div id="cards" class="scr"></div><footer><div id="tod" class="seg" role="group" aria-label="時間" hidden><button type="button" data-t="day">白天</button><button type="button" data-t="night">夜晚</button></div><button class="go" id="selgo"><span>出發</span></button></footer></section>
   <section id="cup" class="page" hidden><header><button class="x" id="cupx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2 id="cupT">循環賽</h2></header><div class="scr"><div class="seg" id="cups" role="group" aria-label="選擇盃賽"></div><p id="cupS"></p><ul id="stops" class="stops"></ul><ol id="tbl"></ol></div><footer><button class="go" id="cupgo"><span>出發</span></button><button class="alt" id="cupnew" hidden>重新開始這一季</button></footer></section>
   <section id="end" class="sheet" hidden>
     <div><div class="rk sh">第<b id="eRank">1</b>名</div><div class="sh" id="eMsg" style="font-weight:700"></div></div>
     <div><dl class="sh"><dt>總時間</dt><dd class="n" id="eTime"></dd><dt>最快單圈</dt><dd class="n" id="eLap"></dd><dt>最佳成績</dt><dd class="n" id="eBest"></dd><dt id="ePtsL" hidden>本站積分</dt><dd class="n" id="ePts" hidden></dd></dl>
     <div class="row"><button class="go" id="again"><span>再跑一次</span></button></div><div class="row"><button class="alt" id="other">換賽道</button><button class="alt" id="home">主選單</button></div></div>
   </section>
-  <section id="pz" class="sheet" hidden><h1 class="sh">暫停</h1><button class="go" id="resume"><span>繼續比賽</span></button><div class="row"><button class="alt" id="redo">重跑這場</button><button class="alt" id="land2" hidden></button><button class="alt" id="mute"></button><button class="alt" id="qual"></button><button class="alt" id="sens"></button><button class="alt" id="asst"></button><button class="alt" id="home2">回到主畫面</button></div></section>
+  <section id="pz" class="sheet" hidden><h1 class="sh">暫停</h1><button class="go" id="resume"><span>繼續比賽</span></button><div class="row"><button class="alt" id="redo">重跑這場</button><button class="alt" id="land2" hidden></button><button class="alt" id="mute"></button><button class="alt" id="mus"></button><button class="alt" id="skip"></button><button class="alt" id="qual"></button><button class="alt" id="sens"></button><button class="alt" id="asst"></button><button class="alt" id="home2">回到主畫面</button></div></section>
   <section id="ctx" class="sheet" style="justify-content:center;background:rgba(8,24,30,.85)" hidden><p>顯示晶片暫時中斷了，請重新整理頁面。</p></section>
   <div id="load"><h1 id="ln">落日公路賽</h1><p id="lt">正在打造賽道</p><div id="bar"><i id="bi"></i></div><button class="alt" id="lback" hidden>返回</button></div>
 </div>
-<script src="core.js?v=15"></script>
-<script src="track.js?v=15"></script>
-<script src="post.js?v=15"></script>
-<script src="trees.js?v=15"></script>
-<script src="kit.js?v=15"></script>
-<script src="engine.js?v=15"></script>
-<script src="sound.js?v=15"></script>
-<script src="cars.js?v=15"></script>
-<script src="car.js?v=15"></script>
-<script src="physics.js?v=15"></script>
-<script src="weather.js?v=15"></script>
-<script src="tracks.js?v=15"></script>
-<script src="game.js?v=15"></script>
+<script src="core.js?v=16"></script>
+<script src="track.js?v=16"></script>
+<script src="post.js?v=16"></script>
+<script src="trees.js?v=16"></script>
+<script src="kit.js?v=16"></script>
+<script src="engine.js?v=16"></script>
+<script src="sound.js?v=16"></script><script src="music.js?v=16"></script>
+<script src="cars.js?v=16"></script>
+<script src="car.js?v=16"></script>
+<script src="physics.js?v=16"></script>
+<script src="weather.js?v=16"></script>
+<script src="tracks.js?v=16"></script>
+<script src="game.js?v=16"></script>
 <script>
 {
 const $ = i => document.getElementById(i), say = (t, p) => { $('lt').textContent = t; $('bi').style.width = p + '%'; return new Promise(r => setTimeout(r, 30)); };
@@ -182,8 +188,10 @@ const boot = async saved => {
   try {
     await say('下載 3D 引擎', 8); let THREE; for (const u of SRC) try { THREE = await import(u); break; } catch (e) {}
     if (!THREE) throw Error('3D 引擎下載失敗，請檢查網路後重新整理。');
-    const coarse = matchMedia('(pointer: coarse)').matches; G.low = coarse && ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4);
-    let R; try { R = G.renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' }); } catch (e) { throw Error('這個瀏覽器沒有開啟 WebGL 2，請改用新版 Chrome。'); }
+    const coarse = matchMedia('(pointer: coarse)').matches; const ios = G.ios = /iP(hone|ad|od)/.test(navigator.platform + ' ' + navigator.userAgent) || (navigator.platform == 'MacIntel' && navigator.maxTouchPoints > 1);
+    // Safari hides the memory size and always reports few cores, so iPhones are told apart by screen: the small ones with a home button are the old ones
+    G.low = coarse && (ios ? Math.max(screen.width, screen.height) <= 736 : (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4);
+    let R; try { R = G.renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' }); } catch (e) { throw Error('這個瀏覽器太舊，跑不動 3D 畫面。請更新瀏覽器或系統（iPhone 需要 iOS 15 以上，安卓請更新 Chrome）。'); }
     R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.info.autoReset = false;
     G.scene = new THREE.Scene(); G.scene.fog = new THREE.Fog(0xffffff, 1, 2); G.cam = new THREE.PerspectiveCamera(60, 1, .3, 5000);
         const L = G.light = new THREE.DirectionalLight(0xffc793, 5.2); L.castShadow = true; L.shadow.mapSize.set(2048, 2048); L.shadow.camera.near = 1; L.shadow.camera.far = 520; L.shadow.bias = -.0004; L.shadow.normalBias = .06; G.scene.add(L, L.target); await say('點火', 24); G.init(THREE);

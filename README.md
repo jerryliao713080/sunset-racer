@@ -1,6 +1,6 @@
 # 落日公路賽
 
-在瀏覽器裡玩的即時 3D 賽車遊戲，手機觸控和電腦鍵盤都能玩，直屏、橫屏都可以。
+在瀏覽器裡玩的即時 3D 賽車遊戲，iPhone、iPad、安卓手機和電腦都能玩，直屏、橫屏都可以。
 
 **馬上玩：https://jerryliao713080.github.io/sunset-racer/**
 
@@ -16,8 +16,7 @@
 | 義大利・穆傑羅 | 5.2 公里 | 2 | 托斯卡尼起伏丘陵、連續快彎、絲柏 |
 | 西班牙・巴塞隆納 | 4.7 公里 | 2 | 長右彎、體育場彎、鋸齒山 |
 | 比利時・斯帕 | 7.0 公里 | 2 | 百米高低差、陡上坡彎、冷杉林 |
-| 板橋白天 | 4.8 公里 | 2 | 從新北市政府和市民廣場前出發，經過板橋車站、文化路、慈惠宮、府中 |
-| 板橋夜賽 | 4.8 公里 | 2 | 同一段街道的夜晚：招牌、燈籠街、濕路面倒影、廣場耶誕樹 |
+| 板橋 | 4.9 公里 | 2 | 板信雙子星、新北市政府、民權路、館前路、府中、文化路、捷運環狀線高架與列車；選賽道時可切換白天或夜晚 |
 | 台北信義 | 3.9 公里 | 3 | 台北 101、市政府、國父紀念館、大巨蛋 |
 | 東京夜跑 | 5.0 公里 | 2 | 東京鐵塔、增上寺、虎之門高樓群 |
 | 巴黎花都 | 6.2 公里 | 2 | 香榭麗舍大道、凱旋門、艾菲爾鐵塔、塞納河 |
@@ -56,15 +55,19 @@
 | 動作 | 手機 | 電腦 |
 | --- | --- | --- |
 | 轉向 | 左下角左轉、右下角右轉 | ← → 或 A D |
-| 煞車（先煞再轉）、甩尾（轉彎中再按） | 煞車甩尾 | ↓ 或 S |
-| 氮氣加速（按一下噴到用完） | 氮氣 | 空白鍵、↑ 或 W |
+| 煞車（先煞再轉）、甩尾（轉彎中再按） | 碟盤圖案 | ↓ 或 S |
+| 氮氣加速（按一下噴到用完） | 氮氣瓶圖案 | 空白鍵、↑ 或 W |
 | 暫停 | 右上角按鈕 | Esc 或 P |
 
 油門是自動的。車子靠輪胎抓地力過彎：太快會被離心力推向彎外，過坡頂會變輕甚至騰空，落地時避震會壓縮。螢幕中間的箭頭會提示下一個彎的建議車速，變紅就要煞車。覺得太簡單，可以在暫停選單關掉「煞車輔助」。
 
 遊戲會依手機速度自動調整畫質。還是不順時，可以在暫停選單把畫質改成「省電」。
 
-手機在主選單或暫停選單按「橫屏模式」，就會進入全螢幕並鎖定橫向；瀏覽器不允許鎖定時，遊戲會自己把畫面轉 90 度。
+手機在主選單或暫停選單按「橫屏模式」，就會進入全螢幕並鎖定橫向；瀏覽器不允許鎖定時（例如 iPhone），遊戲會自己把畫面轉 90 度。iPhone 想要全螢幕，可以在 Safari 按「分享」，選「加入主畫面」，再從主畫面開啟。
+
+需要支援 WebGL 2 的瀏覽器：iPhone、iPad 為 iOS 15 以上，安卓為近年的 Chrome。
+
+背景音樂可以在暫停選單調整大小聲、關閉或換一首。
 
 ## 在自己的電腦執行
 
@@ -87,12 +90,14 @@ python3 -m http.server 8000
 - `car.js`：讀取車模，處理車漆、車窗內裝、車燈和車輪
 - `engine.js`、`snd/`：引擎聲播放引擎和各型引擎的錄音，選到車才會下載
 - `sound.js`：換檔、對手車聲、風聲、輪胎聲和混音
+- `music.js`、`music/`：背景音樂播放與曲目，播到才會下載
 - `post.js`：環境光遮蔽、濕路面即時倒影、光暈、逆光、電影色調和邊緣平滑
 - `trees.js`、`tex/`：樹木和掃描材質（路面、草地、岩石、磁磚、灰泥），賽道用到才會下載
 - `physics.js`：輪胎抓地力、離心力、重力、避震和車重轉移
 - `weather.js`：雨天與雪天的光線、抓地力、積雪和落下的雨雪
 - `tracks.js`：賽道清單、每條賽道的光線和難度設定、切換賽道
 - `tracks/street-tw.js`：板橋和台北的街景：騎樓招牌、機車、計程車、公車、路牌、路面標字、市民廣場
+- `tracks/landmarks-tw.js`、`tracks/metro-tw.js`、`tracks/wenhua-tw.js`、`tracks/fuzhong-tw.js`、`tracks/guanqian-tw.js`：板橋的地標、捷運環狀線、文化路、府中和館前路
 - `tracks/landmarks.js`：台北、東京、巴黎、舊金山的地標建築
 - `tracks/`：各賽道的線形、建築資料、場景、天空圖和縮圖，選到才會下載
 - `game.js`：駕駛、對手、鏡頭、車庫、循環賽和計分
@@ -123,6 +128,7 @@ python3 -m http.server 8000
   | `veneno` | [Lamborghini Veneno](https://www.blendswap.com/blends/view/74455)，輪框取自 `r35` | hasapeta；CryHam（匯入設定） | CC BY |
 
   授權全文：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)、[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。`cars/` 內標示 CC BY-SA 的檔案（含 `-lo` 版）以相同授權釋出，其餘檔案沿用原作者的 CC BY
+- 背景音樂（`music/`）："Rollin at 5"、"Club Diver"、"Rocket"、"Electro Cabello"、"Latin Industries"、"Ouroboros"、"MTA"、"Pinball Spring 160"、"Show Your Moves"、"Volatile Reaction"，作者 Kevin MacLeod（[incompetech.com](https://incompetech.com/)），Licensed under Creative Commons: By Attribution 3.0，https://creativecommons.org/licenses/by/3.0/ ；本遊戲重新壓縮並統一音量
 - 引擎錄音（`snd/`）：CryHam 為 [Stunt Rally 3](https://github.com/stuntrally/stuntrally3) 以 [engine-sim](https://github.com/ange-yaghi/engine-sim) 錄製，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權；本遊戲重新剪成循環片段並調整過音色
 
-為了好開，路面加寬、急彎修圓，部分建築高度為估計值；板橋車站、台北 101、東京鐵塔、艾菲爾鐵塔等地標是依公開資料重新繪製的近似造型，其他外牆與招牌皆為虛構。本遊戲與任何賽車場、賽事主辦單位或地標業主無關。
+為了好開，路面加寬、急彎修圓，部分建築高度為估計值；板信雙子星、板橋車站、台北 101、東京鐵塔、艾菲爾鐵塔等地標是依公開資料重新繪製的近似造型，其他外牆與招牌皆為虛構。本遊戲與任何賽車場、賽事主辦單位或地標業主無關。
