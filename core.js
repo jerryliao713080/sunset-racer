@@ -20,25 +20,38 @@ G.init = THREE => {
   const v3 = (a, b, c) => new THREE.Vector3(a, b, c), blk = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blk.needsUpdate = true;
   G.sun = v3(0, 1, 0); G.world = new THREE.Group(); G.scene.add(G.world); G.blk = blk;
   G.U = { uTime: { value: 0 }, uSun: { value: G.sun }, uSunAz: { value: 0 }, uHT: { value: blk }, uNoise: { value: null }, uSky: { value: null }, uSZ: { value: 1536 }, uSkyK: { value: 4 }, uFog: { value: .00068 }, uFogS: { value: v3(1, .5, .2) }, uAmb0: { value: v3(.2, .17, .15) }, uAmb1: { value: v3(.4, .5, .72) },
-    uDisc: { value: v3(34, 24, 13) }, uDay: { value: 1 }, uBS: { value: 0 }, uEm: { value: 1 }, uGrey: { value: 0 }, uSnow: { value: 0 }, uLM: { value: blk }, uLS: { value: blk }, uRM: { value: blk }, uHead: { value: new THREE.Vector4() }, uHeadD: { value: v3(0, 0, 1) } };
+    uDisc: { value: v3(34, 24, 13) }, uDay: { value: 1 }, uBS: { value: 0 }, uEm: { value: 1 }, uGrey: { value: 0 }, uSnow: { value: 0 }, uLM: { value: blk }, uLS: { value: blk }, uRM: { value: blk }, uHead: { value: new THREE.Vector4() }, uHeadD: { value: v3(0, 0, 1) },
+    uSH: { value: Array.from({ length: 9 }, () => v3(0, 0, 0)) }, uBn: { value: v3(0, 0, 0) }, uSunR: { value: new THREE.Vector2(1, 0) }, uFS: { value: null }, uFM: { value: new THREE.Matrix4() }, uFQ: { value: new THREE.Vector4(0, 0, 0, 0) }, uNS: { value: new THREE.Vector4() }, uLX: { value: v3(1, 0, 0) }, uLY: { value: v3(0, 0, 1) },
+    uTA: { value: null }, uTN: { value: null }, uLi: { value: new Float32Array(15) }, uTD: { value: 62 }, uPr: { value: null }, uPK: { value: 0 } };
   // look of one track: sun, sky exposure, haze, ambient light
-  G.setLook = D => { const U = G.U, el = D.sun[1] * Math.PI / 180; G.sunAz = D.sun[0]; G.sun.set(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el)); G.SZ = D.SZ; U.uSunAz.value = G.sunAz; U.uSZ.value = D.SZ; U.uSkyK.value = D.skyK; U.uFog.value = D.fog; U.uFogS.value.set(...D.fogS); U.uAmb0.value.set(...D.amb0); U.uAmb1.value.set(...D.amb1); U.uDisc.value.set(...D.disc); U.uDay.value = D.night ? 0 : 1; U.uBS.value = 0; U.uEm.value = D.em ?? 1; U.uGrey.value = D.grey || 0; U.uSnow.value = D.snowy || 0; U.uLM.value = U.uLS.value = U.uRM.value = blk; G.light.color.set(D.light[0]); G.light.intensity = D.light[1]; G.light.castShadow = !D.night; };
+  G.setLook = D => { const U = G.U, el = D.sun[1] * Math.PI / 180; G.sunAz = D.sun[0]; G.sun.set(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el)); G.SZ = D.SZ; U.uSunAz.value = G.sunAz; U.uSZ.value = D.SZ; const SK = window.SKY[D.sky], sg = D.skyG || 1, amb = D.night || D.grey ? 1 : .80; U.uSkyK.value = SK.k * sg; SK.sh.forEach((c, i) => U.uSH.value[i].set(...c).multiplyScalar(sg * amb)); U.uBn.value.set(...D.bounce.match(/[\d.]+/g).slice(1).map(Number)); U.uSunR.value.set(Math.cos(G.sunAz), Math.sin(G.sunAz)); U.uFQ.value.set(0, 0, 0, 0); U.uFog.value = D.fog; U.uFogS.value.set(...D.fogS); U.uAmb0.value.set(...D.amb0); U.uAmb1.value.set(...D.amb1); U.uDisc.value.set(...D.disc); U.uDay.value = D.night ? 0 : 1; U.uBS.value = 0; U.uEm.value = D.em ?? 1; U.uGrey.value = D.grey || 0; U.uSnow.value = D.snowy || 0; U.uLM.value = U.uLS.value = U.uRM.value = blk; G.light.color.set(D.light[0]); G.light.intensity = D.light[1] * (D.night || D.grey ? 1 : 1.32); G.light.castShadow = !D.night; };
   // throw away everything that belongs to the current track
-  G.clear = () => { const seen = new Set(), drop = o => { if (o && !seen.has(o)) { seen.add(o); o.dispose?.(); } }; G.world.traverse(o => { if (o.geometry) drop(o.geometry); for (const m of [o.material].flat()) if (m) { if (m.map) drop(m.map); if (m.emissiveMap) drop(m.emissiveMap); drop(m); } if (o.isInstancedMesh) drop(o); }); G.world.clear(); G.trash.splice(0).forEach(drop); G.lod.length = 0; G.anim.length = 0; };
+  G.clear = () => { const seen = new Set(), drop = o => { if (o && !seen.has(o)) { seen.add(o); o.dispose?.(); } }; G.world.traverse(o => { if (o.geometry) drop(o.geometry); for (const m of [o.material].flat()) if (m) { if (m.map) drop(m.map); if (m.emissiveMap) drop(m.emissiveMap); drop(m); } if (o.isInstancedMesh) drop(o); }); G.world.clear(); G.trash.splice(0).forEach(drop); G.lawn = null; G.lod.length = 0; G.anim.length = 0; };
 
   const C = THREE.ShaderChunk;
   G.GLSL = `
-  uniform float uTime,uSunAz,uSZ,uSkyK,uFog,uDay,uBS,uEm,uGrey,uSnow;uniform vec3 uSun,uFogS,uAmb0,uAmb1,uDisc,uHeadD;uniform vec4 uHead;uniform sampler2D uHT,uNoise,uSky,uLM,uLS,uRM;
+  uniform float uTime,uSunAz,uSZ,uSkyK,uFog,uDay,uBS,uEm,uGrey,uSnow;uniform vec3 uSun,uFogS,uAmb0,uAmb1,uDisc,uHeadD;uniform vec4 uHead,uFQ,uNS;uniform sampler2D uHT,uNoise,uSky,uLM,uLS,uRM;uniform vec3 uSH[9],uBn,uLX,uLY;uniform vec2 uSunR;uniform mat4 uFM;uniform highp sampler2DShadow uFS;uniform highp sampler2DArray uTA,uTN;uniform float uLi[15];
+  // light arriving from the whole photographed sky for a surface facing n, plus what the ground throws back
+  vec3 skyA(vec3 w){vec3 n=vec3(w.x*uSunR.x-w.z*uSunR.y,w.y,w.z*uSunR.x+w.x*uSunR.y);return max(uSH[0]*.282095+(uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x)*.488603+(uSH[4]*n.x*n.y+uSH[5]*n.y*n.z+uSH[7]*n.x*n.z)*1.092548+uSH[6]*.315392*(3.*n.z*n.z-1.)+uSH[8]*.546274*(n.x*n.x-n.y*n.y),vec3(0.))+uBn*(.5-.5*n.y);}
+  // scanned materials: colour detail around 1, tangent normal + roughness
+  vec3 txC(int l,vec2 u){vec3 e=texture(uTA,vec3(u,uLi[l])).rgb;return 4.*e*e;}
+  vec3 txN(int l,vec2 u){vec3 e=texture(uTN,vec3(u,uLi[l])).rgb;return vec3(e.xy*2.-1.,e.z);}
+  // two copies at different angle and scale, mixed by noise: no visible repeats
+  vec2 rv2(vec2 u){return vec2(u.x*.8-u.y*.6,u.x*.6+u.y*.8)*.73+.37;}
+  float mixT(vec2 u){return smoothstep(.40,.60,texture2D(uNoise,u*.071).r);}
+  vec3 txC2(int l,vec2 u){return mix(txC(l,u),txC(l,rv2(u)),mixT(u));}
+  vec3 txN2(int l,vec2 u){vec3 a=txN(l,u),b=txN(l,rv2(u));b.xy=vec2(b.x*.8+b.y*.6,-b.x*.6+b.y*.8);return mix(a,b,mixT(u));}
+  // shadows of the whole track from one map drawn when it loads; the sharp map near the car takes over close by
+  float farS(vec3 w){if(uFQ.w<.5)return 1.;vec3 p=(uFM*vec4(w,1.)).xyz*.5+.5;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.||p.z>1.)return 1.;p.z-=uFQ.y;float t=uFQ.x;return .25*(texture(uFS,p+vec3(t,t*.4,0.))+texture(uFS,p+vec3(-t*.4,t,0.))+texture(uFS,p+vec3(-t,-t*.4,0.))+texture(uFS,p+vec3(t*.4,-t,0.)));}
+  float nearW(vec3 w){vec2 a=abs(vec2(dot(w,uLX),dot(w,uLY))-uNS.xy)/max(uNS.z,1.);return uNS.w*(1.-smoothstep(.78,.94,max(a.x,a.y)));}
   vec3 skyL(vec3 d,float lod){float e=asin(clamp(d.y,0.,1.));vec2 u=vec2((atan(d.x,d.z)-uSunAz)/6.2831853+.5,sqrt(e/1.5707963));
     vec3 c=textureLod(uSky,vec2(u.x,clamp(u.y,.004,.996)),lod).rgb;if(uGrey>0.){float l=dot(c,vec3(.45,.35,.2));c=mix(c,vec3(.74,.785,.83)*(.60+.36*l)*(1.08-.22*u.y),uGrey);}return pow(c,vec3(2.2))*uSkyK;}
   vec3 skyTex(vec3 d){return skyL(d,0.);}
   float sunVis(vec3 w){vec2 u=w.xz/uSZ+.5;float s=texture2D(uHT,u).g;float v=smoothstep(-4.,4.,w.y-s+1.);if(max(abs(u.x-.5),abs(u.y-.5))>.499)v=1.;else
-    
-    // city by day: baked height of every building's shadow (uLS.r), softened with four taps
-    if(uBS>.5){float y=w.y-texture2D(uHT,u).r+.3,k=1.0/2048.,q=0.;q+=smoothstep(-2.6,.3,y-texture2D(uLS,u+vec2(k,k*.4)).r*230.);q+=smoothstep(-2.6,.3,y-texture2D(uLS,u+vec2(-k*.4,k)).r*230.);q+=smoothstep(-2.6,.3,y-texture2D(uLS,u-vec2(k,k*.4)).r*230.);q+=smoothstep(-2.6,.3,y-texture2D(uLS,u-vec2(-k*.4,k)).r*230.);v*=q*.25;}
-    float cl=texture2D(uNoise,w.xz/1500.+uTime*.0025).r;return v*mix(.62,1.,smoothstep(.36,.46,cl));}
+{float nw=nearW(w);if(nw<.999)v*=mix(farS(w),1.,nw);}
+    float cl=texture2D(uNoise,w.xz/1500.+uTime*.0025).r;return v*mix(.72,1.,smoothstep(.36,.46,cl));}
   // how much sky a point between buildings can see
-  vec3 skyO(vec3 w){if(uBS<.5)return vec3(1.);vec2 u=w.xz/uSZ+.5;float k=min(1.,texture2D(uLS,u).g*2.3)*exp(-max(w.y-texture2D(uHT,u).r,0.)/26.);if(max(abs(u.x-.5),abs(u.y-.5))>.499)k=.4;return 1.32-k*vec3(.34,.62,.98);}
+  vec3 skyO(vec3 w){if(uBS<.5)return vec3(1.);vec2 u=w.xz/uSZ+.5;float k=min(1.,texture2D(uLS,u).g*2.3)*exp(-max(w.y-texture2D(uHT,u).r,0.)/26.);if(max(abs(u.x-.5),abs(u.y-.5))>.499)k=.4;return 1.10-k*vec3(.52,.60,.70);}
   vec3 fogMix(vec3 c,vec3 w){float d=length(w);vec3 v=w/max(d,.001);float f=1.-exp(-pow(d*uFog,1.35));
     float s=max(dot(v,uSun),0.);vec3 fc=skyL(vec3(v.x,.035,v.z),5.5)*.92+uFogS*pow(s,10.)*.35;return mix(c,fc,f);}
   // night: street light and shop light from a baked map, plus the player's headlamps
@@ -74,7 +87,7 @@ G.init = THREE => {
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', C.lights_fragment_begin.replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );',
       `vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );
        vec3 wN=inverseTransformDirection(normal,viewMatrix);
-       irradiance+=3.14159*mix(uAmb0,uAmb1,wN.y*.5+.5)*${(o.amb || 1).toFixed(2)}*skyO(vFogW+cameraPosition);`));
+       irradiance+=3.14159*skyA(wN)*${(o.amb || 1).toFixed(2)}*skyO(vFogW+cameraPosition)${o.ao ? '*' + o.ao : ''};`));
     if (o.glow) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       {vec3 V=normalize(-vFogW);float b=pow(max(dot(-V,uSun),0.),3.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.6,1.1,.45)*uDay*b*${o.glow.toFixed(2)}*sunVis(vFogW+cameraPosition);}`);
     if (o.soft) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', C.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
@@ -123,5 +136,28 @@ G.init = THREE => {
     const out = []; for (const L of cells.values()) { const im = new THREE.InstancedMesh(geo, mat, L.length); L.forEach((it, i) => { im.setMatrixAt(i, it.m); if (it.c) im.setColorAt(i, it.c); }); im.castShadow = o.cast !== false; im.receiveShadow = o.recv !== false; im.computeBoundingSphere(); im.userData.far = o.far || 0; G.world.add(im); out.push(im); if (o.far) G.lod.push(im); } return out; };
   G.lod = [];
 };
+// scanned materials used by a track, stacked into two texture arrays (layer 0 stays neutral)
+G.TEXN = ['asph', 'mac', 'conc', 'pave', 'grass', 'grav', 'rock', 'soil', 'plas', 'tile', 'ston', 'bric', 'corr', 'sand', 'bark'];
+G.LAY = Object.fromEntries(G.TEXN.map((n, i) => [n, i]));
+G.setTex = async names => { const THREE = G.THREE, U = G.U, key = names.join(); if (G.texKey == key) return; const S = G.low ? 512 : 1024, n = names.length + 1, A = new Uint8Array(S * S * 4 * n), B = new Uint8Array(S * S * 4 * n); for (let i = 0; i < S * S * 4; i += 4) { A[i] = A[i + 1] = A[i + 2] = A[i + 3] = 128; B[i] = B[i + 1] = 128; B[i + 2] = 200; B[i + 3] = 255; }
+  await Promise.all(names.map(k => G.load(`tex/${k}.js`))); const cv = document.createElement('canvas'); cv.width = S; cv.height = S; const c = cv.getContext('2d', { willReadFrequently: true }); c.imageSmoothingQuality = 'high'; const L = new Float32Array(15);
+  for (let k = 0; k < names.length; k++) { const q = window.TEXP[names[k]], a = new Image(), b = new Image(); a.src = q.c; b.src = q.n; await Promise.all([a.decode(), b.decode()]); let o = S * S * 4 * (k + 1); L[G.LAY[names[k]]] = k + 1; c.drawImage(a, 0, 0, S, S); A.set(c.getImageData(0, 0, S, S).data, o);
+    for (let p = 0; p < 3; p++) { c.drawImage(b, 0, p * q.s, q.s, q.s, 0, 0, S, S); const d = c.getImageData(0, 0, S, S).data; for (let i = 0; i < d.length; i += 4) B[o + i + p] = d[i]; } }
+  const mk = d => { const t = new THREE.DataArrayTexture(d, S, S, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, G.renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.source.dataReady = false; }; return t; };
+  U.uTA.value?.dispose(); U.uTN.value?.dispose(); U.uTA.value = mk(A); U.uTN.value = mk(B); U.uLi.value = L; G.texKey = key; };
+// one shadow map for the whole track, drawn once: buildings and trees shade the ground right up to the horizon
+G.bakeFar = D => { const THREE = G.THREE, R = G.renderer, U = G.U, l = G.light, T = G.T; if (!G.far0) { const F = G.far0 = new THREE.WebGLRenderTarget(4, 4); F.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedShortType); F.depthTexture.compareFunction = THREE.LessEqualCompare; R.initRenderTarget(F); R.setRenderTarget(F); R.clear(); R.setRenderTarget(null); } U.uFS.value = G.far0.depthTexture; G.far?.dispose(); G.far = null; U.uFQ.value.set(0, 0, 0, 0); if (D.night) return; const V = THREE.Vector3, s = l.shadow, cs = s.camera, lx = U.uLX.value.crossVectors(new V(0, 1, 0), G.sun).normalize(), ly = U.uLY.value.crossVectors(G.sun, lx).normalize(); let b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; const p = new V();
+  for (let i = 0; i < T.n; i += 6) for (const [dx, dz] of [[-90, -90], [90, -90], [-90, 90], [90, 90]]) for (const h of [0, 45]) { p.set(T.X[i] + dx, T.Y[i] + h, T.Z[i] + dz); const a = p.dot(lx), c = p.dot(ly), e = p.dot(G.sun); b = [Math.min(b[0], a), Math.max(b[1], a), Math.min(b[2], c), Math.max(b[3], c), Math.min(b[4], e), Math.max(b[5], e)]; }
+  const N = Math.min(G.low ? 2048 : 4096, R.capabilities.maxTextureSize), sv = [cs.left, cs.right, cs.top, cs.bottom, cs.near, cs.far, s.mapSize.x, s.map, s.bias, s.normalBias], ex = (b[1] - b[0]) / 2, ey = (b[3] - b[2]) / 2, H = 420, dep = b[5] - b[4] + H + 60;
+  l.target.position.set(0, 0, 0).addScaledVector(lx, (b[0] + b[1]) / 2).addScaledVector(ly, (b[2] + b[3]) / 2).addScaledVector(G.sun, b[4] - 30); l.position.copy(l.target.position).addScaledVector(G.sun, dep); l.updateMatrixWorld(); l.target.updateMatrixWorld();
+  cs.left = -ex; cs.right = ex; cs.top = ey; cs.bottom = -ey; cs.near = 1; cs.far = dep; cs.updateProjectionMatrix(); s.mapSize.set(N, N); s.map = null; const vis = G.lod.map(m => m.visible), was = l.castShadow; G.lod.forEach(m => m.visible = true); l.castShadow = true; const hid = G.scene.children.filter(o => o !== G.world && !o.isLight && o !== l.target && o.visible); hid.forEach(o => o.visible = false);
+  const tiny = new THREE.WebGLRenderTarget(4, 4), cm = new THREE.PerspectiveCamera(1, 1, .1, .2); cm.position.set(0, 9000, 0); cm.lookAt(0, 9999, 1); cm.layers.enable(1); cm.updateMatrixWorld(); R.setRenderTarget(tiny); R.render(G.scene, cm); U.uFM.value.multiplyMatrices(cs.projectionMatrix, cs.matrixWorldInverse);
+  const F = G.far = new THREE.WebGLRenderTarget(N, N, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthBuffer: true, generateMipmaps: false }); F.depthTexture = new THREE.DepthTexture(N, N, THREE.UnsignedShortType); F.depthTexture.compareFunction = THREE.LessEqualCompare; F.depthTexture.minFilter = F.depthTexture.magFilter = THREE.LinearFilter;
+  const q = new THREE.Mesh(G.geo({ position: [[-1, -1, 0, 3, -1, 0, -1, 3, 0], 3], uv: [[0, 0, 2, 0, 0, 2], 2] }), new THREE.ShaderMaterial({ uniforms: { t: { value: s.map.texture } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 vUv;uniform sampler2D t;\n#include <packing>\nvoid main(){gl_FragDepth=unpackRGBAToDepth(texture2D(t,vUv));gl_FragColor=vec4(1.);}', depthFunc: THREE.AlwaysDepth })); q.frustumCulled = false; const sc = new THREE.Scene(); sc.add(q); R.setRenderTarget(F); R.render(sc, new THREE.Camera()); R.setRenderTarget(null);
+  s.map.dispose(); q.geometry.dispose(); q.material.dispose(); tiny.dispose(); [cs.left, cs.right, cs.top, cs.bottom, cs.near, cs.far] = sv; s.mapSize.set(sv[6], sv[6]); s.map = sv[7]; cs.updateProjectionMatrix(); G.lod.forEach((m, i) => m.visible = vis[i]); hid.forEach(o => o.visible = true); l.castShadow = was; U.uFS.value = F.depthTexture; U.uFQ.value.set(1.1 / N, .9 / dep, Math.max(ex, ey) * 2 / N, 1); };
+// ---------- live surroundings for paint and glass: one face of a small cube map per frame, drawn from the player's car ----------
+G.probe = (pos, on, all) => { const THREE = G.THREE, R = G.renderer, U = G.U; if (!on) { U.uPK.value = 0; return; } let q = G.prb; if (!q) { const rt = new THREE.WebGLCubeRenderTarget(G.low ? 64 : 128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); q = G.prb = { rt, cc: new THREE.CubeCamera(.4, 5200, rt), f: 0, n: 0 }; q.cc.coordinateSystem = R.coordinateSystem; q.cc.updateCoordinateSystem(); }
+  if (q.D != G.D) { q.D = G.D; q.n = 0; } q.cc.position.copy(pos); q.cc.updateMatrixWorld(); const au = R.shadowMap.autoUpdate, td = U.uTD.value, sp = U.uPr.value, k = q.n < 6 || all ? 6 : 1; R.shadowMap.autoUpdate = false; U.uTD.value = 8; U.uPK.value = 0; U.uPr.value = null;
+  for (let i = 0; i < k; i++) { q.rt.texture.generateMipmaps = i == k - 1; R.setRenderTarget(q.rt, q.f); R.clear(); R.render(G.scene, q.cc.children[q.f]); q.f = (q.f + 1) % 6; q.n++; } R.setRenderTarget(null); R.shadowMap.autoUpdate = au; U.uTD.value = td; U.uPr.value = q.rt.texture; U.uPK.value = 1; };
 G.font = "'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif";
 })();

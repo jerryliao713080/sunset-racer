@@ -62,7 +62,7 @@
 
 油門是自動的。車子靠輪胎抓地力過彎：太快會被離心力推向彎外，過坡頂會變輕甚至騰空，落地時避震會壓縮。螢幕中間的箭頭會提示下一個彎的建議車速，變紅就要煞車。覺得太簡單，可以在暫停選單關掉「煞車輔助」。
 
-畫面不順時，可以在暫停選單把畫質改成「省電」。
+遊戲會依手機速度自動調整畫質。還是不順時，可以在暫停選單把畫質改成「省電」。
 
 手機在主選單或暫停選單按「橫屏模式」，就會進入全螢幕並鎖定橫向；瀏覽器不允許鎖定時，遊戲會自己把畫面轉 90 度。
 
@@ -86,7 +86,8 @@ python3 -m http.server 8000
 - `car.js`：把造型曲線做成車身、車漆和輪框
 - `engine.js`、`snd/`：引擎聲播放引擎和各型引擎的錄音，選到車才會下載
 - `sound.js`：換檔、對手車聲、風聲、輪胎聲和混音
-- `post.js`：光暈、逆光和調色
+- `post.js`：環境光遮蔽、濕路面即時倒影、光暈、逆光、電影色調和邊緣平滑
+- `trees.js`、`tex/`：樹木和掃描材質（路面、草地、岩石、磁磚、灰泥），賽道用到才會下載
 - `physics.js`：輪胎抓地力、離心力、重力、避震和車重轉移
 - `weather.js`：雨天與雪天的光線、抓地力、積雪和落下的雨雪
 - `tracks.js`：賽道清單、每條賽道的光線和難度設定、切換賽道
@@ -98,6 +99,8 @@ python3 -m http.server 8000
 
 ## 資料來源
 
+- 天空與材質（`tracks/sky-*.js`、`tex/`）：[Poly Haven](https://polyhaven.com/) 的實拍天空和掃描材質，CC0 公眾領域；每個檔案開頭寫有原始頁面。本遊戲重新壓縮並調整過
+- 樹木（`tex/tr-*.js`）：以 [ez-tree](https://github.com/dgreenheck/ez-tree)（MIT 授權，見 `tex/LICENSE-ez-tree.txt`）產生，再烘焙成適合手機的版本
 - 板橋、台北、東京、巴黎、舊金山的道路與建築位置、賽車場周邊建築：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權
 - 賽車場線形：[bacinger/f1-circuits](https://github.com/bacinger/f1-circuits)（MIT 授權，見 `tracks/LICENSE-circuits.txt`）
 - 高程：Mapzen Terrain Tiles（AWS Open Data）

@@ -5,8 +5,8 @@ const G = window.G, made = {};
 G.WX = [['dry', '原本'], ['rain', '下雨'], ['snow', '下雪']];
 G.wxKey = (id, w) => id + (w && w != 'dry' ? ':' + w : '');
 G.weather = (D, w) => { if (!w || w == 'dry') return D; const k = G.wxKey(D.id, w); if (made[k]) return made[k]; const N = D.night, R = w == 'rain', mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-  return made[k] = { ...D, wx: w, key: k, grip: (D.grip || 1) * (R ? .84 : .68), grey: N ? .30 : R ? .93 : .88, snowy: R ? 0 : 1, em: N ? D.em : Math.max(D.em ?? 1, .5),
-    skyK: N ? D.skyK * (R ? .9 : 1.5) : R ? 1.75 : 2.7, light: [N ? D.light[0] : R ? '#cfd8e4' : '#e3ebf6', N ? D.light[1] * .6 : R ? .55 : 1.5], fog: Math.max(D.fog * (R ? 1.9 : 2.3), R ? .00125 : .0015), fogS: [0, 0, 0], disc: [0, 0, 0],
+  return made[k] = { ...D, wx: w, key: k, ...(N ? {} : { sky: 'grey', files: [...D.files.filter(f => !f.includes('/sky-')), 'tracks/sky-grey.js'], bounce: R ? 'vec3(.060,.064,.068)' : 'vec3(.36,.39,.43)' }), skyG: N ? (R ? .9 : 1.5) : R ? .60 : .95, grip: (D.grip || 1) * (R ? .84 : .68), grey: N ? .30 : 0, snowy: R ? 0 : 1, em: N ? D.em : Math.max(D.em ?? 1, .5),
+    light: [N ? D.light[0] : R ? '#cfd8e4' : '#e3ebf6', N ? D.light[1] * .6 : R ? .55 : 1.5], fog: Math.max(D.fog * (R ? 1.9 : 2.3), R ? .00125 : .0015), fogS: [0, 0, 0], disc: [0, 0, 0],
     amb0: N ? D.amb0 : mix(D.amb0, R ? [.13, .14, .15] : [.34, .37, .42], .8), amb1: N ? mix(D.amb1, [.05, .06, .10], R ? .2 : .6) : R ? [.27, .31, .36] : [.52, .58, .68], exp: D.exp * (N ? 1 : R ? 1.32 : 1.02), sunK: 0,
     road: { ...D.road, wet: R ? ['.22', '.52', '1.'] : ['.62', '.80', '.55'] } }; };
 
