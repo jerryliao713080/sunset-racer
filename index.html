@@ -121,6 +121,7 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
 }
 @container(min-aspect-ratio:1/1) and (max-height:480px){#wx{margin:0 auto 0 6px}#gar{padding-top:calc(10px + var(--t));padding-bottom:calc(12px + var(--b))}#gar h2{font-size:24px}.gi{gap:8px}.gt strong{font-size:26px}.tt strong{font-size:36px}.tt{bottom:calc(7cqh + 14px)}.ge{line-height:1.4;font-size:15px}.gi .go,#grev{min-height:48px}.gi .go{font-size:18px}#paints button{width:40px;height:40px}#menu{padding-top:calc(16px + var(--t));padding-bottom:calc(14px + var(--b))}.go{min-height:52px}#eRank{font-size:92px}.page{gap:8px;padding-top:calc(10px + var(--t));padding-bottom:calc(10px + var(--b))}.page h2{font-size:24px}.page{grid-template-rows:auto minmax(0,1fr)}.page header{min-height:50px}.page footer{position:absolute;right:calc(24px + var(--r));top:calc(11px + var(--t));display:flex;flex-direction:row-reverse;align-items:center;gap:16px}.page .go{min-height:48px;font-size:18px}.page .alt{min-height:46px}#cupS{margin-bottom:8px}#cups{margin-bottom:8px}#cups small{display:inline;margin-left:5px}.stops{margin-bottom:8px}.stops li{padding:6px 4px 5px;gap:0}.stops svg{width:38px;height:38px}#tbl li{padding-top:3px;padding-bottom:3px}#tbl{grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}#end{padding-top:calc(16px + var(--t));padding-bottom:calc(16px + var(--b))}#end>div:last-child{grid-template-columns:auto auto;column-gap:36px;row-gap:12px;align-items:center}#end dl{grid-row:1/3}.card{height:132px}.sheet{gap:8px;padding-bottom:14px}#cd{font-size:110px;top:12%}.tips{font-size:13px}#kmh{font-size:46px}#nos{margin-top:4px}}
 @media(pointer:coarse){.kb{display:none}}
+@media(max-width:385px){#gname{font-size:min(6.6vw,24px)!important;letter-spacing:-.02em}}
 @media(hover:hover) and (pointer:fine){.pad{width:64px;height:64px;font-size:14px;opacity:.8}#pb{left:calc(86px + var(--l))}#pn{right:calc(86px + var(--r))}#pb2{display:none!important}.sp{bottom:calc(24px + var(--b))}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#cd.pop{animation:none;opacity:1}}
 </style>
@@ -158,18 +159,18 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
   <section id="ctx" class="sheet" style="justify-content:center;background:rgba(8,24,30,.85)" hidden><p>顯示晶片暫時中斷了，請重新整理頁面。</p></section>
   <div id="load"><h1 id="ln">落日公路賽</h1><p id="lt">正在打造賽道</p><div id="bar"><i id="bi"></i></div><button class="alt" id="lback" hidden>返回</button></div>
 </div>
-<script src="core.js?v=12"></script>
-<script src="track.js?v=12"></script>
-<script src="post.js?v=12"></script>
-<script src="kit.js?v=12"></script>
-<script src="engine.js?v=12"></script>
-<script src="sound.js?v=12"></script>
-<script src="cars.js?v=12"></script>
-<script src="car.js?v=12"></script>
-<script src="physics.js?v=12"></script>
-<script src="weather.js?v=12"></script>
-<script src="tracks.js?v=12"></script>
-<script src="game.js?v=12"></script>
+<script src="core.js?v=13"></script>
+<script src="track.js?v=13"></script>
+<script src="post.js?v=13"></script>
+<script src="kit.js?v=13"></script>
+<script src="engine.js?v=13"></script>
+<script src="sound.js?v=13"></script>
+<script src="cars.js?v=13"></script>
+<script src="car.js?v=13"></script>
+<script src="physics.js?v=13"></script>
+<script src="weather.js?v=13"></script>
+<script src="tracks.js?v=13"></script>
+<script src="game.js?v=13"></script>
 <script>
 {
 const $ = i => document.getElementById(i), say = (t, p) => { $('lt').textContent = t; $('bi').style.width = p + '%'; return new Promise(r => setTimeout(r, 30)); };
