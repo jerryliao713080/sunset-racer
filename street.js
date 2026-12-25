@@ -74,7 +74,7 @@ const drive = (c, dt) => { c.cd -= dt; c.tk = (c.tk || rnd() * .1) - dt; if (c.t
   if (c.wob > 0) c.wob -= dt; const a = clamp((c.vt - c.v) * 2.2, -8.5, 2.2); c.v = Math.max(0, c.v + a * dt); c.brk = lerp(c.brk, a < -1.4 ? 1 : 0, 1 - Math.exp(-dt * 12)); c.vx += clamp((c.tx - c.x) * (c.wob > 0 ? 2 : 3.5) - c.vx * 3.2, -9, 9) * dt; if (c.v < 2) c.vx *= Math.exp(-dt * 4); c.x = clamp(c.x + c.vx * dt, -F.LIM + .6, F.LIM - .6); c.s += c.dir * c.v / (1 - F.k(c.s) * c.x) * dt; c.yaw = Math.atan2(c.vx, c.dir * Math.max(c.v, 7)); };
 // what passing close is worth
 const brush = (c, dt) => { const d = c.s - me.s, g = Math.sign(d); if (c.side && g != c.side && c.st == 0 && me.v > 24) { const gap = Math.abs(c.x - me.x) - c.W - .93; if (gap > -.05 && gap < 1.15 && Math.abs(me.u - speedOf(c)) > 11 && !me.air) { const f = c.dir < 0 ? 1.6 : 1; me.nos = Math.min(1, me.nos + .06 * f); X.burst(.22 * f); W.R.near++; W.say(c.dir < 0 ? '迎面擦過' : '擦車而過', '氮氣＋'); snd.whoosh(clamp((c.x - me.x) / 3, -1, 1)); if (W.P.heat) reward('', 150); } } c.side = g; };
-W.say = (a, b) => { const e = $('ev'); e.innerHTML = `${a}<b>${b}</b>`; e.className = 'sh'; void e.offsetWidth; e.className = 'sh on'; };
+W.say = (a, b) => { $('ev').innerHTML = `${a}<b>${b}</b>`; X.line('ev', 1500); };
 
 // rivals look for a gap among everything that is not a rival
 const LN = [-5.7, -2, 2, 5.7], L7 = [-6.6, -4.4, -2.2, 0, 2.2, 4.4, 6.6];
