@@ -29,17 +29,18 @@ G.init = THREE => {
   const C = THREE.ShaderChunk;
   G.GLSL = `
   uniform float uTime,uSunAz,uSZ,uSkyK,uFog,uDay,uBS,uEm,uGrey,uSnow;uniform vec3 uSun,uFogS,uAmb0,uAmb1,uDisc,uHeadD;uniform vec4 uHead;uniform sampler2D uHT,uNoise,uSky,uLM,uLS,uRM;
-  vec3 skyTex(vec3 d){float e=asin(clamp(d.y,0.,1.));vec2 u=vec2((atan(d.x,d.z)-uSunAz)/6.2831853+.5,sqrt(e/1.5707963));
-    vec3 c=texture2D(uSky,vec2(u.x,clamp(u.y,.004,.996))).rgb;if(uGrey>0.){float l=dot(c,vec3(.45,.35,.2));c=mix(c,vec3(.74,.785,.83)*(.60+.36*l)*(1.08-.22*u.y),uGrey);}return pow(c,vec3(2.2))*uSkyK;}
-  float sunVis(vec3 w){vec2 u=w.xz/uSZ+.5;float s=texture2D(uHT,u).g;float v=smoothstep(-4.,4.,w.y-s+1.);
+  vec3 skyL(vec3 d,float lod){float e=asin(clamp(d.y,0.,1.));vec2 u=vec2((atan(d.x,d.z)-uSunAz)/6.2831853+.5,sqrt(e/1.5707963));
+    vec3 c=textureLod(uSky,vec2(u.x,clamp(u.y,.004,.996)),lod).rgb;if(uGrey>0.){float l=dot(c,vec3(.45,.35,.2));c=mix(c,vec3(.74,.785,.83)*(.60+.36*l)*(1.08-.22*u.y),uGrey);}return pow(c,vec3(2.2))*uSkyK;}
+  vec3 skyTex(vec3 d){return skyL(d,0.);}
+  float sunVis(vec3 w){vec2 u=w.xz/uSZ+.5;float s=texture2D(uHT,u).g;float v=smoothstep(-4.,4.,w.y-s+1.);if(max(abs(u.x-.5),abs(u.y-.5))>.499)v=1.;else
     
     // city by day: baked height of every building's shadow (uLS.r), softened with four taps
     if(uBS>.5){float y=w.y-texture2D(uHT,u).r+.3,k=1.0/2048.,q=0.;q+=smoothstep(-2.6,.3,y-texture2D(uLS,u+vec2(k,k*.4)).r*230.);q+=smoothstep(-2.6,.3,y-texture2D(uLS,u+vec2(-k*.4,k)).r*230.);q+=smoothstep(-2.6,.3,y-texture2D(uLS,u-vec2(k,k*.4)).r*230.);q+=smoothstep(-2.6,.3,y-texture2D(uLS,u-vec2(-k*.4,k)).r*230.);v*=q*.25;}
     float cl=texture2D(uNoise,w.xz/1500.+uTime*.0025).r;return v*mix(.62,1.,smoothstep(.36,.46,cl));}
   // how much sky a point between buildings can see
-  vec3 skyO(vec3 w){if(uBS<.5)return vec3(1.);vec2 u=w.xz/uSZ+.5;float k=min(1.,texture2D(uLS,u).g*2.3)*exp(-max(w.y-texture2D(uHT,u).r,0.)/26.);return 1.32-k*vec3(.34,.62,.98);}
+  vec3 skyO(vec3 w){if(uBS<.5)return vec3(1.);vec2 u=w.xz/uSZ+.5;float k=min(1.,texture2D(uLS,u).g*2.3)*exp(-max(w.y-texture2D(uHT,u).r,0.)/26.);if(max(abs(u.x-.5),abs(u.y-.5))>.499)k=.4;return 1.32-k*vec3(.34,.62,.98);}
   vec3 fogMix(vec3 c,vec3 w){float d=length(w);vec3 v=w/max(d,.001);float f=1.-exp(-pow(d*uFog,1.35));
-    float s=max(dot(v,uSun),0.);vec3 fc=skyTex(vec3(v.x,.035,v.z))*.92+uFogS*pow(s,10.)*.35;return mix(c,fc,f);}
+    float s=max(dot(v,uSun),0.);vec3 fc=skyL(vec3(v.x,.035,v.z),5.5)*.92+uFogS*pow(s,10.)*.35;return mix(c,fc,f);}
   // night: street light and shop light from a baked map, plus the player's headlamps
   vec3 lampL(vec3 w,vec3 n){if(uDay>.5)return vec3(0.);vec2 u=w.xz/uSZ+.5;vec3 c=texture2D(uLM,u).rgb;c*=c*8.5;float h=max(w.y-texture2D(uHT,u).r-.6,0.);c*=exp(-h*.115)*(.40+.60*clamp(n.y*.7+.4,0.,1.));
     vec3 d=w-uHead.xyz;float l=max(length(d),.6);d/=l;float k=dot(d,uHeadD);c+=uHead.w*vec3(1.,.95,.84)*(smoothstep(.900,.997,k)+.30*smoothstep(.70,.95,k))*(max(dot(n,-d),0.)*1.6+.10)*46./(l+7.)*smoothstep(75.,20.,l);return c;}

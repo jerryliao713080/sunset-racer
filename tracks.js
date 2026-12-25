@@ -7,9 +7,18 @@ G.load = f => got[f] ??= new Promise((ok, no) => { const e = document.createElem
 const DASH = 'ln=max(ln,(1.-smoothstep(.075,.075+aa,abs(ao-2.5)))*smoothstep(0.,as,4.-mod(sd,11.))*step(12.,sd));';
 const RED = 'vec3 kc=mix(vec3(.62,.035,.03),vec3(.82,.80,.76),kp);';
 
+// city markings: double yellow centre line, dashed lanes, zebra crossings, stop lines, waiting boxes for scooters, yellow box junctions
+const LANES = `float cc=vR.w;vec3 yl=vec3(.78,.50,.04);float op=smoothstep(20.,21.,cc);float dy=(1.-smoothstep(.06,.06+aa,abs(ao-.13)))*op;ln*=op;ln=max(ln,(1.-smoothstep(.065,.065+aa,abs(ao-3.7)))*step(mod(sd,10.),4.)*op);
+        ln=max(ln,step(10.6,cc)*step(cc,14.)*step(.45,fract(o/.92))*step(ao,7.2));ln=max(ln,step(15.,cc)*step(cc,15.4)*step(ao,7.));ln=max(ln,(step(18.8,cc)*step(cc,19.)+step(15.,cc)*step(cc,19.)*step(abs(ao-3.7),.08))*step(ao,7.));
+        float bx=step(cc,8.6)*step(ao,7.2)*(1.-smoothstep(.07,.07+aa*1.4,min(abs(fract((o+sd)/2.6)-.5),abs(fract((o-sd)/2.6)-.5))*2.6));dy=max(dy,bx*.8);as1=mix(as1,yl,dy*wear);rRough=mix(rRough,.5,dy);`;
+// the same without scooter boxes: another centre line colour, optional cable-car rails
+const LANE2 = (yl, extra = '') => LANES.replace('vec3(.78,.50,.04)', yl).replace(/ln=max\(ln,\(step\(18\.8.*?;/s, '').replace('dy=max(dy,bx*.8);', '') + extra;
+const CITYDAY = { skyline: 'if(d.y<.09&&d.y>-.02){float az=atan(d.x,d.z)*34.;float id=floor(az),h=fract(sin(id*91.7)*4375.);float top=.008+.030*h*h+.010*fract(sin(floor(az*.31)*17.)*911.);if(d.y<top){vec2 w=vec2(fract(az)*7.,d.y*900.);c=mix(c,mix(vec3(.40,.44,.50),vec3(.52,.53,.54),h)*(.92+.08*step(.35,fract(w.y))),.5);}}' };
+const FR = ['tracks/scene-city.js', 'tracks/landmarks.js'];
+
 G.TRACKS = [
   { id: 'island', name: '海島落日', sub: '環島公路', km: 3.2, laps: 3, lv: 1, note: '懸崖、斜張橋、海邊小鎮', path: 'M19 11L23 10L28 9L34 8L40 8L45 7L51 7L57 8L62 8L67 9L71 10L76 12L79 14L83 16L86 19L88 22L90 25L91 29L92 32L92 36L91 39L89 41L87 44L84 46L83 48L82 50L81 53L81 55L82 58L84 60L86 62L89 64L91 66L92 69L94 72L94 75L94 78L93 80L91 83L89 86L86 88L83 89L79 89L75 90L71 89L68 88L65 86L61 85L58 84L55 84L52 84L49 85L45 86L42 87L39 89L36 91L33 92L29 93L25 92L21 92L18 90L15 88L12 86L10 83L9 80L8 77L9 74L9 71L11 68L13 66L16 65L18 63L20 61L21 59L21 56L21 54L20 51L18 49L15 47L12 45L10 42L8 39L7 36L6 32L6 29L6 26L7 23L8 20L9 17L11 15L13 13L16 12Z',
-    files: ['tracks/island.js', 'tracks/scene-island.js', 'tracks/sky-sunset.js'], sky: 'sunset', scene: 'island', kind: 'island', SZ: 1536, lim: 8.9, bank: [7, .085], hills: 0,
+    files: ['tracks/island.js', 'tracks/scene-island.js', 'tracks/sky-sunset.js'], sky: 'sunset', scene: 'island', kind: 'island', SZ: 1536, lim: 8.9, bank: [7, .085], hills: 0, seaR: 3800,
     crests: [[335, 2.7, 22], [628, 1.6, 24], [2215, 2.1, 23], [2965, 2.6, 22]],
     sun: [Math.atan2(.80, -.60), 19], light: ['#ffc793', 5.2], skyK: 4, fog: .00068, fogS: [1, .5, .2], amb0: [.20, .17, .15], amb1: [.40, .50, .72], disc: [34, 24, 13], bounce: 'vec3(.115,.10,.085)', exp: 1.24, sunK: 1, riv: 0,
     road: { wet: ['.52', '.70', '1.'], lanes: DASH, kerb: RED, dirt: 'vec3(.24,.185,.125)' }, tint: ['#ff8a3d', '#0b4a50'] },
@@ -50,12 +59,36 @@ G.TRACKS = [
     sun: [Math.atan2(.55, -.83), 33], light: ['#9db6ff', .30], skyK: .40, fog: .00115, fogS: [0, 0, 0], amb0: [.050, .040, .042], amb1: [.030, .040, .080], disc: [.5, .5, .42], bounce: 'vec3(.035,.026,.022)', exp: 1.42, sunK: 0, riv: .045,
     text: '牛肉麵珍珠奶茶早餐店藥局眼鏡書局麵包坊鍋貼水餃豆花理髮廳小吃熱炒火便當咖啡花店五金行鐘錶當鋪診所牙醫補習班機車行洗衣旅社水果冰滷味臭豆腐雞排停車場板橋夜賽縣民大道二段生路文化一南門街館前西中山新站橋車站市政府宮慈惠',
     road: { wet: ['.40', '.64', '1.'],
-      // city markings: double yellow centre line, dashed lanes, zebra crossings, stop lines, waiting boxes for scooters, yellow box junctions
-      lanes: `float cc=vR.w;vec3 yl=vec3(.78,.50,.04);float op=smoothstep(20.,21.,cc);float dy=(1.-smoothstep(.06,.06+aa,abs(ao-.13)))*op;ln*=op;ln=max(ln,(1.-smoothstep(.065,.065+aa,abs(ao-3.7)))*step(mod(sd,10.),4.)*op);
-        ln=max(ln,step(10.6,cc)*step(cc,14.)*step(.45,fract(o/.92))*step(ao,7.2));ln=max(ln,step(15.,cc)*step(cc,15.4)*step(ao,7.));ln=max(ln,(step(18.8,cc)*step(cc,19.)+step(15.,cc)*step(cc,19.)*step(abs(ao-3.7),.08))*step(ao,7.));
-        float bx=step(cc,8.6)*step(ao,7.2)*(1.-smoothstep(.07,.07+aa*1.4,min(abs(fract((o+sd)/2.6)-.5),abs(fract((o-sd)/2.6)-.5))*2.6));dy=max(dy,bx*.8);as1=mix(as1,yl,dy*wear);rRough=mix(rRough,.5,dy);`,
+      lanes: LANES,
       kerb: RED, dirt: 'vec3(.3)' },
     skyline: 'if(d.y<.09&&d.y>-.02){float az=atan(d.x,d.z)*34.;float id=floor(az),h=fract(sin(id*91.7)*4375.);float top=.010+.034*h*h+.012*fract(sin(floor(az*.31)*17.)*911.);if(d.y<top){vec2 w=vec2(fract(az)*7.,d.y*900.);float on=step(.60,fract(sin(dot(floor(w)+id*7.,vec2(12.9,78.2)))*43758.));c=mix(c,vec3(.018,.016,.030),.85)+on*vec3(.85,.60,.32)*.30*step(.2,fract(w.x))*step(.35,fract(w.y));}}', tint: ['#5b3b8c', '#0c1030'] },
+
+  { id: 'taipei', name: '台北信義', sub: '黃昏街道賽', km: 3.9, laps: 3, lv: 3, note: '台北101、市政府、國父紀念館、大巨蛋', path: 'M94 70L94 67L94 64L94 61L94 58L94 55L94 52L94 49L94 46L94 43L94 40L94 37L94 35L94 32L94 29L94 26L94 23L94 20L94 17L92 15L89 15L86 15L83 15L80 15L78 14L75 14L72 14L69 14L66 14L63 14L60 14L57 14L54 14L51 14L48 14L45 13L42 13L40 13L37 13L34 13L31 13L28 13L25 13L22 13L19 13L16 13L13 12L10 12L7 13L7 16L7 18L6 21L6 24L6 27L6 30L6 33L6 36L6 39L6 42L8 44L11 44L14 44L17 44L20 44L23 44L26 45L29 45L31 45L34 45L37 45L40 45L43 46L46 46L49 46L52 46L54 47L54 50L54 53L54 56L54 59L54 62L54 65L54 68L54 71L54 74L54 77L54 80L54 82L54 85L57 87L60 87L63 87L66 87L68 87L71 87L74 87L77 87L80 87L83 87L86 88L89 88L92 88L94 86L94 83L94 80L94 77L94 74L94 71Z',
+    files: ['tracks/taipei.js', ...FR, 'tracks/sky-sunset.js'], sky: 'sunset', scene: 'taipei', kind: 'city', em: .32, SZ: 1664, lim: 8.9, bank: [2.2, .03], hills: 0,
+    crests: [[1250, .8, 26], [2380, .9, 26]],
+    sun: [Math.atan2(-.80, .42), 24], light: ['#ffc48e', 5.0], skyK: 4.1, fog: .00060, fogS: [.95, .52, .24], amb0: [.21, .175, .155], amb1: [.44, .48, .66], disc: [36, 25, 14], bounce: 'vec3(.155,.125,.105)', exp: 1.16, sunK: .9, riv: 0,
+    text: '牛肉麵珍珠奶茶早餐店藥局眼鏡書局麵包坊鍋貼水餃豆花理髮廳小吃熱炒火便當咖啡花店五金行鐘錶診所牙醫補習班機車行洗衣旅社水果冰滷味臭豆腐雞排停車場台北信義臺市政府松仁路忠孝東四五段光復南愛',
+    road: { wet: ['2.', '3.', '0.'], lanes: LANES, kerb: RED, dirt: 'vec3(.3)' }, ...CITYDAY, tint: ['#ff9a5a', '#1f5a58'] },
+
+  { id: 'tokyo', name: '東京夜跑', sub: '港區街道賽', km: 5.0, laps: 2, lv: 4, note: '東京鐵塔、增上寺、虎之門高樓群', path: 'M56 66L56 64L57 63L57 61L57 59L58 58L58 56L59 55L59 53L60 52L60 50L61 49L62 47L62 46L63 44L63 43L64 41L65 40L65 38L66 37L66 35L67 34L67 32L68 31L69 29L69 27L70 26L70 24L71 23L71 21L72 20L73 18L73 17L74 15L73 14L71 13L70 13L68 12L67 12L65 11L64 10L62 10L61 9L59 9L58 8L56 7L55 7L53 6L52 6L51 7L50 9L49 10L49 12L48 13L47 15L47 16L46 18L46 19L45 21L44 22L43 22L42 23L41 25L40 26L40 28L39 29L38 31L38 32L38 34L37 35L36 36L34 37L34 39L34 40L35 42L34 43L33 44L32 46L31 47L30 48L29 50L28 51L28 52L27 54L26 55L27 57L28 58L30 58L31 59L33 60L34 60L35 61L37 62L38 63L40 63L41 64L41 66L41 67L40 69L39 70L39 72L38 73L38 75L37 76L37 78L37 79L36 81L35 82L35 84L35 85L35 87L36 88L38 89L39 90L40 91L41 92L43 93L44 93L46 94L48 94L49 94L51 94L52 94L53 92L53 91L53 89L54 88L54 86L54 84L54 83L54 81L55 79L55 78L55 76L55 75L55 73L56 71L56 70L56 68L56 67Z',
+    files: ['tracks/tokyo.js', ...FR, 'tracks/sky-night.js'], sky: 'night', scene: 'tokyo', kind: 'city', night: 1, SZ: 2560, lim: 8.9, bank: [2.2, .03], hills: 0, grip: .96,
+    crests: [[620, .9, 26], [1980, 1.0, 26]],
+    sun: [Math.atan2(-.55, -.83), 33], light: ['#9db6ff', .30], skyK: .40, fog: .00095, fogS: [0, 0, 0], amb0: [.050, .042, .046], amb1: [.030, .040, .085], disc: [.5, .5, .42], bounce: 'vec3(.034,.027,.026)', exp: 1.42, sunK: 0, riv: .035,
+    text: 'ラーメン寿司居酒屋カラオケ焼肉薬局喫茶店うどん天ぷら書花パ眼科歯ホテル銀行不動産整骨院駐車場鳥餃子レー牛丼美容室時計写真文具英会話定食蕎麦弁当東京夜跑日比谷通り外堀桜田環状三号線',
+    road: { wet: ['.42', '.66', '1.'], lanes: LANE2('vec3(.80,.42,.05)'), kerb: RED, dirt: 'vec3(.3)' },
+    skyline: 'if(d.y<.09&&d.y>-.02){float az=atan(d.x,d.z)*34.;float id=floor(az),h=fract(sin(id*91.7)*4375.);float top=.010+.034*h*h+.012*fract(sin(floor(az*.31)*17.)*911.);if(d.y<top){vec2 w=vec2(fract(az)*7.,d.y*900.);float on=step(.60,fract(sin(dot(floor(w)+id*7.,vec2(12.9,78.2)))*43758.));c=mix(c,vec3(.018,.016,.030),.85)+on*vec3(.85,.60,.32)*.30*step(.2,fract(w.x))*step(.35,fract(w.y));}}', tint: ['#ff6a3c', '#101a44'] },
+
+  { id: 'paris', name: '巴黎花都', sub: '塞納河畔', km: 6.2, laps: 2, lv: 3, note: '凱旋門、艾菲爾鐵塔、塞納河、協和廣場', path: 'M62 41L61 40L60 40L58 39L57 39L56 38L55 37L54 37L52 36L51 36L50 35L49 35L48 34L47 33L45 33L44 32L43 32L42 31L41 31L39 30L38 29L37 29L36 28L35 28L33 27L32 27L31 26L30 25L29 25L27 25L26 26L25 26L24 27L24 28L23 30L23 31L22 32L21 33L21 34L20 36L20 37L19 38L19 39L18 40L17 41L17 43L16 44L16 45L15 46L15 47L14 49L13 50L13 51L12 52L12 53L11 55L11 56L10 57L9 58L9 59L8 61L8 62L7 63L7 64L6 65L6 67L8 67L9 66L10 66L11 65L13 65L14 64L15 65L16 66L17 67L17 68L17 69L17 71L17 72L16 73L17 75L18 75L19 74L20 73L21 72L21 71L22 70L23 69L24 69L25 68L27 68L28 67L29 66L30 66L32 66L33 65L34 65L35 64L37 64L38 64L39 63L40 63L42 63L43 62L44 62L45 62L47 62L48 62L49 62L50 62L52 61L53 61L54 61L56 61L57 61L58 61L59 60L61 60L62 60L63 60L65 60L66 60L67 60L69 60L70 60L71 60L73 60L74 60L75 60L77 60L78 60L79 60L81 60L82 60L83 60L85 60L86 60L87 60L88 60L90 61L91 62L92 62L93 62L94 61L94 59L94 58L94 57L93 56L92 56L91 55L89 54L88 54L87 53L86 53L85 52L84 51L82 51L81 50L80 50L79 49L78 49L76 48L75 47L74 47L73 46L72 46L71 45L69 44L68 44L67 43L66 43L65 42L63 42L62 41Z',
+    files: ['tracks/paris.js', ...FR, 'tracks/sky-tropic.js'], sky: 'tropic', scene: 'paris', kind: 'city', em: .16, SZ: 2944, lim: 8.9, bank: [2.2, .03], hills: 0,
+    crests: [[1500, .8, 28], [4100, .9, 28], [5700, .8, 28]], sea: ['vec3(.030,.066,.052)', 'vec3(.045,.10,.076)'],
+    sun: [Math.atan2(-.62, .80), 34], light: ['#ffe6c2', 5.1], skyK: 4.2, fog: .00050, fogS: [.72, .54, .32], amb0: [.21, .19, .165], amb1: [.48, .54, .66], disc: [40, 34, 24], bounce: 'vec3(.17,.15,.125)', exp: 1.12, sunK: .65, riv: 0,
+    text: '巴黎花都海風輪胎浪花氣泡水雲嶺車燈', road: { wet: ['2.', '3.', '0.'], lanes: LANE2('vec3(.74,.72,.67)'), kerb: RED, dirt: 'vec3(.3)' }, ...CITYDAY, tint: ['#f2c58a', '#3d5a80'] },
+
+  { id: 'sf', name: '舊金山', sub: '陡坡海灣', km: 6.9, laps: 2, lv: 4, note: '陡坡飛跳、纜車、漁人碼頭、金字塔大樓', path: 'M82 79L81 79L80 79L78 79L77 80L75 80L74 80L72 80L71 80L70 81L68 81L67 81L65 81L64 82L63 82L61 82L60 82L58 83L57 83L55 83L54 83L53 83L51 84L50 84L48 84L47 84L45 85L44 85L43 85L41 85L40 85L38 86L37 86L36 86L34 86L33 87L31 87L30 87L28 87L27 88L26 88L24 88L23 88L21 88L20 89L18 89L18 88L17 86L17 85L17 84L17 82L16 81L16 79L16 78L16 77L15 75L15 74L15 72L15 71L15 69L14 68L14 67L14 65L14 64L13 62L13 61L13 59L13 58L12 57L12 55L12 54L12 52L12 51L11 50L11 48L11 47L11 45L10 44L10 42L10 41L10 40L9 38L9 37L9 35L9 34L9 33L8 31L8 30L8 28L8 27L7 25L7 24L7 23L7 21L6 20L6 18L6 17L6 16L8 15L9 15L11 15L12 15L14 14L15 14L16 14L18 14L19 14L21 13L22 13L23 13L25 13L26 12L28 12L29 12L31 12L32 12L33 11L35 11L36 11L38 12L39 12L41 12L42 12L43 13L45 13L46 13L48 13L49 14L50 15L51 15L53 16L54 17L55 18L56 19L57 19L59 20L60 21L61 22L62 23L63 24L64 25L65 26L66 27L67 27L69 28L70 29L71 30L72 31L73 33L73 34L74 35L75 36L76 37L77 38L77 40L78 41L79 42L80 43L81 44L82 46L82 47L83 48L84 49L85 50L86 51L87 53L87 54L88 55L89 56L90 57L91 58L92 60L92 61L93 62L94 63L94 64L92 65L91 65L90 66L90 68L90 69L91 71L91 72L91 73L91 75L91 76L91 77L89 78L88 78L86 78L85 78L83 78Z',
+    files: ['tracks/sf.js', ...FR, 'tracks/sky-day.js'], sky: 'day', scene: 'sf', kind: 'city', em: .14, SZ: 2816, lim: 8.9, bank: [2.2, .03], hills: 0, seaR: 3800,
+    crests: [], sea: ['vec3(.010,.060,.090)', 'vec3(.014,.13,.16)'],
+    sun: [Math.atan2(-.72, .60), 38], light: ['#fff0d8', 5.0], skyK: 4.2, fog: .00026, fogS: [.50, .46, .38], amb0: [.20, .19, .17], amb1: [.54, .54, .55], disc: [40, 36, 28], bounce: 'vec3(.17,.155,.135)', exp: 1.12, sunK: .55, riv: -.01,
+    text: '舊金山海風輪胎浪花氣泡水雲嶺車燈', road: { wet: ['2.', '3.', '0.'], lanes: LANE2('vec3(.78,.50,.04)', 'float ra=abs(ao-1.9),rz=step(sd,3420.)+step(6680.,sd);float rl=rz*max(1.-smoothstep(.045,.045+aa,abs(ra-.53)),.8*(1.-smoothstep(.03,.03+aa,ra)));as1=mix(as1,vec3(.30,.29,.28),rl);rRough=mix(rRough,.30,rl);'), kerb: RED, dirt: 'vec3(.3)' }, tint: ['#f0a03c', '#1c5a86'] },
 ];
 // the same Banqiao streets on a clear morning
 { const i = G.TRACKS.findIndex(t => t.id == 'banqiao'), N = G.TRACKS[i]; G.TRACKS.splice(i, 0, { ...N, id: 'banqiao-day', dataId: 'banqiao', name: '板橋白天', title: '板橋街道賽', sub: '新北街道賽・晴天', lv: 3, note: '板橋車站、市政府、慈惠宮、老街屋',
@@ -68,7 +101,7 @@ G.trackById = id => G.TRACKS.find(t => t.id == id) || G.TRACKS[0];
 // swap the world for another track
 G.setTrack = async (id, say = () => 0, wx) => { const D = G.weather(G.trackById(id), wx), THREE = G.THREE; if (G.D == D) return D;
   await say('下載賽道', 12); await Promise.all(D.files.map(G.load)); D.data = window.TRACKS[D.dataId || D.id];
-  const im = new Image(); im.src = window.SKY[D.sky]; await im.decode(); const t = new THREE.Texture(im); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  const im = new Image(); im.src = window.SKY[D.sky]; await im.decode(); const t = new THREE.Texture(im); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   if (D.text) await Promise.race([document.fonts.load("900 80px 'Noto Sans TC'", D.text).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
   if (G.D) G.clear(); G.D = null; G.U.uSky.value?.dispose(); G.U.uSky.value = t; G.setLook(D); G.post.exp = D.exp; G.post.sunK = D.sunK;
   const names = ['鋪設路面', '布置場景', '校正避震']; for (let i = 0; i < G.builds.length; i++) { await say(names[i], 26 + i * 22); G.builds[i](D); }

@@ -3,7 +3,7 @@
 G.T = {};
 G.builds.push(D => {
 const THREE = G.THREE, V3 = THREE.Vector3, { clamp, lerp, ss, fbm } = G;
-const HW = 7.5, T = G.T, DT = D.data, kind = D.kind, field = D.field || (() => 0), LIM = D.lim, EDGE = kind == 'park' ? LIM + 2.4 : kind == 'city' ? 14 : 11.4;
+const HW = 7.5, T = G.T, DT = D.data, kind = D.kind, dem = DT.dem && G.i16(DT.dem), DN = 64, demAt = (x, z) => { const u = clamp((x / D.SZ + .5) * DN - .5, 0, DN - 1.001), v = clamp((z / D.SZ + .5) * DN - .5, 0, DN - 1.001), X = u | 0, Z = v | 0, a = u - X, b = v - Z, i = Z * DN + X; return ((dem[i] * (1 - a) + dem[i + 1] * a) * (1 - b) + (dem[i + DN] * (1 - a) + dem[i + DN + 1] * a) * b) / 20; }, field = dem ? demAt : D.field || (() => 0), LIM = D.lim, EDGE = kind == 'park' ? LIM + 2.4 : kind == 'city' ? 14 : 11.4;
 for (const k in T) delete T[k]; Object.assign(T, { HW, EDGE });
 { const curve = new THREE.CatmullRomCurve3(DT.pts.map(p => new V3(p[0], p[2] || 0, p[1])), true, 'centripetal'), M = Math.max(6000, DT.pts.length * 24), raw = [], len = [0], p = new V3();
   for (let i = 0; i <= M; i++) { curve.getPoint(i / M, p); raw.push([p.x, p.y, p.z]); if (i) len.push(len[i - 1] + Math.hypot(p.x - raw[i - 1][0], p.z - raw[i - 1][2])); }
@@ -63,7 +63,9 @@ const island = (x, z) => { const q = T.near(x, z), i = q.i, ry = T.Y[i], s = i *
 let land = null; if (kind == 'park') { const n = 96, cs = SZ / n, A = new Float32Array((n + 1) ** 2); for (let j = 0, i = 0; j <= n; j++) for (let k = 0; k <= n; k++, i++) { const x = -SZ / 2 + k * cs, z = -SZ / 2 + j * cs; let a = 0, b = 0; for (let q = 0; q < N; q += 14) { const d = (T.X[q] - x) ** 2 + (T.Z[q] - z) ** 2 + 160, w = 1 / (d * d); a += w * T.Y[q]; b += w; } A[i] = a / b; }
   land = (x, z) => { const fx = clamp((x + SZ / 2) / cs, 0, n - .001), fz = clamp((z + SZ / 2) / cs, 0, n - .001), X = fx | 0, Z = fz | 0, a = fx - X, b = fz - Z, i = Z * (n + 1) + X; return (A[i] * (1 - a) + A[i + 1] * a) * (1 - b) + (A[i + n + 1] * (1 - a) + A[i + n + 2] * a) * b; }; }
 const park = (x, z) => { const q = T.near(x, z), d = q.d, ry = T.Y[q.i], bk = -clamp(q.o, -EDGE, EDGE) * Math.tan(T.bank(T.K[q.i])), n = fbm(x * .009 + 5, z * .009 + 8, 4) - .5, far = ss(330, 1000, d); return lerp(ry + bk - .75, land(x, z) + ss(EDGE, 60, d) * n * D.hills + far * (D.rim || 0) * (.6 + n), ss(EDGE - 1, EDGE + 11, d)); };
-const city = (x, z) => { const q = T.near(x, z); return lerp(T.Y[q.i] - .45, field(x, z), ss(11, 19, q.d)); };
+// harbour or river next to the streets: a mask tells water from land
+T.wet = null; if (DT.lev != null) { const n = 1536, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d', { willReadFrequently: true }), q = G.i16(DT.water), u = v => (v / SZ + .5) * n; c.fillStyle = '#f00'; for (let i = 0; i < q.length;) { const m = q[i++]; c.beginPath(); for (let k = 0; k < m; k++, i += 2) c.lineTo(u(q[i] / 10), u(q[i + 1] / 10)); c.fill(); } const d = c.getImageData(0, 0, n, n).data; T.wet = (x, z) => { const X = u(x) | 0, Z = u(z) | 0; return X >= 0 && Z >= 0 && X < n && Z < n && d[(Z * n + X) * 4] > 127; }; }
+const city = (x, z) => { const q = T.near(x, z); if (T.wet && q.d > 14.5 && T.wet(x, z)) return DT.lev - 6; return lerp(T.Y[q.i] - .45, field(x, z), ss(11, 19, q.d)); };
 const height = kind == 'park' ? park : kind == 'city' ? city : island, OUT = SZ / 2 - 68;
 for (let j = 0, i = 0; j <= GN; j++) for (let k = 0; k <= GN; k++, i++) { const x = -SZ / 2 + k * CS, z = -SZ / 2 + j * CS; H[i] = kind == 'island' && (Math.abs(x) > 700 || Math.abs(z) > 690) ? -16 : height(x, z); }
 G.hAt = (x, z) => { const fx = clamp((x + SZ / 2) / CS, 0, GN - .001), fz = clamp((z + SZ / 2) / CS, 0, GN - .001), X = fx | 0, Z = fz | 0, a = fx - X, b = fz - Z, i = Z * (GN + 1) + X; return (H[i] * (1 - a) + H[i + 1] * a) * (1 - b) + (H[i + GN + 1] * (1 - a) + H[i + GN + 2] * a) * b; };
@@ -159,16 +161,16 @@ const rMat0 = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, envM
   const pm = new THREE.PMREMGenerator(G.renderer), rt = pm.fromScene(es, 0, .1, 100); G.scene.environment = G.keep(rt).texture; pm.dispose(); es.children[0].geometry.dispose(); es.children[0].material.dispose(); }
 
 // ---------- sea ----------
-if (kind == 'island') { const m = new THREE.Mesh(new THREE.CircleGeometry(3800, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: G.U, fog: false,
+const LEV = kind == 'island' ? 0 : DT.lev; if (LEV != null) { const m = new THREE.Mesh((D.seaR ? new THREE.CircleGeometry(D.seaR, 64) : new THREE.PlaneGeometry(SZ - 4, SZ - 4)).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: G.U, fog: false,
     vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader: `varying vec3 vW;${G.GLSL}
     float wv(vec2 p){float t=uTime;return texture2D(uNoise,p/47.+vec2(t*.010,t*.006)).g*1.0+texture2D(uNoise,p/19.+vec2(-t*.018,t*.013)).g*.5+texture2D(uNoise,p/6.5+vec2(t*.03,-t*.036)).g*.17;}
     void main(){vec3 d=vW-cameraPosition;float L=length(d);vec3 v=d/L;vec2 p=vW.xz;
-      vec2 hu=p/${SZ.toFixed(1)}+.5;float th=(hu.x>0.&&hu.x<1.&&hu.y>0.&&hu.y<1.)?texture2D(uHT,hu).r:-16.;float dep=max(-th,0.);
+      vec2 hu=p/${SZ.toFixed(1)}+.5;float th=(hu.x>0.&&hu.x<1.&&hu.y>0.&&hu.y<1.)?texture2D(uHT,hu).r:-16.;float dep=max(${LEV.toFixed(2)}-th,${kind == 'island' ? '0.' : '3.6'});
       float e=.5+L*.004;float h=wv(p);vec3 n=vec3(h-wv(p+vec2(e,0.)),0.,h-wv(p+vec2(0.,e)))/e;float fl=1./(1.+L*.0045);n=normalize(vec3(n.x*1.7*fl,1.,n.z*1.7*fl));
-      vec3 r=reflect(v,n);r.y=abs(r.y)+.015;r=normalize(r);float F=.02+.98*pow(1.-max(dot(-v,n),0.),5.);F=min(F,.72);
+      vec3 r=reflect(v,n);r.y=abs(r.y)+.015;r=normalize(r);float F=.02+.98*pow(1.-max(dot(-v,n),0.),5.);F=min(F,${kind == 'island' ? '.72' : '.42'});
       float sv=sunVis(vW+vec3(0.,2.,0.));
-      vec3 deep=vec3(.006,.060,.095),mid=vec3(.010,.20,.23),sh=vec3(.10,.47,.42);
+      vec3 deep=${D.sea ? D.sea[0] : 'vec3(.006,.060,.095)'},mid=${D.sea ? D.sea[1] : 'vec3(.010,.20,.23)'},sh=vec3(.10,.47,.42);
       vec3 w=mix(sh,mid,smoothstep(0.,3.4,dep));w=mix(w,deep,smoothstep(2.5,13.,dep));w*=.55+.75*sv;w+=vec3(.02,.13,.11)*smoothstep(.85,1.25,h)*sv*fl;
       w=mix(vec3(.50,.42,.29)*(.35+.6*sv),w,smoothstep(.0,.55,dep));
       vec3 c=mix(w,skyTex(r),F);
@@ -177,5 +179,5 @@ if (kind == 'island') { const m = new THREE.Mesh(new THREE.CircleGeometry(3800, 
       float ring=sin(dep*3.1+uTime*1.1+fn*5.)*.5+.5;float fo=smoothstep(2.6,.0,dep)*smoothstep(.45,.75,ring*.62+fn*.5);fo=max(fo,smoothstep(.42,.05,dep));fo*=smoothstep(.30,.55,fn+.12);
       fo=max(fo,smoothstep(1.17,1.3,h)*.35*fl);c=mix(c,vec3(1.05,.93,.82)*(.4+.75*sv),clamp(fo,0.,1.)*.9);
       gl_FragColor=vec4(fogMix(c,d),1.);}` }));
-  m.position.y = 0; G.world.add(m); G.sea = m; }
+  m.position.y = LEV; G.world.add(m); G.sea = m; }
 });
