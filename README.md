@@ -38,16 +38,16 @@
 | Nissan GT-R R35 | GT-R | V6 雙渦輪 |
 | Toyota Supra A80 | 牛魔王 | 直列六缸單渦輪 |
 | Mazda RX-7 FD3S | RX-7 | 雙轉子雙渦輪 |
-| Mitsubishi Lancer Evolution | EVO | 直列四缸渦輪 |
+| Mitsubishi Lancer Evolution IX | EVO 九代 | 直列四缸渦輪 |
 | Subaru Impreza WRX STI | 硬皮鯊 | 水平對臥四缸渦輪 |
 | Honda Civic Type R EK9 | 喜美 K8 | 直列四缸 VTEC |
 | Toyota AE86 Trueno | 八六 | 直列四缸 |
-| BMW M3 E46 | M3 | 直列六缸 |
-| Porsche 911 GT3 | 911 | 水平對臥六缸 |
-| Lamborghini Huracán | 小牛 | V10 |
-| Lamborghini Aventador | 大牛 | V12 |
+| BMW M3 E30 | M3 | 直列四缸 |
+| Porsche 911 Turbo（930） | 911 | 水平對臥六缸單渦輪 |
+| Lamborghini Gallardo LP560 | 小牛 | V10 |
+| Lamborghini Veneno | 大牛底盤限量車 | V12 |
 
-車身是依照公開照片印象手工塑形的近似造型，沒有使用任何車廠標誌。車名與商標屬於各車廠，這裡只用來說明造型參考的車款；本遊戲是免費的玩家自製作品，與任何車廠無關，也未經授權或贊助。
+車身使用網路上開放授權的 3D 模型（作者見下方「資料來源」），再精簡成適合手機的版本；車廠標誌、原本的車牌和貼紙都已移除。車名與商標屬於各車廠，這裡只用來說明是哪一款車；本遊戲是免費的玩家自製作品，與任何車廠無關，也未經授權或贊助。
 
 引擎聲以各轉速的穩定錄音為底，依轉速和油門混合，再替每台車加上不同的排氣音色、進氣聲、渦輪、洩壓和收油回火。
 
@@ -57,7 +57,7 @@
 | --- | --- | --- |
 | 轉向 | 左下角左轉、右下角右轉 | ← → 或 A D |
 | 煞車（先煞再轉）、甩尾（轉彎中再按） | 煞車甩尾 | ↓ 或 S |
-| 氮氣加速 | 氮氣 | 空白鍵、↑ 或 W |
+| 氮氣加速（按一下噴到用完） | 氮氣 | 空白鍵、↑ 或 W |
 | 暫停 | 右上角按鈕 | Esc 或 P |
 
 油門是自動的。車子靠輪胎抓地力過彎：太快會被離心力推向彎外，過坡頂會變輕甚至騰空，落地時避震會壓縮。螢幕中間的箭頭會提示下一個彎的建議車速，變紅就要煞車。覺得太簡單，可以在暫停選單關掉「煞車輔助」。
@@ -82,8 +82,9 @@ python3 -m http.server 8000
 - `core.js`：共用工具、材質和雜訊貼圖
 - `track.js`：依賽道資料產生路面、地形、海面和天空
 - `kit.js`：各賽道共用的樹木、看台、護欄、旗幟和起點門架
-- `cars.js`：12 台車的造型曲線、燈具、性能和車牌
-- `car.js`：把造型曲線做成車身、車漆和輪框
+- `cars.js`：12 台車的介紹、性能、輪距和車牌
+- `cars/`：12 台車的 3D 模型，`-lo` 是給對手車用的精簡版，選到車才會下載
+- `car.js`：讀取車模，處理車漆、車窗內裝、車燈和車輪
 - `engine.js`、`snd/`：引擎聲播放引擎和各型引擎的錄音，選到車才會下載
 - `sound.js`：換檔、對手車聲、風聲、輪胎聲和混音
 - `post.js`：環境光遮蔽、濕路面即時倒影、光暈、逆光、電影色調和邊緣平滑
@@ -104,6 +105,24 @@ python3 -m http.server 8000
 - 板橋、台北、東京、巴黎、舊金山的道路與建築位置、賽車場周邊建築：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權
 - 賽車場線形：[bacinger/f1-circuits](https://github.com/bacinger/f1-circuits)（MIT 授權，見 `tracks/LICENSE-circuits.txt`）
 - 高程：Mapzen Terrain Tiles（AWS Open Data）
+- 車模（`cars/`），都經過精簡、重新上色、移除標誌，並重新計算明暗：
+
+  | 檔案 | 原作 | 作者 | 授權 |
+  | --- | --- | --- | --- |
+  | `r34` | [Nissan Skyline R34 GT-R](https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-ff8fb2251dfa4bb9979e7022c5a6666c) | [Lexyc16](https://sketchfab.com/Lexyc16) | CC BY 4.0 |
+  | `r35` | [Custom 2017 Nissan GTR](https://sketchfab.com/3d-models/custom-2017-nissan-gtr-a79151120b524854a958ce46a3b064a8) | [Socksthecat](https://sketchfab.com/Socksthecat) | CC BY 4.0 |
+  | `a80` | [Toyota Supra MK IV (1994)](https://sketchfab.com/3d-models/toyota-supra-mk-iv-1994-eb9bb1eb41db431cb078088ae1ce45f8) | [Martin Trafas](https://sketchfab.com/Bexxie) | CC BY 4.0 |
+  | `fd` | [Mazda RX-7 FD](https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e) | [Lexyc16](https://sketchfab.com/Lexyc16) | CC BY 4.0 |
+  | `evo` | [Mitsubishi Lancer Evo 9](https://www.blendswap.com/blends/view/24668) | VeTi；scrawl（重新拓樸、貼圖） | CC BY-SA（原頁未註明版本） |
+  | `gc8` | [Subaru Impreza WRX STI](https://www.blendswap.com/blends/view/47523) | lubomircenovsky | CC BY-SA 3.0 |
+  | `ek9` | [Honda Civic Type R '98](https://sketchfab.com/3d-models/honda-civic-type-r-98-free-asset-b9604dd71c6546ec842702682019492a) | [tiedtke](https://sketchfab.com/tiedtke) | CC BY 4.0 |
+  | `ae86` | [Toyota Corolla AE86 Trueno](https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea) | [Lexyc16](https://sketchfab.com/Lexyc16) | CC BY 4.0 |
+  | `e30` | [FREE BMW M3 E30](https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422)，輪框取自 `gc8` | [Martin Trafas](https://sketchfab.com/Bexxie) | CC BY 4.0；整個檔案 CC BY-SA 3.0 |
+  | `p930` | [FREE 1975 Porsche 911 (930) Turbo](https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e) | [Karol Miklas](https://sketchfab.com/karolmiklas) | CC BY 4.0 |
+  | `gallardo` | [Lamborghini Gallardo 2010](https://sketchfab.com/3d-models/lamborghini-gallardo-2010-ff0eb2242d0e42eb8b7034b4db639e56)，輪框取自 `fd` | [Artem P](https://sketchfab.com/temp0.crazy) | CC BY 4.0 |
+  | `veneno` | [Lamborghini Veneno](https://www.blendswap.com/blends/view/74455)，輪框取自 `r35` | hasapeta；CryHam（匯入設定） | CC BY |
+
+  授權全文：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)、[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。`cars/` 內標示 CC BY-SA 的檔案（含 `-lo` 版）以相同授權釋出，其餘檔案沿用原作者的 CC BY
 - 引擎錄音（`snd/`）：CryHam 為 [Stunt Rally 3](https://github.com/stuntrally/stuntrally3) 以 [engine-sim](https://github.com/ange-yaghi/engine-sim) 錄製，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權；本遊戲重新剪成循環片段並調整過音色
 
 為了好開，路面加寬、急彎修圓，部分建築高度為估計值；板橋車站、台北 101、東京鐵塔、艾菲爾鐵塔等地標是依公開資料重新繪製的近似造型，其他外牆與招牌皆為虛構。本遊戲與任何賽車場、賽事主辦單位或地標業主無關。

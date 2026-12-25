@@ -3,7 +3,7 @@
    The heavy files (road, buildings, sky) are only downloaded when that track is chosen. */
 {
 const G = window.G, Q = (document.currentScript.src.split('?')[1] || ''), got = {};
-G.load = f => got[f] ??= new Promise((ok, no) => { const e = document.createElement('script'); e.src = f + (Q ? '?' + Q : ''); e.onload = ok; e.onerror = () => { delete got[f]; e.remove(); no(Error('賽道下載失敗，請檢查網路後再試一次。')); }; document.head.append(e); });
+G.load = f => got[f] ??= new Promise((ok, no) => { const e = document.createElement('script'); e.src = f + (Q ? '?' + Q : ''); e.onload = ok; e.onerror = () => { delete got[f]; e.remove(); no(Error('下載失敗，請檢查網路後再試一次。')); }; document.head.append(e); });
 const DASH = 'ln=max(ln,(1.-smoothstep(.075,.075+aa,abs(ao-2.5)))*smoothstep(0.,as,4.-mod(sd,11.))*step(12.,sd));';
 const RED = 'vec3 kc=mix(vec3(.62,.035,.03),vec3(.82,.80,.76),kp);';
 

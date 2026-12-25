@@ -13,10 +13,12 @@ const SPEC = {
   b16: { set: 'i4', idle: 900, red: 8700, tops: [17, 29, 43, 58, 80], eq: [[260, 1.0, .4], [880, 1.4, 1.0], [2500, 1.5, 1.4]], drive: 1.3, air: .20, vtec: 5700, pops: .22 },
   g63: { set: 'i4', idle: 900, red: 7700, tops: [16, 27, 40, 54, 69, 85], eq: [[170, .9, 1.0], [520, 1.2, 1.1], [1700, 1.3, .7]], drive: 1.9, air: .10, turbo: [.040, 1.0], bov: 1, flut: 24, pops: .60 },
   age: { set: 'i4', idle: 950, red: 8100, tops: [16, 27, 39, 53, 76], eq: [[330, 1.1, .7], [1150, 1.5, 1.3], [3000, 1.6, 1.3]], drive: 1.4, air: .24, pops: .26 },
+  s14: { set: 'i4', idle: 900, red: 7800, tops: [17, 29, 42, 56, 78], eq: [[230, 1.0, .8], [720, 1.3, 1.2], [2200, 1.5, 1.2]], drive: 1.5, air: .22, pops: .30 },
   ej: { set: 'b4', idle: 800, red: 7600, tops: [16, 27, 40, 54, 70, 85], eq: [[130, .8, .8], [380, 1.1, .8], [1300, 1.2, .8]], drive: 1.5, air: .09, turbo: [.034, .92], bov: .9, flut: 22, pops: .40 },
   rot: { set: 'i4', idle: 1100, red: 8900, tops: [18, 31, 47, 64, 85], eq: [[480, 1.3, 1.1], [1500, 1.4, 1.6], [3500, 1.6, 1.3]], drive: 3.2, air: .16, lump: 1, turbo: [.032, 1.15], bov: .8, flut: 28, pops: .62 },
   v10: { set: 'v12', k: 5 / 6, idle: 950, red: 8600, tops: [17, 28, 40, 53, 67, 84], eq: [[230, .9, .7], [820, 1.2, .9], [2400, 1.4, 1.4]], drive: 1.6, air: .14, pops: .34 },
   v12: { set: 'v12', idle: 900, red: 8700, tops: [19, 31, 44, 58, 72, 87], eq: [[180, .8, .9], [600, 1.1, .7], [1900, 1.3, 1.0]], drive: 1.4, air: .12, pops: .30 },
+  f6t: { set: 'f6', idle: 900, red: 7400, tops: [17, 30, 45, 62, 84], eq: [[150, .9, 1.0], [620, 1.2, 1.1], [2000, 1.4, .8]], drive: 1.7, air: .10, turbo: [.042, .88], bov: .8, flut: 20, pops: .42 },
   f6: { set: 'f6', idle: 950, red: 9200, tops: [17, 28, 40, 53, 67, 84], eq: [[260, 1.0, .7], [1250, 1.4, 1.1], [3300, 1.6, 1.7]], drive: 1.4, air: .20, pops: .24 } };
 const tables = {}; // name -> [{rpm, n (samples per crank cycle), len, d}]
 const unpack = (name, s) => { if (tables[name]) return tables[name]; const LUT = new Float32Array(256); for (let i = 0; i < 256; i++) { const v = (i > 127 ? i - 256 : i) / 127; LUT[i] = Math.sign(v) * (Math.pow(256, Math.abs(v)) - 1) / 255 * s.pk; } const b = s.d, T = []; let o = 0; for (const [rpm, n, c] of s.t) { const len = n * c, d = new Float32Array(len + 3); for (let i = 0; i < len; i++) d[i + 1] = LUT[b[o++] & 255]; d[0] = d[len]; d[len + 1] = d[1]; d[len + 2] = d[2]; T.push({ rpm, n, c, len, d }); } return tables[name] = T; };
