@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>落日公路賽</title>
+<meta name="claude:search" content="手機觸控的即時 3D 賽車遊戲：在夕陽下的海島環島公路跑三圈，和七輛對手車搶名次，可甩尾集氣、開氮氣加速，還能選車漆顏色。畫面有車漆反射、濕路面倒影、體積雲天空、海浪、地中海小鎮、斜張橋與熱氣球，像動畫電影。電腦可用鍵盤玩。3D racing game, arcade racer, Three.js, WebGL.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Saira+Condensed:ital,wght@1,700;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff8ec;--hot:#ff5a1f;--sea:#0b4a50;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9a06a;color:var(--ink);font:500 16px/1.5 'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;overscroll-behavior:none}
+#app{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+b,.n{font-family:'Saira Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:900;font-variant-numeric:tabular-nums}
+.sh{text-shadow:0 2px 10px rgba(20,10,20,.45),0 1px 2px rgba(20,10,20,.5)}
+/* loading */
+#load{position:absolute;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:linear-gradient(#2f7fae 0,#8fb9c4 34%,#ffd9a0 56%,#ff9a55 63%,#0b4a50 63.2%,#06282e 100%);transition:opacity .7s}
+#load.off{opacity:0;pointer-events:none}
+#load p{margin:0;max-width:22em}
+#bar{width:min(260px,60vw);height:6px;border-radius:3px;background:rgba(6,30,34,.35);overflow:hidden}#bar i{display:block;height:100%;width:4%;background:#fff;transition:width .25s}
+h1{margin:0;font-weight:900;font-size:clamp(42px,12.5vw,76px);line-height:1.05;letter-spacing:.02em}
+/* menu */
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(34px + var(--t)) calc(22px + var(--r)) calc(26px + var(--b)) calc(22px + var(--l));background:linear-gradient(rgba(12,40,60,.42),transparent 34%,transparent 58%,rgba(10,20,26,.66))}
+#menu p{margin:6px 0 0;text-wrap:balance}
+.foot{display:grid;gap:16px;justify-items:center}
+#paints{display:flex;gap:12px}
+#paints button{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:radial-gradient(circle at 34% 28%,#fff9 0 9%,transparent 30%),var(--c);transition:transform .15s}
+#paints button[aria-pressed=true]{border-color:#fff;transform:scale(1.16);box-shadow:0 0 0 3px rgba(10,20,26,.45)}
+.go{min-height:62px;padding:0 54px;border:0;border-radius:14px;background:var(--hot);color:#fff;font-weight:900;font-size:24px;letter-spacing:.06em;transform:skewX(-8deg);box-shadow:0 10px 30px rgba(120,30,0,.45),inset 0 2px 0 rgba(255,255,255,.35)}
+.go span{display:block;transform:skewX(8deg)}.go:active{transform:skewX(-8deg) translateY(2px)}
+.tips{text-wrap:balance;font-size:14px;text-align:center;opacity:.95;max-width:30em}
+/* hud */
+#hud{position:absolute;inset:0;pointer-events:none}
+.tl{position:absolute;left:calc(16px + var(--l));top:calc(12px + var(--t));display:flex;align-items:flex-end;gap:14px}
+.tl small,.sp small{font-size:14px;font-weight:700}
+#rank{font-size:78px;line-height:.8;padding-right:4px}.tl div{line-height:1.15}.tl .n{font-size:24px}
+.tr{position:absolute;right:calc(12px + var(--r));top:calc(10px + var(--t));display:grid;justify-items:end;gap:4px}
+#map{width:118px;height:118px;filter:drop-shadow(0 2px 6px rgba(20,10,20,.4))}
+#paus{pointer-events:auto;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(10,30,36,.32);display:grid;place-items:center}
+#paus svg{width:18px;height:18px;fill:#fff}
+.sp{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(136px + var(--b));text-align:center;line-height:1}
+#kmh{font-size:74px;line-height:.85;display:block;padding-right:.08em}
+#nos{display:flex;gap:4px;justify-content:center;margin-top:10px;transform:skewX(-14deg)}
+#nos i{width:15px;height:10px;border-radius:2px;background:rgba(10,30,36,.45)}#nos i.f{background:#7ff3ff;box-shadow:0 0 10px rgba(80,220,255,.75)}
+.boost #nos i.f{background:#fff}.boost #kmh{color:#c9fbff}
+#pads{position:absolute;inset:auto 0 0 0;height:150px;pointer-events:none}
+.pad{position:absolute;bottom:calc(24px + var(--b));width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(10,30,36,.30);color:#fff;font-weight:900;font-size:16px;line-height:1.15;display:grid;place-items:center;pointer-events:auto;touch-action:none;padding:0}
+.pad svg{width:34px;height:34px;fill:currentColor}
+.pad.on{background:rgba(255,255,255,.88);color:#17323a;transform:scale(.95)}
+#pl{left:calc(14px + var(--l))}#pr{left:calc(106px + var(--l))}#pb{right:calc(106px + var(--r))}#pn{right:calc(14px + var(--r))}
+#pn.ready{border-color:#7ff3ff;box-shadow:0 0 22px rgba(80,220,255,.55),inset 0 0 14px rgba(80,220,255,.35)}
+#toast{position:absolute;left:0;right:0;top:24%;text-align:center;font-weight:900;font-size:clamp(24px,6.4vw,36px);opacity:0;transform:translateY(8px);transition:.22s}
+#toast.on{opacity:1;transform:none}#toast.hot{color:#ffe08a}
+#eRank{font-size:132px}
+#cd{position:absolute;left:0;right:0;top:26%;text-align:center;font-size:150px;line-height:1;opacity:0}
+#cd.start{font-family:'Noto Sans TC',sans-serif;font-size:112px;font-style:normal;color:#ffe9b8}
+#cd.pop{animation:pop .95s both}@keyframes pop{0%{opacity:0;transform:scale(1.9)}18%{opacity:1;transform:scale(1)}72%{opacity:1}100%{opacity:0;transform:scale(.86)}}
+/* sheets */
+.sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;padding:24px calc(22px + var(--r)) calc(30px + var(--b)) calc(22px + var(--l));background:linear-gradient(transparent 20%,rgba(8,24,30,.82))}
+#end{justify-content:space-between;background:linear-gradient(rgba(8,24,30,.5),transparent 32%,transparent 52%,rgba(8,24,30,.85));padding-top:calc(34px + var(--t))}#end>div{display:grid;justify-items:center;gap:14px}
+#pz{justify-content:center;background:rgba(8,24,30,.62)}
+#eRank{font-size:150px;line-height:.8;padding-right:.08em}.rk{display:flex;align-items:flex-end;gap:6px;font-weight:900;font-size:26px}
+dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:18px}dt{opacity:.85}dd{margin:0;text-align:right;font-size:22px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.alt{min-height:50px;padding:0 22px;border-radius:12px;border:2px solid rgba(255,255,255,.7);background:rgba(10,30,36,.35);font-weight:700}
+@media(max-width:380px){.pad{width:74px;height:74px}#pr{left:calc(96px + var(--l))}#pb{right:calc(96px + var(--r))}#kmh{font-size:62px}#paints{gap:9px}}
+@media(min-aspect-ratio:1/1){
+ #menu{padding-left:calc(5vw + var(--l));justify-content:space-between}.foot{justify-items:start}.tips{text-align:left}h1{font-size:clamp(40px,9.5vh,92px)}
+ .sp{bottom:calc(16px + var(--b))}#kmh{font-size:52px}#menu{background:linear-gradient(90deg,rgba(8,26,34,.72),rgba(8,26,34,.35) 34%,transparent 58%)}#map{width:min(150px,30vh);height:min(150px,30vh)}#toast,#cd{top:17%}
+ .foot{gap:12px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:480px){#menu{padding-top:calc(16px + var(--t));padding-bottom:calc(14px + var(--b))}.go{min-height:52px}#eRank{font-size:92px}.sheet{gap:8px;padding-bottom:14px}#cd{font-size:110px;top:12%}.tips{font-size:13px}#kmh{font-size:46px}#nos{margin-top:4px}}
+@media(hover:hover) and (pointer:fine){.pad{width:64px;height:64px;font-size:14px;opacity:.8}#pr{left:calc(86px + var(--l))}#pb{right:calc(86px + var(--r))}.sp{bottom:calc(24px + var(--b))}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#cd.pop{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+  <div id="hud" hidden>
+    <div class="tl sh"><b id="rank">8</b><div><small>名次（共 8 台）</small><br><span class="n"><span id="lap">1</span>/3</span> <small>圈</small><br><span class="n" id="time">0:00.00</span></div></div>
+    <div class="tr"><canvas id="map" aria-label="賽道小地圖"></canvas><button id="paus" aria-label="暫停"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
+    <div id="toast" class="sh" role="status"></div><b id="cd" class="sh"></b>
+    <div class="sp sh"><b id="kmh">0</b><small>km/h</small><div id="nos"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div id="pads">
+      <button class="pad" id="pl" aria-label="左轉"><svg viewBox="0 0 24 24"><path d="M16 3 5 12l11 9z"/></svg></button><button class="pad" id="pr" aria-label="右轉"><svg viewBox="0 0 24 24"><path d="m8 3 11 9-11 9z"/></svg></button>
+      <button class="pad" id="pb"><span>煞車<br>甩尾</span></button><button class="pad" id="pn">氮氣</button>
+    </div>
+  </div>
+  <section id="menu" hidden>
+    <div class="sh"><h1>落日公路賽</h1><p>環島三圈，七個對手，在太陽下山前衝過終點。</p><p id="best" class="n" style="font-size:22px"></p></div>
+    <div class="foot"><div class="sh" id="pname" style="font-weight:700"></div><div id="paints" role="group" aria-label="車漆顏色"></div><button class="go" id="go"><span>開始比賽</span></button>
+      <div class="tips sh">油門自動。轉彎時按「煞車甩尾」會過彎集氣，集滿再開氮氣。<br>電腦：方向鍵轉向，↓ 甩尾，空白鍵氮氣</div></div>
+  </section>
+  <section id="end" class="sheet" hidden>
+    <div><div class="rk sh">第<b id="eRank">1</b>名</div><div class="sh" id="eMsg" style="font-weight:700"></div></div>
+    <div><dl class="sh"><dt>總時間</dt><dd class="n" id="eTime"></dd><dt>最快單圈</dt><dd class="n" id="eLap"></dd><dt>最佳成績</dt><dd class="n" id="eBest"></dd></dl>
+    <div class="row"><button class="go" id="again"><span>再跑一次</span></button></div><button class="alt" id="home">換車色</button></div>
+  </section>
+  <section id="pz" class="sheet" hidden><h1 class="sh">暫停</h1><button class="go" id="resume"><span>繼續比賽</span></button><div class="row"><button class="alt" id="mute"></button><button class="alt" id="qual"></button><button class="alt" id="home2">回到主畫面</button></div></section>
+  <section id="ctx" class="sheet" style="justify-content:center;background:rgba(8,24,30,.85)" hidden><p>顯示晶片暫時中斷了，請重新整理頁面。</p></section>
+  <div id="load"><h1>落日公路賽</h1><p id="lt">正在打造賽道</p><div id="bar"><i id="bi"></i></div></div>
+</div>
+<script src="sky.js"></script>
+<script src="core.js"></script>
+<script src="track.js"></script>
+<script src="post.js"></script>
+<script src="props.js"></script>
+<script src="car.js"></script>
+<script src="game.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), say = (t, p) => { $('lt').textContent = t; $('bi').style.width = p + '%'; return new Promise(r => setTimeout(r, 30)); };
+const V = '0.170.0', SRC = [`https://cdn.jsdelivr.net/npm/three@${V}/build/three.module.min.js`, `https://unpkg.com/three@${V}/build/three.module.min.js`, new URL('three.module.min.js', document.baseURI).href];
+const boot = async saved => {
+  try {
+    await say('下載 3D 引擎', 8); let THREE; for (const u of SRC) try { THREE = await import(u); break; } catch (e) {}
+    if (!THREE) throw Error('3D 引擎下載失敗，請檢查網路後重新整理。');
+    const coarse = matchMedia('(pointer: coarse)').matches; G.low = coarse && ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4);
+    let R; try { R = G.renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' }); } catch (e) { throw Error('這個瀏覽器沒有開啟 WebGL 2，請改用新版 Chrome。'); }
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.info.autoReset = false;
+    G.scene = new THREE.Scene(); G.scene.fog = new THREE.Fog(0xffffff, 1, 2); G.cam = new THREE.PerspectiveCamera(60, 1, .3, 5000);
+    await say('升起夕陽', 30); G.init(THREE);
+    const im = new Image(); im.src = SKY_SRC; await im.decode(); const t = new THREE.Texture(im); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; G.U.uSky.value = t;
+    const L = G.light = new THREE.DirectionalLight(0xffc793, 5.2); L.castShadow = true; L.shadow.mapSize.set(2048, 2048); L.shadow.camera.near = 1; L.shadow.camera.far = 520; L.shadow.bias = -.0004; L.shadow.normalBias = .06; G.scene.add(L, L.target);
+    await Promise.race([Promise.all([document.fonts.load("900 80px 'Noto Sans TC'", '落日公路賽海風輪胎雲嶺車燈浪花氣泡水電台一清涼到終點抓住每個彎調頻陪你看'), document.fonts.load("italic 900 80px 'Saira Condensed'", '0123456789')]).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
+    const names = ['雕塑海島', '調整鏡頭', '種樹、蓋小鎮、架橋', '打磨車身']; for (let i = 0; i < G.parts.length; i++) { await say(names[i], 42 + i * 13); G.parts[i](); }
+    await say('暖車中', 94); G.startGame(saved || {}); $('bi').style.width = '100%'; await new Promise(r => setTimeout(r, 120)); $('load').classList.add('off'); setTimeout(() => $('load').remove(), 800); window.ready = 1;
+  } catch (e) { console.error(e); $('bar').hidden = true; $('lt').textContent = /[\u4e00-\u9fff]/.test(e.message) ? e.message : '載入時出了問題，請重新整理再試一次。'; }
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
