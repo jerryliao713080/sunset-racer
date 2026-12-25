@@ -150,22 +150,22 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
     <div><dl class="sh"><dt>總時間</dt><dd class="n" id="eTime"></dd><dt>最快單圈</dt><dd class="n" id="eLap"></dd><dt>最佳成績</dt><dd class="n" id="eBest"></dd><dt id="ePtsL" hidden>本站積分</dt><dd class="n" id="ePts" hidden></dd></dl>
     <div class="row"><button class="go" id="again"><span>再跑一次</span></button></div><div class="row"><button class="alt" id="other">換賽道</button><button class="alt" id="home">主選單</button></div></div>
   </section>
-  <section id="pz" class="sheet" hidden><h1 class="sh">暫停</h1><button class="go" id="resume"><span>繼續比賽</span></button><div class="row"><button class="alt" id="redo">重跑這場</button><button class="alt" id="land2" hidden></button><button class="alt" id="mute"></button><button class="alt" id="qual"></button><button class="alt" id="asst"></button><button class="alt" id="home2">回到主畫面</button></div></section>
+  <section id="pz" class="sheet" hidden><h1 class="sh">暫停</h1><button class="go" id="resume"><span>繼續比賽</span></button><div class="row"><button class="alt" id="redo">重跑這場</button><button class="alt" id="land2" hidden></button><button class="alt" id="mute"></button><button class="alt" id="qual"></button><button class="alt" id="sens"></button><button class="alt" id="asst"></button><button class="alt" id="home2">回到主畫面</button></div></section>
   <section id="ctx" class="sheet" style="justify-content:center;background:rgba(8,24,30,.85)" hidden><p>顯示晶片暫時中斷了，請重新整理頁面。</p></section>
   <div id="load"><h1 id="ln">落日公路賽</h1><p id="lt">正在打造賽道</p><div id="bar"><i id="bi"></i></div><button class="alt" id="lback" hidden>返回</button></div>
 </div>
-<script src="core.js?v=8"></script>
-<script src="track.js?v=8"></script>
-<script src="post.js?v=8"></script>
-<script src="kit.js?v=8"></script>
-<script src="engine.js?v=8"></script>
-<script src="sound.js?v=8"></script>
-<script src="cars.js?v=8"></script>
-<script src="car.js?v=8"></script>
-<script src="physics.js?v=8"></script>
-<script src="weather.js?v=8"></script>
-<script src="tracks.js?v=8"></script>
-<script src="game.js?v=8"></script>
+<script src="core.js?v=9"></script>
+<script src="track.js?v=9"></script>
+<script src="post.js?v=9"></script>
+<script src="kit.js?v=9"></script>
+<script src="engine.js?v=9"></script>
+<script src="sound.js?v=9"></script>
+<script src="cars.js?v=9"></script>
+<script src="car.js?v=9"></script>
+<script src="physics.js?v=9"></script>
+<script src="weather.js?v=9"></script>
+<script src="tracks.js?v=9"></script>
+<script src="game.js?v=9"></script>
 <script>
 {
 const $ = i => document.getElementById(i), say = (t, p) => { $('lt').textContent = t; $('bi').style.width = p + '%'; return new Promise(r => setTimeout(r, 30)); };
