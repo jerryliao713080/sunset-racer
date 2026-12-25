@@ -30,7 +30,7 @@ P.plan = s => lerpA(P.PLAN, s);
 // where the bend is about to open up it already answers with the pace of the way out, so the car is let go before the exit, not after it
 P.help = (s, u, c) => Math.max(lerpA(P.HV, s + u * .05), lerpA(P.HV, s + u * .34)) * (P.hx || 1.04) * Math.sqrt(c && c.pf ? c.pf.mu : 1);
 
-P.reset = c => Object.assign(c, { u: 0, w: 0, r: 0, psi: 0, delta: 0, z: 0, vz: 0, N: g, lift: 0, air: 0, rp: 0, str: 0, turnT: 0, wall: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, ax: 0, ay: 0, gx: 0, gy: 0, beta: 0, sat: 0, drift: 0, land: 0, gear: 0, sh: 0, up: 0, tb: 0, rpm: .2, wet: 0, grip: 1, brSt: 0, stuck: 0, jolt: 0, hurt: 0 });
+P.reset = c => Object.assign(c, { u: 0, w: 0, r: 0, psi: 0, delta: 0, z: 0, vz: 0, N: g, lift: 0, air: 0, rp: 0, str: 0, turnT: 0, wall: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, ax: 0, ay: 0, gx: 0, gy: 0, beta: 0, sat: 0, drift: 0, land: 0, gear: 0, sh: 0, up: 0, tb: 0, rpm: .2, wet: 0, grip: 1, brSt: 0, stuck: 0, jolt: 0, hurt: 0, ds: 0, dl: 0, brOk: 0 });
 
 // ---------- springs, dampers and gravity: shared by every car ----------
 P.body = (c, u, ax, ay, h) => { const kv = P.kv(c.s), aero = P.AERO * u * u;
@@ -50,22 +50,28 @@ P.body = (c, u, ax, ay, h) => { const kv = P.kv(c.s), aero = P.AERO * u * u;
    Nothing in here looks at which way the road goes. (q.auto is the cool-down lap after the flag, when nobody is driving.)
    in: { st: -1|0|1 steer, br: 0|1 brake, bo: 0|1 nitro, auto, assist: brake helper, draft, sens: 0 calm, 1 normal, 2 sharp } */
 const SENS = [[.28, .12, 1.35, 1.06], [.15, .08, 1.12, 1.10], [.09, .055, 1.0, 1.13]]; // seconds to full lock, seconds back to straight, curve, grip
+const HANG = .5;
 P.step = (c, q, dt) => { const o = c.spec, p = c.pf || G.perf(o), oDirt = o.dirt || 1, dr = o.dr || 1, pud = P.puddle(c.s, c.x), n = Math.max(2, Math.ceil(dt / .0042)), h = dt / n; c.hit = 0; const [tIn, tOut, cv, sG] = SENS[q.sens ?? 1];
-  // brake first, then turn = trail braking; already turning, then tap the brake = drift
-  c.turnT = q.st ? (c.turnT || 0) + dt : 0; if (!q.br) c.brSt = q.st && c.turnT > .05 ? q.st : 0; if (q.br && q.st && q.st === c.brSt && c.u > 16 && !c.air) c.drift = q.st; if (!q.st || q.st !== c.drift || c.u < 13) c.drift = 0;
+  // Steering and a touch of the brake, in either order, starts a slide; only a brake that was already well down before the turn is
+  // ordinary braking into a bend. The brake may then be let go. Letting go of the steering straightens the path at once, but the slide
+  // itself hangs on for half a second, so it can be steered with taps. Steering the other way ends it (with the brake: swings it over).
+  c.turnT = q.st ? (c.turnT || 0) + dt : 0; c.brSt = q.br ? (c.brSt || 0) + dt : 0;
+  if (q.br && q.st && (c.brSt < .32 || c.brOk === q.st) && c.u > 12 && !c.air) { if (c.drift !== q.st) c.ds = 0; c.drift = q.st; c.dl = HANG; c.brOk = q.st; } if (!q.br) c.brOk = 0;
+  if (c.drift) { if (q.st === c.drift || q.br && !q.st) c.dl = HANG; else c.dl -= dt; if (c.dl <= 0 || q.st === -c.drift || c.u < 9) c.drift = 0; }
   c.wet += (pud - c.wet) * Math.min(1, dt * 14);
   for (let i = 0; i < n; i++) { const k = P.k(c.s), slope = P.slope(c.s), gb = c.air ? 0 : g * Math.sin(T.bank(k)), u = c.u, uu = Math.max(u, 4.5), aero = P.AERO * u * u;
     P.body(c, u, c.ax, c.ay, h); const N = c.N, off = Math.abs(c.x) > 8.5, gf = P.gf(u) * (1 - .34 * c.wet * ss(17, 48, u)), mu = P.MU * p.mu * (q.auto ? 1 : sG) * (off ? 1 - .34 * oDirt : gf), Gx = mu * N + 1e-6, beta = Math.atan2(c.w, uu);
     // pedals: automatic throttle, optional brake helper
-    let thr = 1, bk = q.br && !c.drift ? 1 : q.br ? .16 : 0; if (q.auto) { thr = u < 27 ? .35 : 0; if (u > 30) bk = .4; } else if (q.assist && !c.drift) { // helper: only what the bend needs, and off the brake the moment the speed fits. 1 = light, 2 = careful
-      const x = u / (P.help(c.s, u, c) * (q.assist === 2 ? .91 : 1)); thr *= 1 - ss(.985, 1.01, x); bk = Math.max(bk, clamp((x - .995) / .03, 0, 1.25) * P.HD(u) / (Gx * .90)); } if (bk > .02) thr = 0;
+    let thr = 1, bk = q.br && !c.drift ? 1 : q.br ? .10 : 0; if (c.drift) c.ds += clamp((q.st === c.drift ? 1 : 0) - c.ds, -h / .13, h / .09); if (q.auto) { thr = u < 27 ? .35 : 0; if (u > 30) bk = .4; } else if (q.assist && !c.drift) { // helper: only what the bend needs, and off the brake the moment the speed fits. 1 = light, 2 = careful
+      const x = u / (P.help(c.s, u, c) * (q.assist === 2 ? .91 : 1)); thr *= 1 - ss(.985, 1.01, x); bk = Math.max(bk, clamp((x - .995) / .03, 0, 1.25) * P.HD(u) / (Gx * .90)); } else if (q.assist && c.drift) { const x = u / (P.help(c.s, u, c) * 1.03); thr *= 1 - ss(1, 1.08, x); bk = Math.max(bk, clamp((x - 1.02) / .12, 0, .42)); } // sliding too fast for the bend: a little less, never a stab
+    if (bk > .02) thr *= c.drift ? .5 : 0;
     if (c.hurt > 0) { c.hurt -= h; thr *= .12; } c.jolt *= 1 - 3 * h;
     const Gs = Gx * Math.sqrt(1 - (.78 * bk) ** 2); // braking takes its share of the grip
     // the wheel
     let f; if (q.auto) { const want = u * P.k(c.s + u * .10) - clamp(c.psi + beta, -.3, .3) * 1.6 - clamp(c.x, -4, 4) * .012; f = c.str = clamp(want * uu / Gs, -1, 1); }
     else { const back = c.str * q.st < 0 || !q.st, rate = h / ((back ? tOut : tIn * lerp(1, 1.25, ss(35, 65, u))) * p.resp), to = back ? 0 : q.st; c.str += clamp(to - c.str, -rate, rate); f = Math.sign(c.str) * Math.pow(Math.abs(c.str), cv); }
     // sideways: what the tyres would need to do, cut to what they can
-    let aLat, path, M; if (c.drift) { const d = c.drift, ang = -d * (.40 + .06 * (dr - 1)) * ss(12, 24, u); aLat = c.air ? 0 : d * Gs * (.90 + .06 * dr); path = (aLat + gb) / uu; M = path + clamp((beta - ang) * 5.5, -2.6, 2.6); }
+    let aLat, path, M; if (c.drift) { const d = c.drift, ang = -d * (.40 + .06 * (dr - 1)) * (.5 + .5 * c.ds) * Math.min(1, .15 + c.dl / HANG) * ss(8, 20, u); aLat = c.air ? 0 : d * Gs * (.88 + .06 * dr) * c.ds; path = (aLat + gb) / uu; M = path + clamp((beta - ang) * 5.5, -2.6, 2.6); }
     else { const ask = f * Math.min(Gs * .97 + Math.max(0, gb * Math.sign(f)), u * uu / p.rmin), nose = -f * .035 * ss(8, 25, u); aLat = c.air ? 0 : clamp((nose * uu - c.w) / .04 + c.r * u - gb, -Gs, Gs); path = (aLat + gb) / uu; M = ask / uu + (c.wall > 0 ? clamp((beta - nose) * 5, -.22, .22) : (beta - nose) * 5); }
     // the nose: goes where the wheel points it, at once; in the air it keeps turning as it was
     if (!c.air) c.r += (M - c.r) * Math.min(1, h / (c.drift ? .07 : .03));
