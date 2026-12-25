@@ -20,7 +20,7 @@ RC.forEach((c, i) => { C.color(i + 1, c); });
 const keys = { l: 0, r: 0, b: 0, n: 0 };
 // in a championship every rival has good and bad weekends
 const form = new Array(NC).fill(0), newForm = () => { for (let i = 1; i < NC; i++) form[i] = S.inCup ? (Math.random() - .5) * .072 + (i - 4) * .007 : (Math.random() - .5) * .012; };
-const grid = () => { cars.forEach((c, i) => { const slot = i ? i - 1 : 7; Object.assign(c, { s: -7 - slot * 7.5, x: slot % 2 ? 3 : -3, tx: slot % 2 ? 3 : -3, v: 0, h: 0, yaw: 0, brake: 1, tt: 2 + i * .7, skill: i ? .935 - i * .022 + D.riv + form[i] : 1, done: 0 }); F1.reset(c); }); Object.assign(me, { nos: .45, slip: 0, boost: 0, shake: 0 }); S.t = 0; S.lap = 1; S.lapT = 0; S.bestLap = null; S.rank = 8; for (const p of parts) p.life = 0; };
+const grid = () => { cars.forEach((c, i) => { const slot = i ? i - 1 : 7; Object.assign(c, { s: -7 - slot * 7.5, x: slot % 2 ? 3 : -3, tx: slot % 2 ? 3 : -3, v: 0, h: 0, yaw: 0, brake: 1, tt: 2 + i * .7, skill: i ? .915 - i * .022 + D.riv + form[i] : 1, done: 0 }); F1.reset(c); }); Object.assign(me, { nos: .45, slip: 0, boost: 0, shake: 0 }); S.t = 0; S.lap = 1; S.lapT = 0; S.bestLap = null; S.rank = 8; for (const p of parts) p.life = 0; };
 
 // ---------- particles (premultiplied: alpha 0 = additive sparks, alpha 1 = smoke) ----------
 const PN = 170, parts = Array.from({ length: PN }, () => ({ p: new V3(), v: new V3(), life: 0, max: 1, s: 1, g: 0, k: 0 })), pg = new THREE.InstancedBufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); pg.setIndex([0, 1, 2, 0, 2, 3]);

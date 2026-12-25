@@ -29,17 +29,18 @@ P.body = (c, u, ax, ay, h) => { const kv = P.kv(c.s), aero = P.AERO * u * u;
 const tyre = (a, B) => Math.sin(1.5 * Math.atan(B * a)); // peaks near 9 degrees of slip, then lets go
 /* in: { st: -1|0|1 steer, br: 0|1 brake, bo: 0|1 nitro, auto: cruise after the flag, assist: brake helper, draft } */
 P.step = (c, q, dt) => { const n = Math.max(2, Math.ceil(dt / .0042)), h = dt / n; c.hit = 0;
-  if (q.st && q.st === c.lastSt) c.hold += dt; else c.hold = 0; c.lastSt = q.st;
+  if (q.st) { if (q.st !== c.lastSt) c.hold = 0; c.hold = Math.min(1, c.hold + dt); c.lastSt = q.st; } else c.hold = Math.max(0, c.hold - dt * 1.6);
   // brake first, then turn = trail braking; already turning, then tap the brake = drift
-  if (!q.br) c.brSt = q.st && c.hold > .05 ? q.st : 0; if (q.br && q.st && q.st === c.brSt && c.u > 16 && !c.air) c.drift = q.st; if (!q.st || q.st !== c.drift || c.u < 13) c.drift = 0;
+  c.turnT = q.st ? (c.turnT || 0) + dt : 0; if (!q.br) c.brSt = q.st && c.turnT > .05 ? q.st : 0; if (q.br && q.st && q.st === c.brSt && c.u > 16 && !c.air) c.drift = q.st; if (!q.st || q.st !== c.drift || c.u < 13) c.drift = 0;
   for (let i = 0; i < n; i++) { const k = P.k(c.s), slope = P.slope(c.s), bank = Math.sin(T.bank(k)), u = c.u, uu = Math.max(u, 4.5), aero = P.AERO * u * u;
     P.body(c, u, c.ax, c.ay, h); const N = c.N, off = Math.abs(c.x) > 8.5, mu = P.MU * (off ? .66 : 1);
     const sh = clamp(c.ax * P.HCG / P.L, -N * .32, N * .32), Nf = Math.max(0, N * P.B / P.L - sh), Nr = Math.max(0, N * P.A / P.L + sh), Df = mu * Nf * 1.05 + 1e-6, Dr = mu * Nr * (c.drift ? .90 : 1.07) + 1e-6;
     // steering: the wheel is turned at a human rate, up to the angle where the front tyres peak
     const ayMax = P.MU * (g + aero), beta = Math.atan2(c.w, uu), af0 = Math.atan2(c.w + P.A * c.r, uu), cap = Math.min(.50, P.L * ayMax / (uu * uu) + .075);
-    let as = P.L * P.k(c.s + u * .10) - clamp(c.psi + beta, -.3, .3) * .46 * Math.min(1, 32 / uu) - (q.auto ? clamp(c.x, -4, 4) * .004 : 0); const al = q.auto ? cap : P.L * (8.5 + 15 * (1 - ss(2, 8, Math.abs(k) * uu * uu))) / (uu * uu) + .012; as = clamp(as, -al, al);
-    const hs = ss(30, 62, uu); let tgt; if (c.drift) tgt = clamp(af0 + c.drift * .115, -.62, .62); else if (q.st) { const over = ss(.35, 1, (c.psi + beta) * q.st / clamp(9.5 / uu, .125, .62)); tgt = clamp((as * q.st > 0 ? as : as * lerp(.15, 1, over)) + q.st * cap * lerp(lerp(.42, .24, hs), 1, ss(0, lerp(.55, .95, hs), c.hold)) * (1 - over), -cap, cap); } else tgt = as;
-    c.delta += clamp(tgt - c.delta, -(c.drift ? 5.5 : 1.25) * h, (c.drift ? 5.5 : 1.25) * h);
+    // The player's wheel only ever answers the player: no button, wheels straight. Nothing here looks at the road.
+    // (q.auto is the cool-down lap after the flag, when nobody is driving.)
+    const hs = ss(22, 60, uu); let tgt = 0; if (c.drift) tgt = clamp(af0 + c.drift * .115, -.62, .62); else if (q.st) { const f = lerp(lerp(.55, .30, hs), 1, ss(0, lerp(.45, 1.0, hs), c.hold)); tgt = q.st * Math.min(.50, f * P.L * ayMax / (uu * uu) + .075 * f * f * f); } else if (q.auto) tgt = clamp(P.L * P.k(c.s + u * .10) - clamp(c.psi + beta, -.3, .3) * .46 * Math.min(1, 32 / uu) - clamp(c.x, -4, 4) * .004, -cap, cap);
+    const rate = c.drift ? 5.5 : q.st ? .09 + cap * 3.2 : .14 + cap * 5; c.delta += clamp(tgt - c.delta, -rate * h, rate * h);
     const af = c.delta * u / uu - af0, ar = -Math.atan2(c.w - P.B * c.r, uu); let Ff = Df * tyre(af, 11), Fr = Dr * tyre(ar, 12);
     // pedals: automatic throttle, optional brake helper, ABS and traction control through the friction circle
     let thr = 1, bk = q.br && !c.drift ? 1 : q.br ? .16 : 0; if (q.auto) { thr = u < 27 ? .35 : 0; if (u > 30) bk = .4; } else if (q.assist && !c.drift) { const lim = P.plan(c.s + u * .12); if (u > lim * 1.02) thr = 0; bk = Math.max(bk, clamp((u / lim - 1.05) * 6, 0, .72) * (1 - .5 * ss(.35, .9, Math.abs(c.ay) / ayMax))); } if (bk) thr = 0; 
@@ -48,7 +49,7 @@ P.step = (c, q, dt) => { const n = Math.max(2, Math.ceil(dt / .0042)), h = dt / 
     let Xf = -bk * Df * .92, Xr = Math.min(drive, room) - bk * Dr * .86; if (u < .3 && bk) Xf = Xr = 0; Ff *= Math.sqrt(Math.max(.12, 1 - (Xf / Df) ** 2)); if (bk) Fr *= Math.sqrt(Math.max(.2, 1 - (bk * .86) ** 2));
     const cd = Math.cos(c.delta), sd = Math.sin(c.delta), ax = Xr + Xf * cd - Ff * sd - P.DRAG * u * u * (q.draft ? .72 : 1) - (u > .2 ? .12 + (off && !c.air ? 1.4 + (4.1 + (Math.abs(c.x) - 8.5) * .5) * ss(8, 30, u) : 0) : 0) - g * slope, ayT = Ff * cd + Fr + Xf * sd, ay = ayT + (c.air ? 0 : g * bank);
     // stability control; while drifting it holds a slide angle instead of killing it
-    const path = ay / uu; let M = (P.A * Ff * cd - P.B * Fr) / P.IZ; if (!c.air) { if (c.drift) M += clamp((beta + c.drift * .44 * (1 - ss(.3, 1, (c.psi + beta) * c.drift / clamp(10 / uu, .16, .5)))) * 30 - (c.r - path) * 6.5, -14, 14); else { const e = q.assist && bk ? 2.4 : 1; M += clamp(beta * 11 * e - (c.r - path) * 2.2 * e, -8 * e, 8 * e) * ss(5, 14, u); } }
+    const path = ay / uu; let M = (P.A * Ff * cd - P.B * Fr) / P.IZ; if (!c.air) { if (c.drift) M += clamp((beta + c.drift * .44) * 30 - (c.r - path) * 6.5, -14, 14); else { const e = q.assist && bk ? 2.4 : 1; M += clamp(beta * lerp(11, 15, hs) * e - (c.r - path) * lerp(2.2, 3.4, hs) * e, -9 * e, 9 * e) * ss(5, 14, u); } }
     c.u = Math.max(0, u + (ax + c.w * c.r) * h); c.w += (ay - u * c.r) * h; c.r += M * h; if (u < 5) { const f = 1 - ss(1.5, 5, u); c.r = lerp(c.r, u * Math.tan(c.delta) / P.L, f); c.w *= 1 - f * .5; }
     const cp = Math.cos(c.psi), sp = Math.sin(c.psi), vs = (c.u * cp - c.w * sp) / (1 - k * c.x), vx = c.u * sp + c.w * cp; c.s += vs * h; c.x += vx * h; c.psi += (c.r - k * vs) * h; c.beta = beta; c.sat = Math.max(Math.abs(af), Math.abs(ar)) / .157;
     c.ax += (ax - c.ax) * Math.min(1, h * 22); c.ay += (ayT - c.ay) * Math.min(1, h * 22); c.brk = bk;
