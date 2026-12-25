@@ -36,6 +36,10 @@ const sOf = (x, z) => T.near(x, z).i * T.ds;
 T.bridge = [sOf(335, 398), sOf(85, 356)];           // cable-stayed bridge over the bay
 T.gallery = [sOf(392, -250), sOf(404, -118)];       // open cliff gallery
 T.inR = (s, r, pad = 0) => s > r[0] - pad && s < r[1] + pad;
+// crests that unload the springs (centre s, height, half-width) and an arched bridge deck, then slope + vertical curvature
+{ const { Y, TY } = T, KV = T.KV = new Float32Array(N), L = T.len, [b0, b1] = T.bridge; for (const [c, a, w] of [[335, 2.7, 22], [628, 1.6, 24], [2215, 2.1, 23], [2965, 2.6, 22]]) for (let i = 0; i < N; i++) { let d = i * T.ds - c; d -= Math.round(d / L) * L; if (Math.abs(d) < w * 4) Y[i] += a * Math.exp(-d * d / (2 * w * w)); }
+  for (let i = 0; i < N; i++) { const t = (i * T.ds - b0) / (b1 - b0); if (t > 0 && t < 1) Y[i] += 4.2 * Math.sin(Math.PI * t) ** 2; }
+  for (let i = 0; i < N; i++) TY[i] = (Y[(i + 1) % N] - Y[(i - 1 + N) % N]) / (2 * T.ds); for (let i = 0; i < N; i++) { const a = (i + 3) % N, b = (i - 3 + N) % N; KV[i] = (TY[a] - TY[b]) / (6 * T.ds); } }
 
 // ---------- terrain ----------
 const SZ = G.SZ, GN = 384, CS = SZ / GN, H = new Float32Array((GN + 1) ** 2);

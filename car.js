@@ -160,7 +160,7 @@ G.makeCars = n => { const hi = build(G.low ? .038 : .031), lo = build(.06), px =
   C.fx = (i, brake, num, stripe, dark) => { const a = i ? fxL : fxH; a.setXYZW(i ? i - 1 : 0, brake, num, stripe, dark); a.needsUpdate = true; };
   const m = new THREE.Matrix4(), w = new THREE.Matrix4(), z = new THREE.Matrix4().makeScale(0, 0, 0);
   // base: chassis frame on the road; roll/pitch/heave only move the body
-  C.place = (i, base, roll, pitch, heave, steer, spin, boost, hide) => { m.copy(base).multiply(G.M(0, heave, 0, pitch, 0, roll)); (i ? C.riv : C.hero).setMatrixAt(i ? i - 1 : 0, hide ? z : m); if (i) C.prox.setMatrixAt(i - 1, w.copy(m).multiply(G.M(0, .02, 0, 0, 0, 0, .95))); C.blob.setMatrixAt(i, hide ? z : w.copy(base).multiply(G.M(0, .018, 0)));
+  C.place = (i, base, roll, pitch, heave, steer, spin, boost, hide, ground = base) => { m.copy(base).multiply(G.M(0, heave, 0, pitch, 0, roll)); (i ? C.riv : C.hero).setMatrixAt(i ? i - 1 : 0, hide ? z : m); if (i) C.prox.setMatrixAt(i - 1, w.copy(m).multiply(G.M(0, .02, 0, 0, 0, 0, .95))); C.blob.setMatrixAt(i, hide ? z : w.copy(ground).multiply(G.M(0, .018, 0)));
     let k = i * 4; for (const f of [1, 0]) for (const s of [-1, 1]) { w.copy(base).multiply(G.M(s * WH.x, WH.y, f ? WH.zf : WH.zr, 0, (f ? steer : 0) + (s < 0 ? Math.PI : 0), 0)).multiply(G.M(0, 0, 0, spin * s)); if (hide) w.copy(z); C.tire.setMatrixAt(k, w); C.rim.setMatrixAt(k++, w); }
     if (!i) [-.235, -.10, .10, .235].forEach((x, q) => C.flame.setMatrixAt(q, boost > .01 ? w.copy(m).multiply(G.M(x, .485, -2.2, 0, 0, 0, 1, 1, boost * (.8 + Math.random() * .4))) : z)); };
   C.flush = () => { for (const k of ['hero', 'riv', 'prox', 'tire', 'rim', 'blob', 'flame']) C[k].instanceMatrix.needsUpdate = true; }; return C; };
