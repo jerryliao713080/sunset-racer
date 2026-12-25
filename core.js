@@ -28,19 +28,27 @@ G.init = THREE => {
   // throw away everything that belongs to the current track
   G.clear = () => { const seen = new Set(), drop = o => { if (o && !seen.has(o)) { seen.add(o); o.dispose?.(); } }; G.world.traverse(o => { if (o.geometry) drop(o.geometry); for (const m of [o.material].flat()) if (m) { if (m.map) drop(m.map); if (m.emissiveMap) drop(m.emissiveMap); drop(m); } if (o.isInstancedMesh) drop(o); }); G.world.clear(); G.trash.splice(0).forEach(drop); G.lawn = null; G.lod.length = 0; G.anim.length = 0; };
 
-  const C = THREE.ShaderChunk;
+  const C = THREE.ShaderChunk; C.map_fragment = C.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -.6 )'); // the frames are gathered into a larger picture, so pictures may be read a little sharper
   G.GLSL = `
   uniform float uTime,uSunAz,uSZ,uSkyK,uFog,uDay,uBS,uEm,uGrey,uSnow;uniform vec3 uSun,uFogS,uAmb0,uAmb1,uDisc,uHeadD;uniform vec4 uHead,uFQ,uNS;uniform sampler2D uHT,uNoise,uSky,uLM,uLS,uRM;uniform vec3 uSH[9],uBn,uLX,uLY;uniform vec2 uSunR;uniform mat4 uFM;uniform highp sampler2DShadow uFS;uniform highp sampler2DArray uTA,uTN;uniform float uLi[15];
   // light arriving from the whole photographed sky for a surface facing n, plus what the ground throws back
   vec3 skyA(vec3 w){vec3 n=vec3(w.x*uSunR.x-w.z*uSunR.y,w.y,w.z*uSunR.x+w.x*uSunR.y);return max(uSH[0]*.282095+(uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x)*.488603+(uSH[4]*n.x*n.y+uSH[5]*n.y*n.z+uSH[7]*n.x*n.z)*1.092548+uSH[6]*.315392*(3.*n.z*n.z-1.)+uSH[8]*.546274*(n.x*n.x-n.y*n.y),vec3(0.))+uBn*(.5-.5*n.y);}
   // scanned materials: colour detail around 1, tangent normal + roughness
-  vec3 txC(int l,vec2 u){vec3 e=texture(uTA,vec3(u,uLi[l])).rgb;return 4.*e*e;}
-  vec3 txN(int l,vec2 u){vec3 e=texture(uTN,vec3(u,uLi[l])).rgb;return vec3(e.xy*2.-1.,e.z);}
+  vec3 txC(int l,vec2 u){vec3 e=texture(uTA,vec3(u,uLi[l]),-.5).rgb;return 4.*e*e;}
+  vec3 txN(int l,vec2 u){vec3 e=texture(uTN,vec3(u,uLi[l]),-.4).rgb;return vec3(e.xy*2.-1.,e.z);}
   // two copies at different angle and scale, mixed by noise: no visible repeats
   vec2 rv2(vec2 u){return vec2(u.x*.8-u.y*.6,u.x*.6+u.y*.8)*.73+.37;}
   float mixT(vec2 u){return smoothstep(.40,.60,texture2D(uNoise,u*.071).r);}
   vec3 txC2(int l,vec2 u){return mix(txC(l,u),txC(l,rv2(u)),mixT(u));}
   vec3 txN2(int l,vec2 u){vec3 a=txN(l,u),b=txN(l,rv2(u));b.xy=vec2(b.x*.8+b.y*.6,-b.x*.6+b.y*.8);return mix(a,b,mixT(u));}
+  // Cheap layered ground: each pixel reads ONE material and one of its two rotations, picked with per-frame noise; the temporal pass blends the picks.
+  // Gradients are taken once up front so that the reads may sit inside branches.
+  vec3 gX,gY;float gZ;
+  void gI(vec3 w){gX=dFdx(w)*.72;gY=dFdy(w)*.72;gZ=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uTime*41.7);}
+  vec3 ng(vec3 w,float k){return textureGrad(uNoise,w.xz*k,gX.xz*k*1.39,gY.xz*k*1.39).rgb;}
+  void txG(int l,vec2 u,vec2 a,vec2 b,out vec3 c,out vec3 n){vec3 e=textureGrad(uTA,vec3(u,uLi[l]),a,b).rgb;c=4.*e*e;e=textureGrad(uTN,vec3(u,uLi[l]),a,b).rgb;n=vec3(e.xy*2.-1.,e.z);}
+  vec2 rt2(vec2 u){return vec2(u.x*.8-u.y*.6,u.x*.6+u.y*.8)*.73;}
+  void tx1(int l,vec3 w,float k,out vec3 c,out vec3 n){vec2 u=w.xz*k,a=gX.xz*k,b=gY.xz*k;if(gZ<smoothstep(.45,.55,ng(w,k*.071).r)){txG(l,rv2(u),rt2(a),rt2(b),c,n);n.xy=vec2(n.x*.8+n.y*.6,-n.x*.6+n.y*.8);}else txG(l,u,a,b,c,n);}
   // shadows of the whole track from one map drawn when it loads; the sharp map near the car takes over close by
   float farS(vec3 w){if(uFQ.w<.5)return 1.;vec3 p=(uFM*vec4(w,1.)).xyz*.5+.5;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.||p.z>1.)return 1.;p.z-=uFQ.y;float t=uFQ.x;return .25*(texture(uFS,p+vec3(t,t*.4,0.))+texture(uFS,p+vec3(-t*.4,t,0.))+texture(uFS,p+vec3(-t,-t*.4,0.))+texture(uFS,p+vec3(t*.4,-t,0.)));}
   float nearW(vec3 w){vec2 a=abs(vec2(dot(w,uLX),dot(w,uLY))-uNS.xy)/max(uNS.z,1.);return uNS.w*(1.-smoothstep(.78,.94,max(a.x,a.y)));}
@@ -156,8 +164,11 @@ G.bakeFar = D => { const THREE = G.THREE, R = G.renderer, U = G.U, l = G.light, 
   const q = new THREE.Mesh(G.geo({ position: [[-1, -1, 0, 3, -1, 0, -1, 3, 0], 3], uv: [[0, 0, 2, 0, 0, 2], 2] }), new THREE.ShaderMaterial({ uniforms: { t: { value: s.map.texture } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 vUv;uniform sampler2D t;\n#include <packing>\nvoid main(){gl_FragDepth=unpackRGBAToDepth(texture2D(t,vUv));gl_FragColor=vec4(1.);}', depthFunc: THREE.AlwaysDepth })); q.frustumCulled = false; const sc = new THREE.Scene(); sc.add(q); R.setRenderTarget(F); R.render(sc, new THREE.Camera()); R.setRenderTarget(null);
   s.map.dispose(); q.geometry.dispose(); q.material.dispose(); tiny.dispose(); [cs.left, cs.right, cs.top, cs.bottom, cs.near, cs.far] = sv; s.mapSize.set(sv[6], sv[6]); s.map = sv[7]; cs.updateProjectionMatrix(); G.lod.forEach((m, i) => m.visible = vis[i]); hid.forEach(o => o.visible = true); l.castShadow = was; U.uFS.value = F.depthTexture; U.uFQ.value.set(1.1 / N, .9 / dep, Math.max(ex, ey) * 2 / N, 1); };
 // ---------- live surroundings for paint and glass: one face of a small cube map per frame, drawn from the player's car ----------
-G.probe = (pos, on, all) => { const THREE = G.THREE, R = G.renderer, U = G.U; if (!on) { U.uPK.value = 0; return; } let q = G.prb; if (!q) { const rt = new THREE.WebGLCubeRenderTarget(G.low ? 64 : 128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); q = G.prb = { rt, cc: new THREE.CubeCamera(.4, 5200, rt), f: 0, n: 0 }; q.cc.coordinateSystem = R.coordinateSystem; q.cc.updateCoordinateSystem(); }
-  if (q.D != G.D) { q.D = G.D; q.n = 0; } q.cc.position.copy(pos); q.cc.updateMatrixWorld(); const au = R.shadowMap.autoUpdate, td = U.uTD.value, sp = U.uPr.value, k = q.n < 6 || all ? 6 : 1; R.shadowMap.autoUpdate = false; U.uTD.value = 8; U.uPK.value = 0; U.uPr.value = null;
-  for (let i = 0; i < k; i++) { q.rt.texture.generateMipmaps = i == k - 1; R.setRenderTarget(q.rt, q.f); R.clear(); R.render(G.scene, q.cc.children[q.f]); q.f = (q.f + 1) % 6; q.n++; } R.setRenderTarget(null); R.shadowMap.autoUpdate = au; U.uTD.value = td; U.uPr.value = q.rt.texture; U.uPK.value = 1; };
+// the scenery never moves: work out where everything is once, not three times a frame. Things that do move (balloons) are in G.floaters
+G.still = () => { const w = G.world; delete w.updateMatrixWorld; w.updateMatrixWorld(true); const fl = new Set(G.floaters); w.traverse(o => { if (!fl.has(o)) o.matrixAutoUpdate = false; }); w.updateMatrixWorld = () => { for (const f of G.floaters) f.updateMatrixWorld(); }; };
+const hid = [];
+G.probe = (pos, on, all, every = 2) => { const THREE = G.THREE, R = G.renderer, U = G.U; if (!on) { U.uPK.value = 0; return; } let q = G.prb; if (!q) { const rt = new THREE.WebGLCubeRenderTarget(G.low ? 64 : 128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); q = G.prb = { rt, cc: new THREE.CubeCamera(.4, 5200, rt), f: 0, n: 0 }; q.cc.coordinateSystem = R.coordinateSystem; q.cc.updateCoordinateSystem(); }
+  if (q.D != G.D) { q.D = G.D; q.n = 0; } if (q.n >= 6 && !all && ++q.w % every) return; q.w |= 0; q.cc.position.copy(pos); q.cc.updateMatrixWorld(); const au = R.shadowMap.autoUpdate, td = U.uTD.value, sp = U.uPr.value, k = q.n < 6 || all ? 6 : 1; R.shadowMap.autoUpdate = false; U.uTD.value = 8; U.uPK.value = 0; U.uPr.value = null; hid.length = 0; if (q.n >= 6 && !all) for (const m of G.lod) if (m.visible && (m.userData.d > 95 || m.userData.tree)) { m.visible = false; hid.push(m); }
+  for (let i = 0; i < k; i++) { q.rt.texture.generateMipmaps = i == k - 1; R.setRenderTarget(q.rt, q.f); R.clear(); R.render(G.scene, q.cc.children[q.f]); q.f = (q.f + 1) % 6; q.n++; } R.setRenderTarget(null); for (const m of hid) m.visible = true; R.shadowMap.autoUpdate = au; U.uTD.value = td; U.uPr.value = q.rt.texture; U.uPK.value = 1; };
 G.font = "'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif";
 })();
