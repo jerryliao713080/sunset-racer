@@ -77,7 +77,9 @@ h1{margin:0;font-weight:900;font-size:clamp(42px,12.5cqw,76px);line-height:1.05;
 #pn.ready{border-color:#7ff3ff;box-shadow:0 0 22px rgba(80,220,255,.55),inset 0 0 14px rgba(80,220,255,.35)}
 #toast{position:absolute;left:0;right:0;top:24%;text-align:center;font-weight:900;font-size:clamp(24px,6.4cqw,36px);opacity:0;transform:translateY(8px);transition:.22s}
 #song{position:absolute;left:calc(14px + var(--l));top:33%;display:grid;grid-template-columns:auto auto auto 1fr;column-gap:3px;align-items:end;padding:9px 15px 9px 12px;border-radius:12px;background:rgba(6,14,24,.62);opacity:0;pointer-events:none}#song b{grid-column:4;grid-row:1;margin-left:9px;font-size:16px;line-height:1.25}#song small{grid-column:4;grid-row:2;margin-left:9px;font-size:12px;opacity:.75}#song i{grid-row:1/3;width:4px;height:26px;border-radius:2px;background:#ffd34d;transform-origin:bottom}#song.on{animation:song 5.2s both}#song.on i{animation:eq .5s ease-in-out infinite alternate}#song i:nth-child(2){animation-delay:-.18s!important}#song i:nth-child(3){animation-delay:-.36s!important}@keyframes song{0%{opacity:0;transform:translateX(-24px)}7%,86%{opacity:1;transform:none}100%{opacity:0}}@keyframes eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
-#goal{position:absolute;left:calc(16px + var(--l));top:calc(98px + var(--t));display:grid;justify-items:start;line-height:1.12;padding:7px 14px 8px 12px;border-radius:12px;background:rgba(10,30,36,.42);transition:background .15s}#goal small{font-weight:700;font-size:14px}#goal b{font-size:32px;white-space:nowrap}#goal #gl3:empty{display:none}#goal.bad{background:rgba(214,30,16,.86)}#goal.good{background:rgba(10,120,84,.78)}#goal.hot{background:rgba(214,30,122,.84)}
+#camb{pointer-events:auto;position:absolute;left:calc(14px + var(--l));top:calc(96px + var(--t));width:50px;height:50px;border-radius:14px;border:2px solid rgba(255,255,255,.7);background:rgba(10,30,36,.42);display:grid;place-items:center;align-content:center;gap:1px;padding:0}#camb svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}#camb span{font-size:12px;font-weight:700;line-height:1.1}
+.seat .sp{bottom:calc(112px + var(--b))}.seat #kmh{font-size:44px}.seat .sp small{font-size:12px}.seat #nos{margin-top:4px}
+#goal{position:absolute;left:calc(74px + var(--l));top:calc(98px + var(--t));display:grid;justify-items:start;line-height:1.12;padding:7px 14px 8px 12px;border-radius:12px;background:rgba(10,30,36,.42);transition:background .15s}#goal small{font-weight:700;font-size:14px}#goal b{font-size:32px;white-space:nowrap}#goal #gl3:empty{display:none}#goal.bad{background:rgba(214,30,16,.86)}#goal.good{background:rgba(10,120,84,.78)}#goal.hot{background:rgba(214,30,122,.84)}
 #zone{position:absolute;left:50%;top:calc(34% + 74px);transform:translate(-50%,8px);display:flex;align-items:center;gap:10px;padding:6px 16px;border-radius:12px;background:rgba(10,30,36,.56);white-space:nowrap;opacity:0;transition:opacity .2s,transform .2s}#zone.on{opacity:1;transform:translate(-50%,0)}#zone small{font-weight:700;font-size:14px}#zone b{font-size:27px;line-height:1.1}#zone i{font-style:normal;color:#ffd84a;font-size:19px;letter-spacing:.04em}#zone.done{background:rgba(10,26,40,.84)}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.on{animation:fl .42s ease-out}@keyframes fl{0%{opacity:.78}100%{opacity:0}}
 #toast.on{opacity:1;transform:none}#toast.hot{color:#ffe08a}
@@ -157,6 +159,10 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
  #gar{background:linear-gradient(90deg,rgba(8,20,30,.80),rgba(8,20,30,.46) 38%,transparent 60%);padding-left:calc(5cqw + var(--l))}.gi{max-width:400px}
  .sp{bottom:calc(16px + var(--b))}#kmh{font-size:52px}#menu{background:linear-gradient(90deg,rgba(8,26,34,.72),rgba(8,26,34,.35) 34%,transparent 58%)}#map{width:min(150px,30cqh);height:min(150px,30cqh)}#cd{top:17%}#toast{top:36%}
  .foot{gap:12px}
+ .seat .sp{bottom:calc(6px + var(--b))}.seat #kmh{font-size:34px}
+}
+@container(min-aspect-ratio:1/1) and (min-width:720px){
+ .seat .sp{left:67.5%}
  #pb2{display:grid;right:calc(106px + var(--r))}#pn{right:calc(14px + var(--r));bottom:calc(118px + var(--b))}
  #paus{position:absolute;right:calc(100% + 12px);top:0}.gr{position:absolute;right:calc(100% + 12px);top:56px}
 }
@@ -181,7 +187,7 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
   <div id="hud" hidden>
     <div class="tl sh"><b id="rank">8</b><div><small id="rl">名次（共 8 台）</small><br><span class="n"><span id="lap">1</span>/<span id="laps">3</span></span> <small>圈</small><br><span class="n" id="time">0:00.00</span></div></div>
     <div class="tr"><canvas id="map" aria-label="賽道小地圖"></canvas><div class="gr"><div id="gm" aria-label="重力表"><i id="gd"></i></div><small class="sh"><span class="n" id="gv">0.0</span> G</small></div><button id="paus" aria-label="暫停"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
-    <div id="goal" class="sh" hidden><small id="gl1"></small><b id="gl2"></b><small id="gl3"></small></div><div id="zone" class="sh"></div><div id="road" class="sh"></div><div id="cop" class="sh" hidden><i class="lb"></i><div><b id="cpS"></b><small id="cpT"></small><u><s id="cpB"></s></u></div><i class="lb r"></i></div><div id="ev" class="sh"></div><div id="toast" class="sh" role="status"></div><div id="song"><i></i><i></i><i></i><small>Kevin MacLeod</small><b></b></div><b id="cd" class="sh"></b>
+    <button id="camb" aria-label="切換鏡頭"><svg viewBox="0 0 24 24"><path d="M3 7.500h11.500a1.500 1.500 0 0 1 1.500 1.500v7a1.500 1.500 0 0 1-1.500 1.500H3A1.500 1.500 0 0 1 1.500 16V9A1.500 1.500 0 0 1 3 7.500zM16.200 11.200l5.800-3v8.600l-5.800-3"/></svg><span id="camn"></span></button><div id="goal" class="sh" hidden><small id="gl1"></small><b id="gl2"></b><small id="gl3"></small></div><div id="zone" class="sh"></div><div id="road" class="sh"></div><div id="cop" class="sh" hidden><i class="lb"></i><div><b id="cpS"></b><small id="cpT"></small><u><s id="cpB"></s></u></div><i class="lb r"></i></div><div id="ev" class="sh"></div><div id="toast" class="sh" role="status"></div><div id="song"><i></i><i></i><i></i><small>Kevin MacLeod</small><b></b></div><b id="cd" class="sh"></b>
     <div id="sign" class="sh"><svg viewBox="0 0 48 48"><path d="M12 42V26c0-7 5-12 12-12h6V5l14 13-14 13v-9h-6c-2 0-4 2-4 4v16z"/></svg><div><small id="sl">建議</small><br><span class="n" id="sv">120</span></div></div>
     <div class="sp sh"><b id="kmh">0</b><small>km/h</small><div id="nos"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
     <div id="pads">
@@ -194,7 +200,7 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
     <div id="mtop"><button class="alt" id="profb" aria-label="車手檔案"></button><button class="x" id="setb" aria-label="遊戲設定"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg></button><button class="x" id="volb" aria-label="聲音設定"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500l5 4v-13l-5 4z"/><path d="M16 9a4.500 4.500 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg></button></div>
     <div class="sh"><h1>落日公路賽</h1><p>從海島夕陽開到板橋、東京和巴黎。<br>十一條賽道、十二台車、晴雨雪三種天氣。</p></div>
     <div class="foot"><button class="alt" id="garb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15v-2.5l2.5-1L8 7.5h7l3.5 4 3 1V15M2.5 16h2M9.5 16h5M19.5 16h2"/><circle cx="7" cy="16" r="2.2"/><circle cx="17" cy="16" r="2.2"/></svg><span></span></button><div class="two"><button class="go" id="single"><span>單場賽</span></button><button class="go b" id="cupb"><span>循環賽</span></button><button class="go k" id="blb"><span>黑名單</span></button><button class="alt" id="land" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="12" width="20" height="10" rx="2"/><path d="M8 8.5A7 7 0 0 1 18 5M18.5 1.5V5.5H14.5"/></svg><span></span></button></div>
-      <div class="tips sh">油門自動，方向全靠你：按著才轉，放開就直走。彎太急先煞車再轉。甩尾：按住方向，點一下<svg class="ic"><use href="#i-brake"/></svg>煞車，按著方向就會一直滑，還能集氣。<svg class="ic"><use href="#i-nos"/></svg>氮氣按一下就會噴到用完。<span class="kb"><br>電腦：←→ 轉向，↓ 煞車甩尾，空白鍵氮氣，Shift 短爆，Esc 暫停</span><span id="ihint" hidden><br>iPhone 全螢幕：按「分享」，選「加入主畫面」</span></div></div>
+      <div class="tips sh">油門自動，方向全靠你：按著才轉，放開就直走。彎太急先煞車再轉。甩尾：按住方向，點一下<svg class="ic"><use href="#i-brake"/></svg>煞車，按著方向就會一直滑，還能集氣。<svg class="ic"><use href="#i-nos"/></svg>氮氣按一下就會噴到用完。<span class="kb"><br>電腦：←→ 轉向，↓ 煞車甩尾，空白鍵氮氣，Shift 短爆，C 換鏡頭，Esc 暫停</span><span id="ihint" hidden><br>iPhone 全螢幕：按「分享」，選「加入主畫面」</span></div></div>
   </section>
   <section id="gar" hidden><header><button class="x" id="garx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2 class="sh">車庫</h2><span class="n sh" id="gcnt"></span></header>
     <div class="gi" aria-live="polite"><div class="gt sh"><div class="gb"><span class="gm"><span id="gmk"></span><span id="gcls" class="tag"></span></span><strong id="gname"></strong></div><button class="x ar" id="gp" aria-label="上一台"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><button class="x ar" id="gn" aria-label="下一台"><svg viewBox="0 0 20 20"><path d="M7.5 3.5 14 10l-6.5 6.5"/></svg></button></div><div class="sh ge"><span id="geng"></span><br><span id="gnote"></span></div><div id="gst" class="sh"></div><div id="gsp" class="sh"></div><div id="paints" role="group" aria-label="車漆顏色"></div><div class="row"><button class="alt" id="grev">按住聽聲浪</button><button class="go" id="gok"><span>就開這台</span></button></div></div></section>
@@ -215,22 +221,23 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
   <section id="ctx" class="sheet" style="justify-content:center;background:rgba(8,24,30,.85)" hidden><p>顯示晶片暫時中斷了，請重新整理頁面。</p></section>
   <div id="load"><h1 id="ln">落日公路賽</h1><p id="lt">正在打造賽道</p><div id="bar"><i id="bi"></i></div><button class="alt" id="lback" hidden>返回</button></div>
 </div>
-<script src="core.js?v=21"></script>
-<script src="track.js?v=21"></script>
-<script src="post.js?v=21"></script>
-<script src="trees.js?v=21"></script>
-<script src="kit.js?v=21"></script>
-<script src="engine.js?v=21"></script>
-<script src="sound.js?v=21"></script><script src="music.js?v=21"></script>
-<script src="cars.js?v=21"></script>
-<script src="car.js?v=21"></script>
-<script src="physics.js?v=21"></script>
-<script src="weather.js?v=21"></script>
-<script src="tracks.js?v=21"></script>
-<script src="modes.js?v=21"></script>
-<script src="street.js?v=21"></script>
-<script src="profile.js?v=21"></script>
-<script src="game.js?v=21"></script>
+<script src="core.js?v=22"></script>
+<script src="track.js?v=22"></script>
+<script src="post.js?v=22"></script>
+<script src="trees.js?v=22"></script>
+<script src="kit.js?v=22"></script>
+<script src="engine.js?v=22"></script>
+<script src="sound.js?v=22"></script><script src="music.js?v=22"></script>
+<script src="cars.js?v=22"></script>
+<script src="car.js?v=22"></script>
+<script src="cockpit.js?v=22"></script>
+<script src="physics.js?v=22"></script>
+<script src="weather.js?v=22"></script>
+<script src="tracks.js?v=22"></script>
+<script src="modes.js?v=22"></script>
+<script src="street.js?v=22"></script>
+<script src="profile.js?v=22"></script>
+<script src="game.js?v=22"></script>
 <script>
 {
 const $ = i => document.getElementById(i), say = (t, p) => { $('lt').textContent = t; $('bi').style.width = p + '%'; return new Promise(r => setTimeout(r, 30)); };
