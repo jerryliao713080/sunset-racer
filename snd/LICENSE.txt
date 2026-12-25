@@ -1,0 +1,5 @@
+Engine recordings in this folder
+Author: CryHam (Stunt Rally 3), https://github.com/stuntrally/stuntrally3 (data/sounds/engines, notes in data/sounds/_sounds.txt)
+Recorded in engine-sim, https://github.com/ange-yaghi/engine-sim
+License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+Changes: cut into loops of whole crank cycles, re-equalised, level-matched and re-encoded for this game.

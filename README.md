@@ -29,19 +29,26 @@
 
 ## 車庫
 
-七台原創設計的車，外型、性能和引擎聲都不同，對手也會開這些車。
+12 台大家熟悉的車，外型、性能和引擎聲都不同，對手也會開其中幾台。
 
-| 車 | 類型 | 引擎 |
+| 車 | 台灣常見叫法 | 引擎 |
 | --- | --- | --- |
-| 烈陽 | 跑車 | V10 |
-| 蒼狼 | 跑車 | V12 |
-| 海燕 | 跑車 | 水平對臥六缸 |
-| 夜叉 | JDM | 直列六缸渦輪 |
-| 旋刃 | JDM | 雙轉子 |
-| 雪隼 | JDM | 水平對臥四缸渦輪 |
-| 山貓 | JDM | 高轉自然進氣四缸 |
+| Nissan Skyline GT-R R34 | 戰神 | 直列六缸雙渦輪 |
+| Nissan GT-R R35 | GT-R | V6 雙渦輪 |
+| Toyota Supra A80 | 牛魔王 | 直列六缸單渦輪 |
+| Mazda RX-7 FD3S | RX-7 | 雙轉子雙渦輪 |
+| Mitsubishi Lancer Evolution | EVO | 直列四缸渦輪 |
+| Subaru Impreza WRX STI | 硬皮鯊 | 水平對臥四缸渦輪 |
+| Honda Civic Type R EK9 | 喜美 K8 | 直列四缸 VTEC |
+| Toyota AE86 Trueno | 八六 | 直列四缸 |
+| BMW M3 E46 | M3 | 直列六缸 |
+| Porsche 911 GT3 | 911 | 水平對臥六缸 |
+| Lamborghini Huracán | 小牛 | V10 |
+| Lamborghini Aventador | 大牛 | V12 |
 
-引擎聲依照每種引擎的點火順序即時合成，不是錄音。
+車身是依照公開照片印象手工塑形的近似造型，沒有使用任何車廠標誌。車名與商標屬於各車廠，這裡只用來說明造型參考的車款；本遊戲是免費的玩家自製作品，與任何車廠無關，也未經授權或贊助。
+
+引擎聲以各轉速的穩定錄音為底，依轉速和油門混合，再替每台車加上不同的排氣音色、進氣聲、渦輪、洩壓和收油回火。
 
 ## 操作
 
@@ -74,9 +81,9 @@ python3 -m http.server 8000
 - `core.js`：共用工具、材質和雜訊貼圖
 - `track.js`：依賽道資料產生路面、地形、海面和天空
 - `kit.js`：各賽道共用的樹木、看台、護欄、旗幟和起點門架
-- `cars.js`：七台車的造型曲線、性能和塗裝
+- `cars.js`：12 台車的造型曲線、燈具、性能和車牌
 - `car.js`：把造型曲線做成車身、車漆和輪框
-- `engine.js`：引擎聲合成
+- `engine.js`、`snd/`：引擎聲播放引擎和各型引擎的錄音，選到車才會下載
 - `sound.js`：換檔、對手車聲、風聲、輪胎聲和混音
 - `post.js`：光暈、逆光和調色
 - `physics.js`：輪胎抓地力、離心力、重力、避震和車重轉移
@@ -92,5 +99,6 @@ python3 -m http.server 8000
 - 板橋、台北、東京、巴黎、舊金山的道路與建築位置、賽車場周邊建築：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權
 - 賽車場線形：[bacinger/f1-circuits](https://github.com/bacinger/f1-circuits)（MIT 授權，見 `tracks/LICENSE-circuits.txt`）
 - 高程：Mapzen Terrain Tiles（AWS Open Data）
+- 引擎錄音（`snd/`）：CryHam 為 [Stunt Rally 3](https://github.com/stuntrally/stuntrally3) 以 [engine-sim](https://github.com/ange-yaghi/engine-sim) 錄製，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權；本遊戲重新剪成循環片段並調整過音色
 
 為了好開，路面加寬、急彎修圓，部分建築高度為估計值；板橋車站、台北 101、東京鐵塔、艾菲爾鐵塔等地標是依公開資料重新繪製的近似造型，其他外牆與招牌皆為虛構。本遊戲與任何賽車場、賽事主辦單位或地標業主無關。

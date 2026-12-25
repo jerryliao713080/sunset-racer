@@ -33,11 +33,11 @@ h1{margin:0;font-weight:900;font-size:clamp(42px,12.5cqw,76px);line-height:1.05;
 #gar{position:absolute;inset:0;touch-action:none;display:flex;flex-direction:column;justify-content:space-between;padding:calc(18px + var(--t)) calc(20px + var(--r)) calc(20px + var(--b)) calc(20px + var(--l));background:linear-gradient(rgba(10,26,40,.5),transparent 18%,transparent 44%,rgba(8,18,26,.84) 66%)}
 #gar header{display:flex;align-items:center;gap:14px}#gar h2{margin:0;font-size:30px;font-weight:900;line-height:1.15}#gcnt{margin-left:auto;font-size:22px}
 .ar{width:50px;height:50px}#gp{margin-left:auto}
-.gi{display:grid;gap:12px;justify-items:start}.gt{width:100%;max-width:390px;display:flex;align-items:center;gap:12px}.gt strong{white-space:nowrap;font-size:clamp(30px,9.2cqw,38px);font-weight:900;line-height:1.1}.tag{padding:3px 11px;border-radius:7px;background:var(--hot);font-weight:900;font-size:14px;text-shadow:none}.tag.j{background:#fff;color:#c3121f}.ge{line-height:1.5}
+.gi{display:grid;gap:12px;justify-items:start}.gt{width:100%;max-width:390px;display:flex;align-items:center;gap:12px}.gb{margin-right:auto;min-width:0}.gm{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;margin-bottom:3px}.gt strong{display:block;white-space:nowrap;font-size:clamp(23px,7.2cqw,31px);font-weight:900;line-height:1.1}.tag{padding:3px 11px;border-radius:7px;background:var(--hot);font-weight:900;font-size:14px;text-shadow:none}.tag.j{background:#fff;color:#c3121f}.ge{line-height:1.5}
 #gst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;width:100%;max-width:390px}#gst div{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;white-space:nowrap}#gst i{display:flex;gap:4px;flex:1;transform:skewX(-14deg)}#gst b{flex:1;height:9px;border-radius:2px;background:rgba(255,255,255,.24)}#gst b.f{background:#ffb35c}
 #grev{min-height:58px;user-select:none;touch-action:none}#grev.on{background:#fff;color:#14202e}.gi .go{padding:0 34px;min-height:58px;font-size:21px}.gi .row{justify-content:flex-start}
-#paints{display:flex;gap:12px}
-#paints button{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:radial-gradient(circle at 34% 28%,#fff9 0 9%,transparent 30%),var(--c);transition:transform .15s}
+#paints{display:flex;gap:clamp(5px,2cqw,12px)}
+#paints button{width:clamp(34px,10.6cqw,44px);height:clamp(34px,10.6cqw,44px);border-radius:50%;border:3px solid rgba(255,255,255,.55);background:radial-gradient(circle at 34% 28%,#fff9 0 9%,transparent 30%),var(--c);transition:transform .15s}
 #paints button[aria-pressed=true]{border-color:#fff;transform:scale(1.16);box-shadow:0 0 0 3px rgba(10,20,26,.45)}
 .go{min-height:62px;padding:0 54px;border:0;border-radius:14px;background:var(--hot);color:#fff;font-weight:900;font-size:24px;letter-spacing:.06em;transform:skewX(-8deg);box-shadow:0 10px 30px rgba(120,30,0,.45),inset 0 2px 0 rgba(255,255,255,.35)}
 .go span{display:block;transform:skewX(8deg)}.go:active{transform:skewX(-8deg) translateY(2px)}
@@ -106,7 +106,7 @@ h1{margin:0;font-weight:900;font-size:clamp(42px,12.5cqw,76px);line-height:1.05;
 dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:18px}dt{opacity:.85}dd{margin:0;text-align:right;font-size:22px}
 .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 .alt{min-height:50px;padding:0 22px;border-radius:12px;border:2px solid rgba(255,255,255,.7);background:rgba(10,30,36,.35);font-weight:700}
-@container(max-width:380px){.pad{width:74px;height:74px}#pb{left:calc(96px + var(--l))}#pn{right:calc(96px + var(--r))}#kmh{font-size:62px}#paints{gap:9px}}
+@container(max-width:380px){.pad{width:74px;height:74px}#pb{left:calc(96px + var(--l))}#pn{right:calc(96px + var(--r))}#kmh{font-size:62px}}
 @container(min-aspect-ratio:1/1){
  #menu{padding-left:calc(5cqw + var(--l));justify-content:space-between}.foot{justify-items:start}.two{justify-content:flex-start}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#road{top:23%}.tips{text-align:left}h1{font-size:clamp(40px,9.5cqh,92px)}
  #sign{top:16px}
@@ -116,7 +116,7 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
  #pb2{display:grid;right:calc(14px + var(--r));bottom:calc(118px + var(--b))}
  #paus{position:absolute;right:calc(100% + 12px);top:0}.gr{position:absolute;right:calc(100% + 12px);top:56px}
 }
-@container(min-aspect-ratio:1/1) and (max-height:480px){#wx{margin:0 auto 0 6px}#gar{padding-top:calc(10px + var(--t));padding-bottom:calc(12px + var(--b))}#gar h2{font-size:24px}.gi{gap:8px}.gt strong{font-size:30px}.ge{line-height:1.4;font-size:15px}.gi .go,#grev{min-height:48px}.gi .go{font-size:18px}#paints button{width:40px;height:40px}#menu{padding-top:calc(16px + var(--t));padding-bottom:calc(14px + var(--b))}.go{min-height:52px}#eRank{font-size:92px}.page{gap:8px;padding-top:calc(10px + var(--t));padding-bottom:calc(10px + var(--b))}.page h2{font-size:24px}.page{grid-template-rows:auto minmax(0,1fr)}.page header{min-height:50px}.page footer{position:absolute;right:calc(24px + var(--r));top:calc(11px + var(--t));display:flex;flex-direction:row-reverse;align-items:center;gap:16px}.page .go{min-height:48px;font-size:18px}.page .alt{min-height:46px}#cupS{margin-bottom:8px}#cups{margin-bottom:8px}#cups small{display:inline;margin-left:5px}.stops{margin-bottom:8px}.stops li{padding:6px 4px 5px;gap:0}.stops svg{width:38px;height:38px}#tbl li{padding-top:3px;padding-bottom:3px}#tbl{grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}#end{padding-top:calc(16px + var(--t));padding-bottom:calc(16px + var(--b))}#end>div:last-child{grid-template-columns:auto auto;column-gap:36px;row-gap:12px;align-items:center}#end dl{grid-row:1/3}.card{height:132px}.sheet{gap:8px;padding-bottom:14px}#cd{font-size:110px;top:12%}.tips{font-size:13px}#kmh{font-size:46px}#nos{margin-top:4px}}
+@container(min-aspect-ratio:1/1) and (max-height:480px){#wx{margin:0 auto 0 6px}#gar{padding-top:calc(10px + var(--t));padding-bottom:calc(12px + var(--b))}#gar h2{font-size:24px}.gi{gap:8px}.gt strong{font-size:26px}.ge{line-height:1.4;font-size:15px}.gi .go,#grev{min-height:48px}.gi .go{font-size:18px}#paints button{width:40px;height:40px}#menu{padding-top:calc(16px + var(--t));padding-bottom:calc(14px + var(--b))}.go{min-height:52px}#eRank{font-size:92px}.page{gap:8px;padding-top:calc(10px + var(--t));padding-bottom:calc(10px + var(--b))}.page h2{font-size:24px}.page{grid-template-rows:auto minmax(0,1fr)}.page header{min-height:50px}.page footer{position:absolute;right:calc(24px + var(--r));top:calc(11px + var(--t));display:flex;flex-direction:row-reverse;align-items:center;gap:16px}.page .go{min-height:48px;font-size:18px}.page .alt{min-height:46px}#cupS{margin-bottom:8px}#cups{margin-bottom:8px}#cups small{display:inline;margin-left:5px}.stops{margin-bottom:8px}.stops li{padding:6px 4px 5px;gap:0}.stops svg{width:38px;height:38px}#tbl li{padding-top:3px;padding-bottom:3px}#tbl{grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}#end{padding-top:calc(16px + var(--t));padding-bottom:calc(16px + var(--b))}#end>div:last-child{grid-template-columns:auto auto;column-gap:36px;row-gap:12px;align-items:center}#end dl{grid-row:1/3}.card{height:132px}.sheet{gap:8px;padding-bottom:14px}#cd{font-size:110px;top:12%}.tips{font-size:13px}#kmh{font-size:46px}#nos{margin-top:4px}}
 @media(pointer:coarse){.kb{display:none}}
 @media(hover:hover) and (pointer:fine){.pad{width:64px;height:64px;font-size:14px;opacity:.8}#pb{left:calc(86px + var(--l))}#pn{right:calc(86px + var(--r))}#pb2{display:none!important}.sp{bottom:calc(24px + var(--b))}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#cd.pop{animation:none;opacity:1}}
@@ -142,7 +142,7 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
       <div class="tips sh">油門自動。彎太急會被離心力甩出去，先煞車再轉；轉向時按「煞車甩尾」可以甩尾集氣。<span class="kb"><br>電腦：方向鍵轉向，↓ 甩尾，空白鍵氮氣</span></div></div>
   </section>
   <section id="gar" hidden><header><button class="x" id="garx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2 class="sh">車庫</h2><span class="n sh" id="gcnt"></span></header>
-    <div class="gi" aria-live="polite"><div class="gt sh"><strong id="gname"></strong><span id="gcls" class="tag"></span><button class="x ar" id="gp" aria-label="上一台"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><button class="x ar" id="gn" aria-label="下一台"><svg viewBox="0 0 20 20"><path d="M7.5 3.5 14 10l-6.5 6.5"/></svg></button></div><div class="sh ge"><span id="geng"></span><br><span id="gnote"></span></div><div id="gst" class="sh"></div><div id="paints" role="group" aria-label="車漆顏色"></div><div class="row"><button class="alt" id="grev">按住聽聲浪</button><button class="go" id="gok"><span>就開這台</span></button></div></div></section>
+    <div class="gi" aria-live="polite"><div class="gt sh"><div class="gb"><span class="gm"><span id="gmk"></span><span id="gcls" class="tag"></span></span><strong id="gname"></strong></div><button class="x ar" id="gp" aria-label="上一台"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><button class="x ar" id="gn" aria-label="下一台"><svg viewBox="0 0 20 20"><path d="M7.5 3.5 14 10l-6.5 6.5"/></svg></button></div><div class="sh ge"><span id="geng"></span><br><span id="gnote"></span></div><div id="gst" class="sh"></div><div id="paints" role="group" aria-label="車漆顏色"></div><div class="row"><button class="alt" id="grev">按住聽聲浪</button><button class="go" id="gok"><span>就開這台</span></button></div></div></section>
   <section id="sel" class="page" hidden><header><button class="x" id="selx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2>選擇賽道</h2><div id="wx" class="seg" role="group" aria-label="天氣"></div></header><div id="cards" class="scr"></div><footer><button class="go" id="selgo"><span>出發</span></button></footer></section>
   <section id="cup" class="page" hidden><header><button class="x" id="cupx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2 id="cupT">循環賽</h2></header><div class="scr"><div class="seg" id="cups" role="group" aria-label="選擇盃賽"></div><p id="cupS"></p><ul id="stops" class="stops"></ul><ol id="tbl"></ol></div><footer><button class="go" id="cupgo"><span>出發</span></button><button class="alt" id="cupnew" hidden>重新開始這一季</button></footer></section>
   <section id="end" class="sheet" hidden>
@@ -154,18 +154,18 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
   <section id="ctx" class="sheet" style="justify-content:center;background:rgba(8,24,30,.85)" hidden><p>顯示晶片暫時中斷了，請重新整理頁面。</p></section>
   <div id="load"><h1 id="ln">落日公路賽</h1><p id="lt">正在打造賽道</p><div id="bar"><i id="bi"></i></div><button class="alt" id="lback" hidden>返回</button></div>
 </div>
-<script src="core.js?v=9"></script>
-<script src="track.js?v=9"></script>
-<script src="post.js?v=9"></script>
-<script src="kit.js?v=9"></script>
-<script src="engine.js?v=9"></script>
-<script src="sound.js?v=9"></script>
-<script src="cars.js?v=9"></script>
-<script src="car.js?v=9"></script>
-<script src="physics.js?v=9"></script>
-<script src="weather.js?v=9"></script>
-<script src="tracks.js?v=9"></script>
-<script src="game.js?v=9"></script>
+<script src="core.js?v=10"></script>
+<script src="track.js?v=10"></script>
+<script src="post.js?v=10"></script>
+<script src="kit.js?v=10"></script>
+<script src="engine.js?v=10"></script>
+<script src="sound.js?v=10"></script>
+<script src="cars.js?v=10"></script>
+<script src="car.js?v=10"></script>
+<script src="physics.js?v=10"></script>
+<script src="weather.js?v=10"></script>
+<script src="tracks.js?v=10"></script>
+<script src="game.js?v=10"></script>
 <script>
 {
 const $ = i => document.getElementById(i), say = (t, p) => { $('lt').textContent = t; $('bi').style.width = p + '%'; return new Promise(r => setTimeout(r, 30)); };

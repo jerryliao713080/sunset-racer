@@ -17,7 +17,7 @@ const field = m => { const TOP = curve(m.TOP), WID = curve(m.WID), BOT = curve(m
   let d = smax(ax - hw, y - top, m.ke); d = smax(d, BOT(z) - y, .05);
   d = smax(d, z - (n[0] - n[1] * ax * ax - n[2] * (y - n[3]) * (y - n[3])), n[4]);
   d = smax(d, t[0] + t[1] * ax * ax + (y < t[2] ? (t[2] - y) * t[3] : (y - t[2]) * t[4]) - z, t[5]);
-  const zc = z + (z > 0 ? cb.f : cb.r) * x * x, taper = cb.t1 * ss(-.15, -1.8, z) + cb.t2 * ss(.1, .9, z), cw = cb.b - taper - cb.s * (y - cb.y);
+  const zc = z + (z > 0 ? cb.f : cb.r) * x * x, taper = cb.t1 * ss(-.15, -1.8, z) + cb.t2 * ss(.1, .9, z), cw = cb.b - taper - cb.s * Math.max(y - cb.y, -.05);
   let c = smax(ax - cw, y - CAB(zc) + cb.c * ax * ax, cb.k); c = Math.max(c, cb.lo - y, z - cb.z1, cb.z0 - z); d = smin(d, c, cb.j); if (m.add) d = m.add(d, ax, y, z, smin); if (m.cut) d = m.cut(d, ax, y, z, smax);
   for (const q of [W.zf, W.zr]) { const r = Math.hypot(z - q, y - W.y); if (r < .62) { d -= m.flare * gs(r, W.R + .035, .04) * ss(W.x - .145, W.x + .055, ax); d = smax(d, -Math.max(r - W.R - .03, W.x - .285 - ax, ax - hw + shell, y - top + shell * .9), .012); } }
   return d; }; };
@@ -47,10 +47,10 @@ const build = (car, cs) => { const m = mesh(car, cs), pos = m.P, nor = m.NN, d =
   for (const e of extras(car)) { const p = e.g.attributes.position, q = e.g.attributes.normal; nm.getNormalMatrix(e.m); const b = pos.length / 3; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(e.m); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(q, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); d.push(e.id, .9); m.I.push(b + i); } }
   return G.geo({ position: [pos, 3], normal: [nor, 3], aD: [d, 2] }, m.I); };
 
-G.numTex = G.tex(1024, 128, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = "italic 900 112px 'Saira Condensed','Arial Narrow',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; ['08', '21', '33', '17', '05', '46', '62', '90'].forEach((s, i) => c.fillText(s, 64 + i * 128, 70)); });
+G.numTex = G.tex(1024, 512, (c, w, h) => { c.fillStyle = '#e9eae6'; c.fillRect(0, 0, w, h); G.CARS.forEach((k, i) => { const x = i % 4 * 256, y = (i >> 2) * 128; c.strokeStyle = '#20242a'; c.lineWidth = 5; c.strokeRect(x + 7, y + 7, 242, 114); c.fillStyle = '#14181d'; c.font = "800 66px 'Saira Condensed','Arial Narrow',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k.plate[0], x + 128, y + 70, 220); }); });
 G.carU = { uNum: { value: G.numTex } };
 const f3 = v => v < 0 ? `(${(+v).toFixed(4)})` : (+v).toFixed(4), v2 = a => `vec2(${f3(a[0])},${f3(a[1])})`;
-const paintOf = car => { const WH = car.W, cb = car.cab, mat = cmat(new THREE.MeshPhysicalMaterial({ roughness: .34, metalness: .55, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.25 }), s => { Object.assign(s.uniforms, G.carU);
+const paintOf = car => { const pi = G.CARS.indexOf(car), WH = car.W, cb = car.cab, mat = cmat(new THREE.MeshPhysicalMaterial({ roughness: .34, metalness: .55, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.25 }), s => { Object.assign(s.uniforms, G.carU);
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aD;attribute vec4 aFx;varying vec2 vD;varying vec4 vFx;varying vec3 vO,vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvD=aD;vFx=aFx;vO=position;vON=normal;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
     varying vec2 vD;varying vec4 vFx;varying vec3 vO,vON;uniform sampler2D uNum;float cR,cM,cC;vec3 cE;
@@ -71,7 +71,6 @@ cR=.34;cM=.55;cC=1.;cE=vec3(0.);float ao=vD.y;
       const float ZF=${f3(WH.zf)},ZR=${f3(WH.zr)};vec3 col=pc;vec2 zy=p.zy;float side=smoothstep(.42,.60,abs(n.x));
       // livery: twin stripes + lower flank fade + number
       float stripe=${car.stripe ? 'IN(abs(ax-.155)-.085)*step(.25,n.y+.15)' : '0.'};col=mix(col,vFx.w>.5?vec3(.02):vec3(.86,.85,.82),stripe*step(-1.95,p.z-step(.76,p.y))*vFx.z);${car.livery || ''}
-      vec2 nu=(vec2(p.x>0.?-(p.z-${f3(car.num[0] + .04)}):(p.z-${f3(car.num[0] + .04)}),p.y-${f3(car.num[1])}))/vec2(.62,.34)/${f3(car.numK || 1)};float nm=0.;if(abs(nu.x)<.5&&abs(nu.y)<.5&&side>.1){nm=smoothstep(.35,.6,texture2D(uNum,vec2((nu.x+.5+floor(vFx.w+.5)*0.+floor(vFx.y+.5))/8.,nu.y+.5)).r);col=mix(col,vFx.w>.5?vec3(.02):vec3(.9,.89,.86),nm*side);}
       // glass
       float zc=p.z+(p.z>0.?${f3(cb.f)}:${f3(cb.r)})*p.x*p.x;float tp=${f3(cb.t1)}*smoothstep(-.15,-1.8,p.z)+${f3(cb.t2)}*smoothstep(.1,.9,p.z);float cw=${f3(cb.b)}-tp-${f3(cb.s)}*(p.y-${f3(cb.y)});
       float ws=max(max(${f3(car.ws[0])}-zc,zc-${f3(car.ws[1])}),max(ax-cw+${f3(car.ws[3])},${f3(car.ws[2])}-p.y));
@@ -99,6 +98,7 @@ cR=.34;cM=.55;cC=1.;cE=vec3(0.);float ao=vD.y;
       float bk=0.;${car.dark}float op2=bk;bk=max(bk,max(lo,well));float msh=.4+.6*step(.35,fract((p.x+p.y)*28.))*step(.35,fract((p.x-p.y)*28.));
       col=mix(col,vec3(.014)*mix(1.,msh*1.6,op2),bk);cR=mix(cR,.62,bk);cM=mix(cM,0.,bk);cC*=1.-bk;
       ${car.lamps}
+      ${[1, 2].map(k => car.plate[k] ? `{vec2 q=vec2(${k == 1 ? 'p.x' : '-p.x'},p.y-${f3(car.plate[k])});if(abs(q.x)<.19&&abs(q.y)<.082&&n.z${k == 1 ? '<-' : '>'}.25&&abs(p.z)>1.5){vec3 t=texture2D(uNum,vec2((${pi % 4}.5-q.x/.38)/4.,(${3 - (pi >> 2)}.5+q.y/.164)/4.)).rgb;col=t*.8;cE=vec3(0.);cM=0.;cR=.5;cC=.2;}}` : '').join('')}
       col*=mix(.35,1.,ao);diffuseColor.rgb=col;}
     float gAO=ao;`)
   .replace('#include <color_fragment>', '').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=cM;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=cE;')
@@ -110,13 +110,13 @@ cR=.34;cM=.55;cC=1.;cE=vec3(0.);float ao=vD.y;
 // envmap chunk must come after the noise uniforms exist
 const f = mat.onBeforeCompile; mat.onBeforeCompile = s => { f(s); const t = s.fragmentShader.replace('#include <fog_pars_fragment>', ''); s.fragmentShader = t.replace('#include <common>', '#include <common>\n#include <fog_pars_fragment>'); }; mat.customProgramCacheKey = () => 'paint-' + car.id; return mat; };
 
-// wheels: one tyre, four rim styles (0 twin five-spoke, 1 six-spoke, 2 fine mesh, 3 chunky eight-spoke), tinted per car
+// wheels: one tyre, five rim styles (0 twin five-spoke, 1 six-spoke, 2 fine mesh, 3 chunky eight-spoke, 4 wide five-spoke), tinted per car
 const RW = .345, lathe = (p, n) => { const g = new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), n); g.rotateZ(-Math.PI / 2); return g; };
 const plate = (r, w, x, n) => { const g = G.cyl(r, r, w, n); g.rotateZ(-Math.PI / 2); g.translate(x, 0, 0); return g; };
 const tire = () => { const w = .135; return [{ g: lathe([[.245, -w * .92], [.262, -w], [.315, -w * 1.02], [.336, -w * .90], [RW, -w * .70], [RW, w * .70], [.336, w * .90], [.315, w * 1.02], [.262, w], [.245, w * .92]], 40), c: [.018, .018, .02] }, { g: plate(.185, .024, -.015, 32), c: [.24, .23, .22] }, { g: plate(.225, .01, -.09, 24), c: [.01, .01, .01] }]; };
 const rim = st => { const L = [], one = [1, 1, 1]; L.push({ g: lathe([[.246, -.125], [.250, .120], [.238, .128], [.226, .118], [.222, -.02], [.215, -.125]], 40), c: st == 3 ? [2.6, 2.5, 2.4] : [.92, .92, .92] });
   const spoke = (a, w0, w1, d, lean, r1 = .232) => { const sh = new THREE.Shape(); sh.moveTo(-w0, .03); sh.lineTo(-w1, r1); sh.lineTo(w1, r1); sh.lineTo(w0, .03); const sg = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: .004, bevelThickness: .006, bevelSegments: 1 }); L.push({ g: sg, m: new THREE.Matrix4().makeRotationX(a).multiply(G.M(.072, 0, 0, 0, Math.PI / 2, 0)).multiply(G.M(0, 0, 0, .10, 0, lean)), c: one }); };
-  const TAU = Math.PI * 2; if (st == 0) for (let i = 0; i < 5; i++) for (const o of [-.15, .15]) spoke(i / 5 * TAU + o, .017, .011, .022, o * -.5); else if (st == 1) for (let i = 0; i < 6; i++) spoke(i / 6 * TAU, .030, .019, .026, 0); else if (st == 2) for (let i = 0; i < 9; i++) for (const o of [-1, 1]) spoke(i / 9 * TAU + o * .10, .009, .006, .018, o * .22, .236); else for (let i = 0; i < 8; i++) spoke(i / 8 * TAU, .024, .028, .030, 0, .222);
+  const TAU = Math.PI * 2; if (st == 0) for (let i = 0; i < 5; i++) for (const o of [-.15, .15]) spoke(i / 5 * TAU + o, .017, .011, .022, o * -.5); else if (st == 1) for (let i = 0; i < 6; i++) spoke(i / 6 * TAU, .030, .019, .026, 0); else if (st == 2) for (let i = 0; i < 9; i++) for (const o of [-1, 1]) spoke(i / 9 * TAU + o * .10, .009, .006, .018, o * .22, .236); else if (st == 3) for (let i = 0; i < 8; i++) spoke(i / 8 * TAU, .024, .028, .030, 0, .222); else for (let i = 0; i < 5; i++) spoke(i / 5 * TAU, .034, .040, .030, 0);
   L.push({ g: plate(st == 3 ? .068 : .056, .05, .085, 20), c: [.8, .8, .8] }, { g: plate(.026, .05, .094, 16), c: st == 3 ? [2.5, 2.5, 2.5] : [1.3, 1.3, 1.3] }); return L; };
 const wheelM = [cmat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, envMapIntensity: .8 })), cmat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .92, envMapIntensity: 1.2 }))];
 
@@ -128,7 +128,7 @@ const flameM = new THREE.ShaderMaterial({ uniforms: G.U, transparent: true, dept
 // n cars; slot 0 is the player's (fine mesh, built on demand), slot i drives types[i-1]
 G.makeCars = (n, types) => { const im = (g, m, c, parent = G.scene) => { const x = new THREE.InstancedMesh(g, m, c); x.frustumCulled = false; x.castShadow = true; x.receiveShadow = true; parent.add(x); return x; };
   const col = new THREE.Color(), mats = {}, matOf = t => mats[t.id] || (mats[t.id] = paintOf(t)), heroes = {}, group = new THREE.Group(); G.scene.add(group);
-  const C = { spec: [null, ...types], tire: im(G.merge(tire()), wheelM[0], n * 4), rims: [0, 1, 2, 3].map(k => im(G.merge(rim(k)), wheelM[1], n * 4)), blob: im(new THREE.PlaneGeometry(2.64, 5.44).rotateX(-Math.PI / 2), blobM, n), flame: im(G.cyl(.082, .012, .95, 14, true).rotateX(Math.PI / 2).translate(0, 0, -.48), flameM, 4), riv: [] };
+  const C = { spec: [null, ...types], tire: im(G.merge(tire()), wheelM[0], n * 4), rims: [0, 1, 2, 3, 4].map(k => im(G.merge(rim(k)), wheelM[1], n * 4)), blob: im(new THREE.PlaneGeometry(2.64, 5.44).rotateX(-Math.PI / 2), blobM, n), flame: im(G.cyl(.082, .012, .95, 14, true).rotateX(Math.PI / 2).translate(0, 0, -.48), flameM, 4), riv: [] };
   const lows = {}, low = t => lows[t.id] || (lows[t.id] = { g: build(t, .062), p: build(t, .14) }), proxM = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   // rivals: one draw per model, so several cars of a kind share it
   const kinds = [...new Set(types)].map(t => { const c = types.filter(x => x == t).length, g = low(t), fx = new THREE.InstancedBufferAttribute(new Float32Array(4 * c), 4); g.g.setAttribute('aFx', fx); const b = im(g.g, matOf(t), c), p = im(g.p, proxM, c); b.castShadow = false; return { t, b, p, fx, k: 0 }; });
@@ -142,7 +142,7 @@ G.makeCars = (n, types) => { const im = (g, m, c, parent = G.scene) => { const x
   const m = new THREE.Matrix4(), w = new THREE.Matrix4(), w2 = new THREE.Matrix4(), z = new THREE.Matrix4().makeScale(0, 0, 0);
   // base: chassis frame on the road; roll/pitch/heave only move the body
   C.place = (i, base, roll, pitch, heave, steer, spin, boost, hide, ground = base) => { const t = C.spec[i], W = t.W, rs = W.r / RW; m.copy(base).multiply(G.M(0, heave, 0, pitch, 0, roll)); if (i) { const [q, k] = C.riv[i - 1]; q.b.setMatrixAt(k, hide ? z : m); q.p.setMatrixAt(k, w.copy(m).multiply(G.M(0, .02, 0, 0, 0, 0, .95))); } else C.hero.setMatrixAt(0, hide ? z : m); C.blob.setMatrixAt(i, hide ? z : w.copy(ground).multiply(G.M(0, .018, 0, 0, 0, 0, W.x / .845, 1, (t.z[1] - t.z[0]) / 4.9)));
-    let k = i * 4; for (const f of [1, 0]) for (const s of [-1, 1]) { w.copy(base).multiply(G.M(s * W.x, W.y, f ? W.zf : W.zr, 0, (f ? steer : 0) + (s < 0 ? Math.PI : 0), 0)).multiply(G.M(0, 0, 0, spin * s, 0, 0, W.w, rs, rs)); if (hide) w.copy(z); C.tire.setMatrixAt(k, w); for (let r = 0; r < 4; r++) C.rims[r].setMatrixAt(k, r == t.rim ? w : z); k++; }
+    let k = i * 4; for (const f of [1, 0]) for (const s of [-1, 1]) { w.copy(base).multiply(G.M(s * W.x, W.y, f ? W.zf : W.zr, 0, (f ? steer : 0) + (s < 0 ? Math.PI : 0), 0)).multiply(G.M(0, 0, 0, spin * s, 0, 0, W.w, rs, rs)); if (hide) w.copy(z); C.tire.setMatrixAt(k, w); for (let r = 0; r < 5; r++) C.rims[r].setMatrixAt(k, r == t.rim ? w : z); k++; }
     if (!i) for (let q = 0; q < 4; q++) { const e = t.ex[q]; C.flame.setMatrixAt(q, e && boost > .01 ? w.copy(m).multiply(G.M(e[0], e[1], e[2], 0, 0, 0, t.ex.length < 3 ? 1.35 : 1, t.ex.length < 3 ? 1.35 : 1, boost * (.8 + Math.random() * .4))) : z); } };
   C.flush = () => { for (const x of [C.hero, C.tire, C.blob, C.flame, ...C.rims, ...kinds.flatMap(k => [k.b, k.p])]) x.instanceMatrix.needsUpdate = true; }; return C; };
 });
