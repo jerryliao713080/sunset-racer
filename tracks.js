@@ -39,11 +39,17 @@ G.TRACKS = [
       kerb: RED, dirt: 'vec3(.3)' },
     skyline: 'if(d.y<.09&&d.y>-.02){float az=atan(d.x,d.z)*34.;float id=floor(az),h=fract(sin(id*91.7)*4375.);float top=.010+.034*h*h+.012*fract(sin(floor(az*.31)*17.)*911.);if(d.y<top){vec2 w=vec2(fract(az)*7.,d.y*900.);float on=step(.60,fract(sin(dot(floor(w)+id*7.,vec2(12.9,78.2)))*43758.));c=mix(c,vec3(.018,.016,.030),.85)+on*vec3(.85,.60,.32)*.30*step(.2,fract(w.x))*step(.35,fract(w.y));}}', tint: ['#5b3b8c', '#0c1030'] },
 ];
+// the same Banqiao streets on a clear morning
+{ const i = G.TRACKS.findIndex(t => t.id == 'banqiao'), N = G.TRACKS[i]; G.TRACKS.splice(i, 0, { ...N, id: 'banqiao-day', dataId: 'banqiao', name: '板橋白天', title: '板橋街道賽', sub: '新北街道賽・晴天', lv: 3, note: '板橋車站、市政府、慈惠宮、老街屋',
+    files: ['tracks/banqiao.js', 'tracks/scene-city.js', 'tracks/sky-day.js'], sky: 'day', night: 0, grip: 1, em: .14,
+    sun: [Math.atan2(.62, .55), 43], light: ['#fff0da', 5.0], skyK: 4.2, fog: .00062, fogS: [.50, .44, .34], amb0: [.20, .19, .17], amb1: [.50, .56, .66], disc: [40, 36, 28], bounce: 'vec3(.16,.15,.135)', exp: 1.10, sunK: .5,
+    road: { ...N.road, wet: ['2.', '3.', '0.'] }, text: N.text + '白天賽',
+    skyline: 'if(d.y<.09&&d.y>-.02){float az=atan(d.x,d.z)*34.;float id=floor(az),h=fract(sin(id*91.7)*4375.);float top=.010+.034*h*h+.012*fract(sin(floor(az*.31)*17.)*911.);if(d.y<top){vec2 w=vec2(fract(az)*7.,d.y*900.);c=mix(c,mix(vec3(.40,.44,.50),vec3(.52,.53,.54),h)*(.92+.08*step(.35,fract(w.y))),.55);}}', tint: ['#ffb36b', '#3f78a8'] }); }
 G.trackById = id => G.TRACKS.find(t => t.id == id) || G.TRACKS[0];
 
 // swap the world for another track
 G.setTrack = async (id, say = () => 0) => { const D = G.trackById(id), THREE = G.THREE; if (G.D == D) return D;
-  await say('下載賽道', 12); await Promise.all(D.files.map(G.load)); D.data = window.TRACKS[D.id];
+  await say('下載賽道', 12); await Promise.all(D.files.map(G.load)); D.data = window.TRACKS[D.dataId || D.id];
   const im = new Image(); im.src = window.SKY[D.sky]; await im.decode(); const t = new THREE.Texture(im); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
   if (D.text) await Promise.race([document.fonts.load("900 80px 'Noto Sans TC'", D.text).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
   if (G.D) G.clear(); G.D = null; G.U.uSky.value?.dispose(); G.U.uSky.value = t; G.setLook(D); G.post.exp = D.exp; G.post.sunK = D.sunK;

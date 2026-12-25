@@ -40,7 +40,7 @@ const put = (k, x, z, sc, col, sink = 0) => { const y = G.hAt(x, z); lists[k].pu
 const slope = (x, z) => Math.hypot(G.hAt(x + 3, z) - G.hAt(x - 3, z), G.hAt(x, z + 3) - G.hAt(x, z - 3)) / 6;
 const GREENS = ['#7fae45', '#74a548', '#9dbf4c', '#6b9c44', '#aebd55'], FLOW = ['#d9307f', '#e0559c', '#c22a62', '#e8842c', '#b45ad0'], p = new V3(), pick = a => a[r() * a.length | 0];
 
-K.plant = () => { for (const k in lists) { const t = TY[k]; G.scatter(t.leaf, leafM(t.t, t.w), lists[k], { recv: false, cast: k !== 'bush' || !G.low, far: k == 'bush' ? 240 : 0 }); if (t.wood) G.scatter(t.wood, barkM, lists[k].map(q => ({ m: q.m }))); } };
+K.plant = () => { for (const k in lists) { const t = TY[k]; G.scatter(t.leaf, leafM(t.t, t.w), lists[k], { recv: false, cast: k !== 'bush' || !G.low, far: k == 'bush' ? 240 : D.kind == 'city' ? 400 : 0, cell: D.kind == 'city' ? 120 : 190 }); if (t.wood) G.scatter(t.wood, barkM, lists[k].map(q => ({ m: q.m }))); } };
 
 // ---------- grass and flowers hugging the verge ----------
 K.grass = (o0 = 9.3, skip = () => 0, cols = ['#7d9438', '#93a045', '#a99c4a', '#6b8a35'], span = 9) => { const o = { p: [], n: [], c: [] }; for (let b = 0; b < 9; b++) { const a = r() * 6.283, d = r() * .32, x = Math.cos(a) * d, z = Math.sin(a) * d, h = rr(.28, .62), w = .028, lx = rr(-.18, .18), lz = rr(-.18, .18), f = r() * 6.283, cx = Math.cos(f) * w, cz = Math.sin(f) * w; const P = [[x - cx, 0, z - cz, .35], [x + cx, 0, z + cz, .35], [x + lx * .4 + cx * .7, h * .55, z + lz * .4 + cz * .7, .8], [x + lx * .4 - cx * .7, h * .55, z + lz * .4 - cz * .7, .8], [x + lx, h, z + lz, 1.25]]; for (const i of [0, 1, 2, 0, 2, 3, 3, 2, 4]) { o.p.push(...P[i].slice(0, 3)); o.n.push(lx * .4, 1, lz * .4); const s = P[i][3]; o.c.push(s, s, s); } }

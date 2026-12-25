@@ -96,12 +96,12 @@ vec4 ground(vec3 w,vec3 n){vec3 a=nz(w.xz/190.),b=nz(w.xz/31.),c=nz(w.xz/6.1);fl
 // pavement tiles, the real side streets (uRM.r) and arcades
 city: NZ + `
 vec4 ground(vec3 w,vec3 n){vec3 a=nz(w.xz/150.),b=nz(w.xz/23.),c=nz(w.xz/3.1);float st=smoothstep(.35,.65,texture2D(uRM,w.xz/uSZ+.5).r);vec2 q=w.xz/.46;vec2 f=abs(fract(q)-.5);float far=smoothstep(60.,22.,length(w-cameraPosition));
-  float id=fract(sin(dot(floor(q),vec2(12.9,78.2)))*4375.);vec3 pv=mix(vec3(.30,.27,.25),vec3(.34,.22,.17),smoothstep(.42,.60,a.r))*(.72+.4*b.g)*(1.-.16*far+.32*id*far);pv*=1.-.55*far*smoothstep(.44,.49,max(f.x,f.y));
-  vec3 as1=vec3(.080,.080,.086)*(.7+.5*b.g+.3*c.g);return vec4(mix(pv,as1,st),st);}
+  float id=fract(sin(dot(floor(q),vec2(12.9,78.2)))*4375.);vec3 pv=mix(${D.night ? 'vec3(.30,.27,.25),vec3(.34,.22,.17)' : 'vec3(.40,.39,.37),vec3(.43,.36,.31)'},smoothstep(.42,.60,a.r))*(.72+.4*b.g)*(1.-.16*far+.32*id*far);pv*=1.-.55*far*smoothstep(.44,.49,max(f.x,f.y));
+  vec3 as1=${D.night ? 'vec3(.080,.080,.086)' : 'vec3(.150,.150,.152)'}*(.7+.5*b.g+.3*c.g);float pk=smoothstep(.35,.65,texture2D(uRM,w.xz/uSZ+.5).g);vec3 lw=mix(vec3(.10,.17,.035),vec3(.20,.25,.06),b.r)*(.6+.7*c.g);pv=mix(pv,lw,pk);return vec4(mix(pv,as1,st),st);}
 ` }, GROUND = GROUNDS[kind];
 const NG = [];
-{ const n = kind == 'city' ? (G.low ? 1024 : 2048) : 1024, u = v => (v / SZ + .5) * n; if (kind != 'island') G.U.uRM.value = G.keep(G.tex(n, n, c => { c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#fff';
-    if (kind == 'city') { const q = G.i16(DT.st); for (let i = 0; i < q.length;) { const w = q[i++] / 10, m = q[i++]; c.lineWidth = Math.max(1, w * 2 / SZ * n); c.beginPath(); for (let k = 0; k < m; k++, i += 2) c.lineTo(u(q[i] / 10), u(q[i + 1] / 10)); c.stroke(); } }
+{ const n = kind == 'city' ? (G.low ? 1024 : 2048) : 1024, u = v => (v / SZ + .5) * n; if (kind != 'island') G.U.uRM.value = G.keep(G.tex(n, n, c => { c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#f00';
+    if (kind == 'city') { if (DT.park) { const q = G.i16(DT.park); c.fillStyle = '#0f0'; for (let i = 0; i < q.length;) { const m = q[i++]; c.beginPath(); for (let k = 0; k < m; k++, i += 2) c.lineTo(u(q[i] / 10), u(q[i + 1] / 10)); c.fill(); } } const q = G.i16(DT.st); for (let i = 0; i < q.length;) { const w = q[i++] / 10, m = q[i++]; c.lineWidth = Math.max(1, w * 2 / SZ * n); c.beginPath(); for (let k = 0; k < m; k++, i += 2) c.lineTo(u(q[i] / 10), u(q[i + 1] / 10)); c.stroke(); } }
     else { c.fillStyle = '#f00'; const p = new V3(); if (D.pit) { const [a, b, sd, o0, o1] = D.pit; c.fillStyle = '#0f0'; for (let s = a; s < b; s += 2) for (let o = o0; o < o1; o += 1.5) { T.at(((s % T.len) + T.len) % T.len, sd * o, p); c.beginPath(); c.arc(u(p.x), u(p.z), 1.9 / SZ * n, 0, 7); c.fill(); } c.fillStyle = '#f00'; } for (let i = 0; i < N; i += 2) { const k = T.K[i]; if (Math.abs(k) < .010) continue; for (let b = -4; b <= 26; b += 6) { const s = (i + b) * T.ds, sd = k > 0 ? -1 : 1; NG[T.i(s)] = sd; for (let o = 13.5; o < LIM + 1; o += 2.2) { T.at(s, sd * o, p); if (T.near(p.x, p.z).d < 12.4) continue; c.beginPath(); c.arc(u(p.x), u(p.z), 2.1 / SZ * n, 0, 7); c.fill(); } } } } }, { colorSpace: THREE.NoColorSpace, minFilter: THREE.LinearFilter, generateMipmaps: false, flipY: false })); }
 T.gravel = NG;
 const tMat = G.mat(new THREE.MeshStandardMaterial({ roughness: .96, metalness: 0, envMapIntensity: 1 }), s => {
@@ -124,7 +124,7 @@ const rMat = G.mat(new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0,
     .replace('#include <map_fragment>', `gW=vFogW+cameraPosition;gN=inverseTransformDirection(normalize(vNormal),viewMatrix);
       float o=vR.x,sd=vR.y,ao=abs(o),aa=fwidth(o)*.75+.002,as=fwidth(sd)*.75+.002;vec3 a=nz(gW.xz/61.),b=nz(gW.xz/9.),c=nz(gW.xz/1.7);
       float gn=texture2D(uNoise,gW.xz*.9).a;
-      vec3 as1=vec3(.082,.080,.084)*(.70+.45*b.g+.35*c.g)+gn*.012;
+      vec3 as1=${kind == 'city' && !D.night ? 'vec3(.172,.156,.138)' : 'vec3(.082,.080,.084)'}*(.70+.45*b.g+.35*c.g)+gn*.012;
       float line=exp(-pow((ao-2.1)/1.5,2.));as1*=1.-.28*line*(.6+.6*b.r);                       // rubbered-in lines
       float seam=smoothstep(.05,.0,abs(b.b-.02))*smoothstep(.55,.7,a.g);as1*=1.-.12*seam;
       rWet=smoothstep(${wet[0]},${wet[1]},a.r*.75+b.r*.33+.06*smoothstep(4.,7.,ao))*(1.-smoothstep(7.3,7.6,ao))*${wet[2]};

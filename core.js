@@ -20,19 +20,24 @@ G.init = THREE => {
   const v3 = (a, b, c) => new THREE.Vector3(a, b, c), blk = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blk.needsUpdate = true;
   G.sun = v3(0, 1, 0); G.world = new THREE.Group(); G.scene.add(G.world); G.blk = blk;
   G.U = { uTime: { value: 0 }, uSun: { value: G.sun }, uSunAz: { value: 0 }, uHT: { value: blk }, uNoise: { value: null }, uSky: { value: null }, uSZ: { value: 1536 }, uSkyK: { value: 4 }, uFog: { value: .00068 }, uFogS: { value: v3(1, .5, .2) }, uAmb0: { value: v3(.2, .17, .15) }, uAmb1: { value: v3(.4, .5, .72) },
-    uDisc: { value: v3(34, 24, 13) }, uDay: { value: 1 }, uLM: { value: blk }, uLS: { value: blk }, uRM: { value: blk }, uHead: { value: new THREE.Vector4() }, uHeadD: { value: v3(0, 0, 1) } };
+    uDisc: { value: v3(34, 24, 13) }, uDay: { value: 1 }, uBS: { value: 0 }, uEm: { value: 1 }, uLM: { value: blk }, uLS: { value: blk }, uRM: { value: blk }, uHead: { value: new THREE.Vector4() }, uHeadD: { value: v3(0, 0, 1) } };
   // look of one track: sun, sky exposure, haze, ambient light
-  G.setLook = D => { const U = G.U, el = D.sun[1] * Math.PI / 180; G.sunAz = D.sun[0]; G.sun.set(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el)); G.SZ = D.SZ; U.uSunAz.value = G.sunAz; U.uSZ.value = D.SZ; U.uSkyK.value = D.skyK; U.uFog.value = D.fog; U.uFogS.value.set(...D.fogS); U.uAmb0.value.set(...D.amb0); U.uAmb1.value.set(...D.amb1); U.uDisc.value.set(...D.disc); U.uDay.value = D.night ? 0 : 1; U.uLM.value = U.uLS.value = U.uRM.value = blk; G.light.color.set(D.light[0]); G.light.intensity = D.light[1]; G.light.castShadow = !D.night; };
+  G.setLook = D => { const U = G.U, el = D.sun[1] * Math.PI / 180; G.sunAz = D.sun[0]; G.sun.set(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el)); G.SZ = D.SZ; U.uSunAz.value = G.sunAz; U.uSZ.value = D.SZ; U.uSkyK.value = D.skyK; U.uFog.value = D.fog; U.uFogS.value.set(...D.fogS); U.uAmb0.value.set(...D.amb0); U.uAmb1.value.set(...D.amb1); U.uDisc.value.set(...D.disc); U.uDay.value = D.night ? 0 : 1; U.uBS.value = 0; U.uEm.value = D.em ?? 1; U.uLM.value = U.uLS.value = U.uRM.value = blk; G.light.color.set(D.light[0]); G.light.intensity = D.light[1]; G.light.castShadow = !D.night; };
   // throw away everything that belongs to the current track
   G.clear = () => { const seen = new Set(), drop = o => { if (o && !seen.has(o)) { seen.add(o); o.dispose?.(); } }; G.world.traverse(o => { if (o.geometry) drop(o.geometry); for (const m of [o.material].flat()) if (m) { if (m.map) drop(m.map); if (m.emissiveMap) drop(m.emissiveMap); drop(m); } if (o.isInstancedMesh) drop(o); }); G.world.clear(); G.trash.splice(0).forEach(drop); G.lod.length = 0; G.anim.length = 0; };
 
   const C = THREE.ShaderChunk;
   G.GLSL = `
-  uniform float uTime,uSunAz,uSZ,uSkyK,uFog,uDay;uniform vec3 uSun,uFogS,uAmb0,uAmb1,uDisc,uHeadD;uniform vec4 uHead;uniform sampler2D uHT,uNoise,uSky,uLM,uLS,uRM;
+  uniform float uTime,uSunAz,uSZ,uSkyK,uFog,uDay,uBS,uEm;uniform vec3 uSun,uFogS,uAmb0,uAmb1,uDisc,uHeadD;uniform vec4 uHead;uniform sampler2D uHT,uNoise,uSky,uLM,uLS,uRM;
   vec3 skyTex(vec3 d){float e=asin(clamp(d.y,0.,1.));vec2 u=vec2((atan(d.x,d.z)-uSunAz)/6.2831853+.5,sqrt(e/1.5707963));
     vec3 c=texture2D(uSky,vec2(u.x,clamp(u.y,.004,.996))).rgb;return pow(c,vec3(2.2))*uSkyK;}
   float sunVis(vec3 w){vec2 u=w.xz/uSZ+.5;float s=texture2D(uHT,u).g;float v=smoothstep(-4.,4.,w.y-s+1.);
+    
+    // city by day: baked height of every building's shadow (uLS.r), softened with four taps
+    if(uBS>.5){float y=w.y-texture2D(uHT,u).r+.3,k=1.0/2048.,q=0.;q+=smoothstep(-2.6,.3,y-texture2D(uLS,u+vec2(k,k*.4)).r*230.);q+=smoothstep(-2.6,.3,y-texture2D(uLS,u+vec2(-k*.4,k)).r*230.);q+=smoothstep(-2.6,.3,y-texture2D(uLS,u-vec2(k,k*.4)).r*230.);q+=smoothstep(-2.6,.3,y-texture2D(uLS,u-vec2(-k*.4,k)).r*230.);v*=q*.25;}
     float cl=texture2D(uNoise,w.xz/1500.+uTime*.0025).r;return v*mix(.62,1.,smoothstep(.36,.46,cl));}
+  // how much sky a point between buildings can see
+  vec3 skyO(vec3 w){if(uBS<.5)return vec3(1.);vec2 u=w.xz/uSZ+.5;float k=min(1.,texture2D(uLS,u).g*2.3)*exp(-max(w.y-texture2D(uHT,u).r,0.)/26.);return 1.32-k*vec3(.34,.62,.98);}
   vec3 fogMix(vec3 c,vec3 w){float d=length(w);vec3 v=w/max(d,.001);float f=1.-exp(-pow(d*uFog,1.35));
     float s=max(dot(v,uSun),0.);vec3 fc=skyTex(vec3(v.x,.035,v.z))*.92+uFogS*pow(s,10.)*.35;return mix(c,fc,f);}
   // night: street light and shop light from a baked map, plus the player's headlamps
@@ -49,6 +54,8 @@ G.init = THREE => {
     'getDirectionalLightInfo( directionalLight, directLight );\n#ifdef USE_FOG\ndirectLight.color*=sunVis(vFogW+cameraPosition);\n#endif')
     .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );\n#ifdef USE_FOG\nirradiance+=lampL(vFogW+cameraPosition,inverseTransformDirection(normal,viewMatrix));\n#endif');
 
+  C.lights_fragment_maps = C.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', 'vec3 ib0=getIBLIrradiance( geometryNormal );\n#ifdef USE_FOG\nib0*=skyO(vFogW+cameraPosition);\n#endif\niblIrradiance += ib0;').replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );', 'vec3 ib1=getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );\n#ifdef USE_FOG\nib1*=min(vec3(1.),skyO(vFogW+cameraPosition));\n#endif\nradiance += ib1;');
+
   let key = 0;
   // every material goes through here so it receives the shared uniforms
   G.mat = (m, fn) => { const k = 'g' + (key++); m.onBeforeCompile = s => { Object.assign(s.uniforms, G.U); fn && fn(s); }; m.customProgramCacheKey = () => k; return m; };
@@ -57,7 +64,7 @@ G.init = THREE => {
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', C.lights_fragment_begin.replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );',
       `vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );
        vec3 wN=inverseTransformDirection(normal,viewMatrix);
-       irradiance+=3.14159*mix(uAmb0,uAmb1,wN.y*.5+.5)*${(o.amb || 1).toFixed(2)};`));
+       irradiance+=3.14159*mix(uAmb0,uAmb1,wN.y*.5+.5)*${(o.amb || 1).toFixed(2)}*skyO(vFogW+cameraPosition);`));
     if (o.glow) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       {vec3 V=normalize(-vFogW);float b=pow(max(dot(-V,uSun),0.),3.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.6,1.1,.45)*uDay*b*${o.glow.toFixed(2)}*sunVis(vFogW+cameraPosition);}`);
     if (o.soft) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', C.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
@@ -65,7 +72,7 @@ G.init = THREE => {
       {vec3 ip=vec3(0.);\n#ifdef USE_INSTANCING\nip=instanceMatrix[3].xyz;\n#endif
       float w=${o.wind.toFixed(3)}*max(position.y-.05,0.);transformed.x+=sin(uTime*1.7+ip.x*.21+position.z*.6)*w;transformed.z+=cos(uTime*1.3+ip.z*.19+position.x*.7)*w*.7;}`);
     if (o.emit) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float emit;varying float vEm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEm=emit;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEm;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vEm;'); }
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEm;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vEm*uEm;'); }
     o.fn && o.fn(s);
   });
 
