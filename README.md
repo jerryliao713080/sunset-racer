@@ -43,7 +43,7 @@
 - **測速照相和甩尾區**：每條賽道都有，依車速或甩尾分數拿 1 到 3 顆星。
 - **短爆氮氣**：甩尾或跟在別人車後會集氣，集滿一格就能馬上小噴一段，和氮氣瓶分開計算。
 - **天氣**：每條賽道都能選「原本」、「下雨」或「下雪」。雨天路滑、視線變差，雪地抓地力最低。三種天氣的最佳成績分開記錄。
-- **循環賽**：四種盃賽，各自保存進度。綜合盃 4 站、台灣盃 3 站、世界城市盃 4 站、國際賽車場盃 5 站。每站第 1 到 8 名拿 25、18、15、12、10、8、6、4 分，總分最高的人奪冠。
+- **循環賽**：五種盃賽，各自保存進度。世界大賽跑遍全部 12 個場地，另有台灣盃 3 站、世界城市盃 4 站、國際賽車場盃 5 站、綜合盃 4 站。世界地圖會標出每一站的位置、路線和名次。每站第 1 到 8 名拿 25、18、15、12、10、8、6、4 分，總分最高的人奪冠。
 
 ## 車庫
 
@@ -131,6 +131,7 @@ python3 -m http.server 8000
 - `tracks/`：各賽道的線形、建築資料、場景、天空圖和縮圖，選到才會下載
 - `modes.js`：各種玩法、測速照相、甩尾區、短爆氮氣、黑名單、幽靈車和挑戰連結
 - `profile.js`：車手檔案和成績榜
+- `season.js`、`map.js`：循環賽積分、賽程和世界地圖
 - `game.js`：駕駛、對手、鏡頭、車庫、循環賽和計分
 - `three.module.min.js`：[Three.js](https://threejs.org/) r170（MIT 授權），外部下載失敗時的備援
 
@@ -170,7 +171,8 @@ python3 -m http.server 8000
 
   授權全文：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)、[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。`cars/` 內標示 CC BY-SA 的檔案（含 `-lo` 版）以相同授權釋出，其餘檔案沿用原作者的 CC BY
 - 背景音樂（`music/`）："Rollin at 5"、"Club Diver"、"Rocket"、"Electro Cabello"、"Latin Industries"、"Ouroboros"、"MTA"、"Pinball Spring 160"、"Show Your Moves"、"Volatile Reaction"，作者 Kevin MacLeod（[incompetech.com](https://incompetech.com/)），Licensed under Creative Commons: By Attribution 3.0，https://creativecommons.org/licenses/by/3.0/ ；本遊戲重新壓縮並統一音量
-- 讀取畫面的圖（`load-l.webp`、`load-p.webp`）：自己用 [Blender](https://www.blender.org/) 算圖。車輛是上表的模型，人物用 [MakeHuman](http://www.makehumancommunity.org/) 的 CC0 素材製作，天空和路面是 [Poly Haven](https://polyhaven.com/) 的「The Sky Is On Fire」與「Asphalt 02」（CC0）。圖中的車是 `r34`、`fd`、`a80`、`veneno`、`r35`、`p930`，沿用原作者的 CC BY 授權
+- 讀取畫面的圖（`load-l.webp`、`load-p.webp`）：自己用 [Blender](https://www.blender.org/) 算圖。車輛是上表的模型，人物是 AI 生成的虛構角色（由作者以 Gemini 生成），天空和路面是 [Poly Haven](https://polyhaven.com/) 的「The Sky Is On Fire」與「Asphalt 02」（CC0）。圖中的車是 `r34`、`fd`、`a80`、`veneno`、`r35`、`p930`，沿用原作者的 CC BY 授權
+- 世界地圖（`map.js`）：[Natural Earth](https://www.naturalearthdata.com/)，公眾領域
 - 遊戲標誌：以 [Archivo](https://github.com/Omnibus-Type/Archivo) 字型（SIL Open Font License 1.1）的字形修改成圖案
 - 引擎錄音（`snd/`）：CryHam 為 [Stunt Rally 3](https://github.com/stuntrally/stuntrally3) 以 [engine-sim](https://github.com/ange-yaghi/engine-sim) 錄製，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權；本遊戲重新剪成循環片段並調整過音色
 
