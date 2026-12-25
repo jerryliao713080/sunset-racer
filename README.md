@@ -1,4 +1,4 @@
-# 落日公路賽
+# SUNSET RACER
 
 在瀏覽器裡玩的即時 3D 賽車遊戲，iPhone、iPad、安卓手機和電腦都能玩，直屏、橫屏都可以。
 
@@ -169,6 +169,8 @@ python3 -m http.server 8000
 
   授權全文：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)、[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。`cars/` 內標示 CC BY-SA 的檔案（含 `-lo` 版）以相同授權釋出，其餘檔案沿用原作者的 CC BY
 - 背景音樂（`music/`）："Rollin at 5"、"Club Diver"、"Rocket"、"Electro Cabello"、"Latin Industries"、"Ouroboros"、"MTA"、"Pinball Spring 160"、"Show Your Moves"、"Volatile Reaction"，作者 Kevin MacLeod（[incompetech.com](https://incompetech.com/)），Licensed under Creative Commons: By Attribution 3.0，https://creativecommons.org/licenses/by/3.0/ ；本遊戲重新壓縮並統一音量
+- 讀取畫面的圖（`load-l.webp`、`load-p.webp`）：自己用 [Blender](https://www.blender.org/) 算圖。車輛是上表的模型，人物用 [MakeHuman](http://www.makehumancommunity.org/) 的 CC0 素材製作，天空和路面是 [Poly Haven](https://polyhaven.com/) 的「The Sky Is On Fire」與「Asphalt 02」（CC0）。圖中的車是 `r34`、`fd`、`a80`、`veneno`、`r35`、`p930`，沿用原作者的 CC BY 授權
+- 遊戲標誌：以 [Archivo](https://github.com/Omnibus-Type/Archivo) 字型（SIL Open Font License 1.1）的字形修改成圖案
 - 引擎錄音（`snd/`）：CryHam 為 [Stunt Rally 3](https://github.com/stuntrally/stuntrally3) 以 [engine-sim](https://github.com/ange-yaghi/engine-sim) 錄製，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權；本遊戲重新剪成循環片段並調整過音色
 
 為了好開，路面加寬、急彎修圓，部分建築高度為估計值；板信雙子星、板橋車站、台北 101、東京鐵塔、艾菲爾鐵塔等地標是依公開資料重新繪製的近似造型，其他外牆與招牌皆為虛構。本遊戲與任何賽車場、賽事主辦單位或地標業主無關。

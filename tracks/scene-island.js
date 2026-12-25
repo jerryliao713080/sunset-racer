@@ -55,7 +55,7 @@ K.chevrons(.0092, 10.5, 10.9, '#c8261b', s => T.inR(s, T.gallery, 5));
  }
 
 // ---------- start area ----------
-K.start({ title: '落日公路賽' }); K.stand(-62, 40, 13); K.line(-100, 118, -11.6, 1.8); K.crowd(); K.flags([-11.2, 11.6], -150, 175, (s, o) => o > 0 && s > -66 && s < 44);
+K.start({ title: 'SUNSET RACER' }); K.stand(-62, 40, 13); K.line(-100, 118, -11.6, 1.8); K.crowd(); K.flags([-11.2, 11.6], -150, 175, (s, o) => o > 0 && s > -66 && s < 44);
 K.billboards([[640, 17], [1010, 16], [1500, 17], [2080, -16], [2360, 17], [2790, 17]]);
 
 // ---------- lighthouse, boats, balloons, gulls ----------
