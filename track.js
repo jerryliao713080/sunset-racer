@@ -108,10 +108,10 @@ const NG = [];
 T.gravel = NG;
 const tMat = G.mat(new THREE.MeshStandardMaterial({ roughness: .96, metalness: 0, envMapIntensity: 1 }), s => {
   s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + GROUND + 'float gRock;')
-    .replace('#include <map_fragment>', 'vec3 gW=vFogW+cameraPosition;vec3 gN=inverseTransformDirection(normalize(vNormal),viewMatrix);vec4 gc=ground(gW,gN);diffuseColor.rgb=gc.rgb;gRock=gc.a;')
+    .replace('#include <map_fragment>', 'vec3 gW=vFogW+cameraPosition;vec3 gN=inverseTransformDirection(normalize(vNormal),viewMatrix);vec4 gc=ground(gW,gN);diffuseColor.rgb=gc.rgb;gRock=' + (kind == 'city' ? '0.' : 'gc.a') + ';')
     .replace('#include <normal_fragment_maps>', `{float far=1.-smoothstep(120.,420.,length(vFogW));vec2 q=abs(gN.x)>abs(gN.z)?gW.zy:gW.xy;q=mix(gW.xz*1.3,q,gRock);float e=.35;
       float h0=nz(q/19.).g+nz(q/5.).g*.35,hx=nz((q+vec2(e,0.))/19.).g+nz((q+vec2(e,0.))/5.).g*.35,hy=nz((q+vec2(0.,e))/19.).g+nz((q+vec2(0.,e))/5.).g*.35;
-      vec3 t=normalize(cross(gN,vec3(.01,.02,1.))),bt=cross(gN,t);vec3 wn=normalize(gN+(t*(h0-hx)+bt*(h0-hy))*mix(1.4,3.4,gRock)*far);normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`); });
+      vec3 t=normalize(cross(gN,vec3(.01,.02,1.))),bt=cross(gN,t);vec3 wn=normalize(gN+(t*(h0-hx)+bt*(h0-hy))*mix(${kind == 'city' ? '.16' : '1.4'},3.4,gRock)*far);normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`); });
 { const B = 48; for (let cj = 0; cj < GN / B; cj++) for (let ci = 0; ci < GN / B; ci++) { const pos = [], nor = [], idx = []; let mx = -99;
     for (let j = 0; j <= B; j++) for (let k = 0; k <= B; k++) { const X = ci * B + k, Z = cj * B + j, i = Z * (GN + 1) + X, h = H[i]; mx = Math.max(mx, h); pos.push(-SZ / 2 + X * CS, h, -SZ / 2 + Z * CS);
       const a = H[Z * (GN + 1) + Math.max(X - 1, 0)], b = H[Z * (GN + 1) + Math.min(X + 1, GN)], c = H[Math.max(Z - 1, 0) * (GN + 1) + X], d = H[Math.min(Z + 1, GN) * (GN + 1) + X], n = new V3(a - b, 2 * CS, c - d).normalize(); nor.push(n.x, n.y, n.z);
@@ -136,8 +136,8 @@ const rMat0 = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, envM
       vec3 col=mix(as1,vec3(.80,.78,.73),ln*wear);rRough=mix(rRough,min(rRough,.55),ln);
       float ck=mod(floor((o+30.)/.94)+floor(sd/.94),2.);float st=step(1.,sd)*step(sd,4.76)*step(ao,7.);col=mix(col,mix(vec3(.03),vec3(.85),ck),st*(.8+.2*wear));
       float kb=smoothstep(7.5-aa,7.5+aa,ao)*(1.-smoothstep(8.55-aa,8.55+aa,ao));float kz=smoothstep(.0045,.0058,abs(vR.z));
-      float kp=smoothstep(.5-as*.5,.5+as*.5,abs(fract(sd/4.)-.5)*2.);${RD.kerb}kc*=.72+.35*b.g;
-      vec3 cg=vec3(.30,.28,.25)*(.7+.5*b.g);col=mix(col,mix(cg,kc,kz),kb);rRough=mix(rRough,.55,kb);
+      float kp=smoothstep(.5-as*.5,.5+as*.5,abs(fract(sd/4.)-.5)*2.);${RD.tw ? 'vec3 kc=vec3(0.);kz=0.;' : RD.kerb}kc*=.72+.35*b.g;
+      vec3 cg=vec3(.30,.28,.25)*(.7+.5*b.g);${RD.tw ? `{float yk=step(.62,fract(sin(floor(sd/73.)*12.9898)*43758.5453));vec3 pn=mix(vec3(.62,.05,.035),vec3(.80,.55,.05),yk);cg=mix(as1*1.12,vec3(.44,.43,.41)*(.7+.5*b.g),smoothstep(8.18-aa,8.18+aa,ao));cg=mix(cg,pn,(1.-smoothstep(.07,.07+aa,abs(ao-7.72)))*wear*.92);}` : ''}col=mix(col,mix(cg,kc,kz),kb);rRough=mix(rRough,.55,kb);
       vec4 g=ground(gW,vec3(0.,1.,0.));vec3 dirt=${kind == 'city' ? 'g.rgb*step(8.9,ao)+vec3(.30,.29,.28)*(.7+.5*b.g)*step(ao,8.9)' : 'mix(' + RD.dirt + '*(.6+.8*c.g),g.rgb,smoothstep(8.9,9.9,ao+(b.g-.5)*1.4))'};float od=smoothstep(8.55-aa,8.55+aa,ao);col=mix(col,dirt,od);rRough=mix(rRough,${kind == 'city' ? '.62' : '.95'},od);rPv=od;diffuseColor.rgb=col;rSn=max(smoothstep(5.2,7.6,ao+(b.g-.5)*2.6)*.96,(.50+.55*(c.g*.6+b.g*.4))*(1.-.80*exp(-pow((ao-2.1)/.95,2.)))-.16);rRough=mix(rRough,max(rRough,.55),uSnow*clamp(rSn,0.,1.));`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rRough;')
     .replace('#include <normal_fragment_maps>', `{float k=(1.-rWet)*(1.-smoothstep(15.,70.,length(vFogW)));float e=.012;vec2 q=gW.xz/1.15;float h0=nz(q).g;vec3 wn=normalize(gN+vec3(h0-nz(q+vec2(e,0.)).g,0.,h0-nz(q+vec2(0.,e)).g)*.55*k);normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`)

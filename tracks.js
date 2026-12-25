@@ -14,6 +14,7 @@ const LANES = `float cc=vR.w;vec3 yl=vec3(.78,.50,.04);float op=smoothstep(20.,2
 // the same without scooter boxes: another centre line colour, optional cable-car rails
 const LANE2 = (yl, extra = '') => LANES.replace('vec3(.78,.50,.04)', yl).replace(/ln=max\(ln,\(step\(18\.8.*?;/s, '').replace('dy=max(dy,bx*.8);', '') + extra;
 const CITYDAY = { skyline: 'if(d.y<.09&&d.y>-.02){float az=atan(d.x,d.z)*34.;float id=floor(az),h=fract(sin(id*91.7)*4375.);float top=.008+.030*h*h+.010*fract(sin(floor(az*.31)*17.)*911.);if(d.y<top){vec2 w=vec2(fract(az)*7.,d.y*900.);c=mix(c,mix(vec3(.40,.44,.50),vec3(.52,.53,.54),h)*(.92+.08*step(.35,fract(w.y))),.5);}}' };
+const TWT = '・一三不中二五仁介他仙代仲件休伽住便保信修停健光免兒內全公冰冷出切利刮到刷券前劑助動包化北區十午南印古台吃合吉名味和咖品哈商啡啤四國園圓圖土在地城埔堡報場士外多大奶婚孝學安室家宿寧射小局屋山市布帆帶幕幣干年店府彩影律復心忠快念息愛慢戒房所手抓投招拿排控推換攝收政教數文新方旅早昌時書會月有東松板林果根條植榔樂樓標橋機檢檳歡正段民氣氧水汁池汽沙油泡洗海清湯湳滷漆漏漢漿濃灣火灸炒照煮燈燉燒爵父片牙牛玉珍珠班現理琴瑜甜生留當白益盤眼矯石社禁福科租立站童箋米粉糰紀紅紗維縣美義習老肉胎腐腿膜自臭舖舞芋芭花英茶草莊菜華菸萬蒸蕾藥處蛋螢血行街衣補西視訓診語調證豆象買貼賣購路蹈身車輪輸辣近送運道配酒酥酸醫重金針銀鋼鍋鏡鐵鑽門障雅雞雪雷電靜音飯飲飽餃餅餐館香駕驗骨高魚魷鮮鴛鴦鹽麵麻黃鼓';
 const FR = ['tracks/scene-city.js', 'tracks/landmarks.js'];
 
 G.TRACKS = [
@@ -55,23 +56,25 @@ G.TRACKS = [
     grass: ['vec3(.060,.135,.026)', 'vec3(.125,.215,.040)', 'vec3(.20,.24,.065)'], gravel: 'vec3(.50,.45,.38)',
     road: { wet: ['.62', '.80', '.8'], lanes: '', kerb: 'vec3 kc=mix(vec3(.62,.035,.03),vec3(.80,.58,.03),kp);', dirt: 'vec3(.10,.13,.05)' }, tint: ['#9cc3b0', '#1d3f2c'] },
 
-  { id: 'banqiao', name: '板橋夜賽', sub: '新北街道賽', km: 4.8, laps: 2, lv: 4, note: '縣民大道、文化路、府中、新站路', path: 'M68 43L69 42L71 41L72 40L74 39L75 38L77 37L78 36L80 35L81 33L82 32L84 31L85 30L86 28L85 27L84 25L83 24L82 22L81 21L80 19L79 18L78 16L77 15L76 13L75 11L74 10L73 8L72 7L71 6L69 7L69 9L68 10L67 12L66 13L65 15L64 16L63 18L62 19L61 21L60 22L59 24L58 25L56 27L55 28L54 30L53 31L52 33L51 34L50 36L49 37L48 39L47 40L46 42L45 43L43 44L42 46L41 47L40 49L39 50L38 52L37 53L36 55L35 56L34 58L33 59L32 61L31 62L30 64L29 65L27 67L26 68L25 69L24 71L23 72L21 73L20 75L20 77L20 78L19 80L18 82L17 83L16 85L15 86L15 88L14 90L16 91L17 92L19 93L20 94L22 94L24 94L26 93L27 93L28 91L29 90L30 88L31 87L32 85L33 84L34 82L36 81L37 79L38 78L39 76L40 75L42 75L43 74L45 73L47 72L48 71L50 71L52 70L53 69L55 68L57 67L58 66L60 66L61 65L63 64L64 63L64 61L63 59L62 58L61 56L61 55L60 53L59 51L60 50L61 49L62 47L64 46L65 45L67 44Z',
-    files: ['tracks/banqiao.js', 'tracks/scene-city.js', 'tracks/sky-night.js'], sky: 'night', scene: 'banqiao', kind: 'city', night: 1, SZ: 2048, lim: 8.9, bank: [2.2, .03], hills: 0, grip: .95,
-    crests: [[640, 1.0, 26], [1660, 1.15, 27], [2360, 1.0, 26], [3700, 1.1, 26]], field: (x, z) => (G.fbm(x * .0036 + 3, z * .0036 + 9, 2) - .5) * 9,
+  { id: 'banqiao', name: '板橋夜賽', sub: '新北街道賽', km: 4.8, laps: 2, lv: 4, note: '縣民大道、文化路、府中、新站路', path: 'M62 57L61 55L60 54L59 52L59 50L60 49L62 48L63 47L65 46L66 45L67 43L69 42L70 41L72 40L73 39L75 38L76 37L78 36L79 35L81 34L82 33L84 31L85 30L86 29L85 27L84 26L83 24L82 23L81 21L80 20L79 18L78 16L77 15L76 13L75 12L75 10L74 9L73 7L71 6L70 7L69 8L68 10L67 11L66 13L65 14L64 16L63 18L62 19L61 21L60 22L59 24L58 25L57 26L56 28L55 29L53 31L52 32L51 34L50 35L49 37L48 38L47 40L46 41L45 43L44 44L43 46L42 47L41 48L39 50L38 51L37 53L36 54L35 56L34 57L33 59L32 60L31 62L30 63L29 65L28 66L27 68L25 69L24 70L23 72L22 73L21 74L20 76L20 78L19 80L18 81L17 83L16 84L16 86L15 88L14 89L15 91L17 92L18 93L20 94L22 94L23 94L25 93L27 93L28 92L29 90L30 89L31 87L32 86L33 84L34 83L35 81L36 80L37 78L38 77L40 76L41 75L43 74L45 73L46 72L48 72L50 71L51 70L53 69L55 68L56 68L58 67L59 66L61 65L63 64L64 63L64 61L63 60L62 58Z',
+    files: ['tracks/banqiao.js', 'tracks/scene-city.js', 'tracks/street-tw.js', 'tracks/sky-night.js'], sky: 'night', scene: 'banqiao', kind: 'city', night: 1, SZ: 2048, lim: 8.9, bank: [2.2, .03], hills: 0, grip: .95,
+    crests: [[1007, 1.0, 26], [2027, 1.15, 27], [2727, 1.0, 26], [4067, 1.1, 26]],
+    tour: [[1500, 44, 30, 22, 5, -4, 74, '文化路'], [3180, 38, 30, 20, 0, 0, 70, '府中老街'], [4722, 22, 66, 50, 9, 4, 70, '板橋車站', 26, 34, 67, .97]],
+    poi: [[36, '板橋車站'], [3205, '慈惠宮'], [3560, '府中商圈'], [4420, '新板特區'], [4600, '新北市政府']], field: (x, z) => (G.fbm(x * .0036 + 3, z * .0036 + 9, 2) - .5) * 9,
     sun: [Math.atan2(.55, -.83), 33], light: ['#9db6ff', .30], skyK: .40, fog: .00115, fogS: [0, 0, 0], amb0: [.050, .040, .042], amb1: [.030, .040, .080], disc: [.5, .5, .42], bounce: 'vec3(.035,.026,.022)', exp: 1.42, sunK: 0, riv: .045,
-    text: '牛肉麵珍珠奶茶早餐店藥局眼鏡書局麵包坊鍋貼水餃豆花理髮廳小吃熱炒火便當咖啡花店五金行鐘錶當鋪診所牙醫補習班機車行洗衣旅社水果冰滷味臭豆腐雞排停車場板橋夜賽縣民大道二段生路文化一南門街館前西中山新站橋車站市政府宮慈惠',
+    text: TWT + '板橋夜賽街道二段生路文化一南門館前西中山新站車市政府宮慈惠新北歡樂',
     road: { wet: ['.40', '.64', '1.'],
-      lanes: LANES,
+      lanes: LANES, tw: 1,
       kerb: RED, dirt: 'vec3(.3)' },
     skyline: 'if(d.y<.09&&d.y>-.02){float az=atan(d.x,d.z)*34.;float id=floor(az),h=fract(sin(id*91.7)*4375.);float top=.010+.034*h*h+.012*fract(sin(floor(az*.31)*17.)*911.);if(d.y<top){vec2 w=vec2(fract(az)*7.,d.y*900.);float on=step(.60,fract(sin(dot(floor(w)+id*7.,vec2(12.9,78.2)))*43758.));c=mix(c,vec3(.018,.016,.030),.85)+on*vec3(.85,.60,.32)*.30*step(.2,fract(w.x))*step(.35,fract(w.y));}}', tint: ['#5b3b8c', '#0c1030'] },
 
   { id: 'taipei',
     tour: [[1290, 42, 38, 26, -5, 4, 80, '忠孝東路'], [2150, 44, 26, 34, 4, -4, 80, '仁愛路'], [2470, 34, 60, 92, 0, 0, 90, '台北 101', 180, 190, 378, .9]], name: '台北信義', sub: '黃昏街道賽', km: 3.9, laps: 3, lv: 3, note: '台北101、市政府、國父紀念館、大巨蛋', path: 'M94 70L94 67L94 64L94 61L94 58L94 55L94 52L94 49L94 46L94 43L94 40L94 37L94 35L94 32L94 29L94 26L94 23L94 20L94 17L92 15L89 15L86 15L83 15L80 15L78 14L75 14L72 14L69 14L66 14L63 14L60 14L57 14L54 14L51 14L48 14L45 13L42 13L40 13L37 13L34 13L31 13L28 13L25 13L22 13L19 13L16 13L13 12L10 12L7 13L7 16L7 18L6 21L6 24L6 27L6 30L6 33L6 36L6 39L6 42L8 44L11 44L14 44L17 44L20 44L23 44L26 45L29 45L31 45L34 45L37 45L40 45L43 46L46 46L49 46L52 46L54 47L54 50L54 53L54 56L54 59L54 62L54 65L54 68L54 71L54 74L54 77L54 80L54 82L54 85L57 87L60 87L63 87L66 87L68 87L71 87L74 87L77 87L80 87L83 87L86 88L89 88L92 88L94 86L94 83L94 80L94 77L94 74L94 71Z',
-    files: ['tracks/taipei.js', ...FR, 'tracks/sky-sunset.js'], sky: 'sunset', scene: 'taipei', kind: 'city', em: .32, SZ: 1664, lim: 8.9, bank: [2.2, .03], hills: 0,
+    files: ['tracks/taipei.js', ...FR, 'tracks/street-tw.js', 'tracks/sky-sunset.js'], sky: 'sunset', scene: 'taipei', kind: 'city', em: .32, SZ: 1664, lim: 8.9, bank: [2.2, .03], hills: 0,
     crests: [[1250, .8, 26], [2380, .9, 26]],
     sun: [Math.atan2(-.80, .42), 24], light: ['#ffc48e', 5.0], skyK: 4.1, fog: .00060, fogS: [.95, .52, .24], amb0: [.21, .175, .155], amb1: [.44, .48, .66], disc: [36, 25, 14], bounce: 'vec3(.155,.125,.105)', exp: 1.16, sunK: .9, riv: 0,
-    text: '牛肉麵珍珠奶茶早餐店藥局眼鏡書局麵包坊鍋貼水餃豆花理髮廳小吃熱炒火便當咖啡花店五金行鐘錶診所牙醫補習班機車行洗衣旅社水果冰滷味臭豆腐雞排停車場台北信義臺市政府松仁路忠孝東四五段光復南愛',
-    road: { wet: ['2.', '3.', '0.'], lanes: LANES, kerb: RED, dirt: 'vec3(.3)' }, ...CITYDAY, tint: ['#ff9a5a', '#1f5a58'] },
+    text: TWT + '台北信義臺市政府松仁路忠孝東四五段光復南愛',
+    road: { wet: ['2.', '3.', '0.'], lanes: LANES, tw: 1, kerb: RED, dirt: 'vec3(.3)' }, ...CITYDAY, tint: ['#ff9a5a', '#1f5a58'] },
 
   { id: 'tokyo',
     tour: [[420, 42, 36, 26, -4, 4, 80, '日比谷通り'], [1800, 44, 26, 36, 4, -4, 80, '桜田通り'], [2330, 40, 120, 96, 0, 0, 90, '東京鐵塔', -318, 125, 313, .96]], name: '東京夜跑', sub: '港區街道賽', km: 5.0, laps: 2, lv: 4, note: '東京鐵塔、增上寺、虎之門高樓群', path: 'M56 66L56 64L57 63L57 61L57 59L58 58L58 56L59 55L59 53L60 52L60 50L61 49L62 47L62 46L63 44L63 43L64 41L65 40L65 38L66 37L66 35L67 34L67 32L68 31L69 29L69 27L70 26L70 24L71 23L71 21L72 20L73 18L73 17L74 15L73 14L71 13L70 13L68 12L67 12L65 11L64 10L62 10L61 9L59 9L58 8L56 7L55 7L53 6L52 6L51 7L50 9L49 10L49 12L48 13L47 15L47 16L46 18L46 19L45 21L44 22L43 22L42 23L41 25L40 26L40 28L39 29L38 31L38 32L38 34L37 35L36 36L34 37L34 39L34 40L35 42L34 43L33 44L32 46L31 47L30 48L29 50L28 51L28 52L27 54L26 55L27 57L28 58L30 58L31 59L33 60L34 60L35 61L37 62L38 63L40 63L41 64L41 66L41 67L40 69L39 70L39 72L38 73L38 75L37 76L37 78L37 79L36 81L35 82L35 84L35 85L35 87L36 88L38 89L39 90L40 91L41 92L43 93L44 93L46 94L48 94L49 94L51 94L52 94L53 92L53 91L53 89L54 88L54 86L54 84L54 83L54 81L55 79L55 78L55 76L55 75L55 73L56 71L56 70L56 68L56 67Z',
@@ -98,7 +101,7 @@ G.TRACKS = [
 ];
 // the same Banqiao streets on a clear morning
 { const i = G.TRACKS.findIndex(t => t.id == 'banqiao'), N = G.TRACKS[i]; G.TRACKS.splice(i, 0, { ...N, id: 'banqiao-day', dataId: 'banqiao', name: '板橋白天', title: '板橋街道賽', sub: '新北街道賽・晴天', lv: 3, note: '板橋車站、市政府、慈惠宮、老街屋',
-    files: ['tracks/banqiao.js', 'tracks/scene-city.js', 'tracks/sky-day.js'], sky: 'day', night: 0, grip: 1, em: .14,
+    files: ['tracks/banqiao.js', 'tracks/scene-city.js', 'tracks/street-tw.js', 'tracks/sky-day.js'], sky: 'day', night: 0, grip: 1, em: .14,
     sun: [Math.atan2(.62, .55), 43], light: ['#fff0da', 5.0], skyK: 4.2, fog: .00062, fogS: [.50, .44, .34], amb0: [.20, .19, .17], amb1: [.50, .56, .66], disc: [40, 36, 28], bounce: 'vec3(.16,.15,.135)', exp: 1.10, sunK: .5,
     road: { ...N.road, wet: ['2.', '3.', '0.'] }, text: N.text + '白天賽',
     skyline: 'if(d.y<.09&&d.y>-.02){float az=atan(d.x,d.z)*34.;float id=floor(az),h=fract(sin(id*91.7)*4375.);float top=.010+.034*h*h+.012*fract(sin(floor(az*.31)*17.)*911.);if(d.y<top){vec2 w=vec2(fract(az)*7.,d.y*900.);c=mix(c,mix(vec3(.40,.44,.50),vec3(.52,.53,.54),h)*(.92+.08*step(.35,fract(w.y))),.55);}}', tint: ['#ffb36b', '#3f78a8'] }); }
