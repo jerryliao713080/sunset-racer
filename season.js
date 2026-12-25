@@ -56,6 +56,8 @@ G.makeSeason = X => {
     $('cupgo').firstChild.textContent = end ? '再來一季' : `第 ${c.r + 1} 站：${G.shortName(stop(c.ids[c.r]).t)}`; $('cupnew').hidden = !c.r || end; pick(end ? N - 1 : c.r); };
   Z.go = () => { if (Z.over()) { S.cup = fresh(); keep(); return Z.draw(); } const s = Z.next(); if (s.tod) S.tod = s.tod; if (s.rt) S.rt = s.rt; X.race(s.id, 1, 'race', s.wx); };
   Z.fit = () => map?.fit();
+  // the first three of a finished season, if you are one of them, for the prize-giving
+  Z.top = () => { const c = cup(), o = table(c), my = o.indexOf(0) + 1; return my > 3 ? null : { three: o.slice(0, 3).map(i => ({ n: who(i), col: i ? X.col(i) : X.suit(), me: !i })), title: my == 1 ? '總冠軍' : `總成績第 ${my} 名`, sub: `${Q().n}・${c.pts[0]} 分` }; };
   $('cups').innerHTML = C.map(q => `<button type="button" data-c="${q.id}">${q.s}<small>${q.r.length} 站</small></button>`).join(''); for (const b of $('cups').children) b.onclick = () => { S.cupId = b.dataset.c; keep(); Z.draw(); };
   $('cupb').onclick = () => { X.show('cup'); Z.draw(); }; $('cupgo').onclick = Z.go; let sure = 0; $('cupnew').onclick = () => { if (!sure) { $('cupnew').textContent = '再按一次，成績會清掉'; sure = setTimeout(() => { sure = 0; $('cupnew').textContent = '重新開始這一季'; }, 3200); return; } clearTimeout(sure); sure = 0; $('cupnew').textContent = '重新開始這一季'; S.cup = fresh(); keep(); Z.draw(); };
   return Z; };

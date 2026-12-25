@@ -8,7 +8,7 @@ P.clean = clean;
 P.fix = p => { p = p && typeof p == 'object' ? p : {}; return { nick: clean(p.nick, 10), num: clamp(p.num | 0, 0, 99), col: clamp(p.col | 0, 0, COL.length - 1), say: clean(p.say, 16), plate: String(p.plate ?? '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 8) }; };
 S.pf = P.fix(S.pf || { nick: S.nick, num: 1 + Math.floor(Math.random() * 98), col: 0 }); S.log = Object.assign({ n: 0, km: 0 }, S.log); if (!S.fr || typeof S.fr != 'object') S.fr = {};
 P.helmet = (p, s = 44) => { const c = COL[p.col] || COL[0], ink = p.col == 2 || p.col == 8 ? '#14202e' : '#fff'; return `<svg viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true"><path d="M6 27C6 14.500 14 6 25 6c11 0 18 8 18 18.500V37c0 2.800-1.800 4.500-4.500 4.500H15c-4.500 0-9-3.500-9-9z" fill="${c}" stroke="#fff" stroke-width="2"/><path d="M27 17.500h16.400c.6 2.200.8 4.600.6 8.500H30.500c-3 0-5-1.700-5-4.300 0-2.500.5-4.200 1.500-4.200z" fill="#101820" stroke="#fff" stroke-width="1.600"/><path d="M31 20.200h8" stroke="#7fd4ff" stroke-width="2" stroke-linecap="round"/><text x="19" y="37" text-anchor="middle" font-family="'Saira Condensed',Arial,sans-serif" font-weight="800" font-size="13" fill="${ink}">${p.num}</text></svg>`; };
-P.name = () => S.pf.nick || '你';
+P.COL = COL; P.name = () => S.pf.nick || '你';
 P.apply = () => { S.nick = S.pf.nick; cars[0].name = P.name(); C.plate(S.pf.plate); $('profb').innerHTML = P.helmet(S.pf, 30) + '<span></span>'; $('profb').lastChild.textContent = S.pf.nick || '車手檔案'; };
 
 // ---------- the board ----------
