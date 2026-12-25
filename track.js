@@ -44,8 +44,12 @@ T.gallery = DT.gallery ? [sOf(...DT.gallery[0]), sOf(...DT.gallery[1])] : none; 
 T.inR = (s, r, pad = 0) => s > r[0] - pad && s < r[1] + pad;
 // crests that unload the springs (centre s, height, half-width) and an arched bridge deck, then slope + vertical curvature
 { const { Y, TY } = T, KV = T.KV = new Float32Array(N), L = T.len, [b0, b1] = T.bridge; for (const [c, a, w] of D.crests || []) for (let i = 0; i < N; i++) { let d = i * T.ds - c; d -= Math.round(d / L) * L; if (Math.abs(d) < w * 4) Y[i] += a * Math.exp(-d * d / (2 * w * w)); }
+  // launch ramps: [lip s, [distance from the lip, height] ...]. The road is one unbroken surface; whoever is fast enough leaves it
+  T.jumps = (D.jumps || []).map(q => q[0]); if (D.jumps) { const A = new Float32Array(N); for (const [c, q] of D.jumps) for (let i = 0; i < N; i++) { let d = i * T.ds - c; d -= Math.round(d / L) * L; for (let j = 0; j < q.length - 1; j++) if (d >= q[j][0] && d < q[j + 1][0]) A[i] += lerp(q[j][1], q[j + 1][1], (d - q[j][0]) / (q[j + 1][0] - q[j][0])); }
+    for (let k = 0; k < 2; k++) { const b = A.slice(); for (let i = 0; i < N; i++) { let s = 0; for (let j = -2; j <= 2; j++) s += b[(i + j + N) % N]; A[i] = s / 5; } } for (let i = 0; i < N; i++) Y[i] += A[i]; }
   for (let i = 0; i < N; i++) { const t = (i * T.ds - b0) / (b1 - b0); if (t > 0 && t < 1) Y[i] += 4.2 * Math.sin(Math.PI * t) ** 2; }
-  for (let i = 0; i < N; i++) TY[i] = (Y[(i + 1) % N] - Y[(i - 1 + N) % N]) / (2 * T.ds); for (let i = 0; i < N; i++) { const a = (i + 3) % N, b = (i - 3 + N) % N; KV[i] = (TY[a] - TY[b]) / (6 * T.ds); } }
+  for (let i = 0; i < N; i++) TY[i] = (Y[(i + 1) % N] - Y[(i - 1 + N) % N]) / (2 * T.ds); for (let i = 0; i < N; i++) { const a = (i + 3) % N, b = (i - 3 + N) % N; KV[i] = (TY[a] - TY[b]) / (6 * T.ds); }
+  T.KC = KV; if (T.jumps.length) { T.KC = KV.slice(); for (const j of T.jumps) for (let i = 0; i < N; i++) { let d = i * T.ds - j; d -= Math.round(d / L) * L; if (d > -70 && d < 150) T.KC[i] = 0; } } } // what drivers slow down for: nobody lifts for a ramp
 
 // ---------- terrain ----------
 const SZ = G.SZ, GN = 384, CS = SZ / GN, H = new Float32Array((GN + 1) ** 2);
@@ -63,10 +67,20 @@ const island = (x, z) => { const q = T.near(x, z), i = q.i, ry = T.Y[i], s = i *
 let land = null; if (kind == 'park') { const n = 96, cs = SZ / n, A = new Float32Array((n + 1) ** 2); for (let j = 0, i = 0; j <= n; j++) for (let k = 0; k <= n; k++, i++) { const x = -SZ / 2 + k * cs, z = -SZ / 2 + j * cs; let a = 0, b = 0; for (let q = 0; q < N; q += 14) { const d = (T.X[q] - x) ** 2 + (T.Z[q] - z) ** 2 + 160, w = 1 / (d * d); a += w * T.Y[q]; b += w; } A[i] = a / b; }
   land = (x, z) => { const fx = clamp((x + SZ / 2) / cs, 0, n - .001), fz = clamp((z + SZ / 2) / cs, 0, n - .001), X = fx | 0, Z = fz | 0, a = fx - X, b = fz - Z, i = Z * (n + 1) + X; return (A[i] * (1 - a) + A[i + 1] * a) * (1 - b) + (A[i + n + 1] * (1 - a) + A[i + n + 2] * a) * b; }; }
 const park = (x, z) => { const q = T.near(x, z), d = q.d, ry = T.Y[q.i], bk = -clamp(q.o, -EDGE, EDGE) * Math.tan(T.bank(T.K[q.i])), n = fbm(x * .009 + 5, z * .009 + 8, 4) - .5, far = ss(330, 1000, d); return lerp(ry + bk - .75, land(x, z) + ss(EDGE, 60, d) * n * D.hills + far * (D.rim || 0) * (.6 + n), ss(EDGE - 1, EDGE + 11, d)); };
+// red-rock desert: flat sand, mesas with stepped cliffs, walls close to the road (D.slots) and dry ravines under the big jumps (D.ravines)
+const canyon = D.desert && (() => { const SL = D.slots || [], RV = (D.ravines || []).map(([s, w, dp]) => { const p = new V3(), t = new V3(), r = new V3(), u = new V3(); T.at(s, 0, p, t, r, u); return { x: p.x, z: p.z, tx: T.TX[T.i(s)], tz: T.TZ[T.i(s)], w, dp, y: T.Y[T.i(s)] }; });
+  const step = t => { const n = 4, f = t * n, i = Math.floor(f); return clamp((i + ss(.0, .34, f - i)) / n, 0, 1); };
+  return (x, z) => { const q = T.near(x, z), d = q.d, i = q.i, ry = T.Y[i], s = i * T.ds, bk = -clamp(q.o, -EDGE, EDGE) * Math.tan(T.bank(T.K[i])), n = fbm(x * .009 + 5, z * .009 + 8, 4) - .5, m = fbm(x * .0036 + 31, z * .0036 + 12, 4), e = fbm(x * .022 + 3, z * .022 + 7, 3) - .5;
+    let h = land(x, z) + ss(EDGE, 70, d) * (n * D.hills + e * 2.4);
+    const mk = ss(.535, .60, m + e * .05) * ss(58, 96, d + e * 26); h += step(mk) * (30 + 46 * fbm(x * .002 + 60, z * .002 + 9, 2));
+    let sl = 0; for (const [a, b, sd, near, H] of SL) { if (sd && sd != Math.sign(q.o)) continue; const w = ss(a, a + 70, s) * (1 - ss(b - 70, b, s)); if (w > 0) sl = Math.max(sl, w * H * step(ss(near, near + 34, d + e * 15 + n * 10)) * (.8 + .5 * fbm(x * .013 + 80, z * .013 + 2, 2))); } h += sl;
+    h += ss(340, 900, d) * (D.rim || 0) * step(ss(.42, .58, m + n * .12));
+    for (const r of RV) { const dx = x - r.x, dz = z - r.z, la = dx * -r.tz + dz * r.tx, al = dx * r.tx + dz * r.tz + Math.sin(la * .021) * 16 * ss(20, 80, Math.abs(la)) + e * 22, a = Math.abs(al), w = r.w * (1 + .5 * ss(20, 200, Math.abs(la))), v = 1 - step(ss(w * .42, w * 1.15, a)); if (v > 0) h = lerp(h, Math.min(h, r.y - r.dp), v * (1 - ss(330, 470, Math.abs(la)))); }
+    return lerp(ry + bk - .75, h, ss(EDGE - 1, EDGE + 11, d)); }; })();
 // harbour or river next to the streets: a mask tells water from land
 T.wet = null; if (DT.lev != null) { const n = 1536, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d', { willReadFrequently: true }), q = G.i16(DT.water), u = v => (v / SZ + .5) * n; c.fillStyle = '#f00'; for (let i = 0; i < q.length;) { const m = q[i++]; c.beginPath(); for (let k = 0; k < m; k++, i += 2) c.lineTo(u(q[i] / 10), u(q[i + 1] / 10)); c.fill(); } const d = c.getImageData(0, 0, n, n).data; T.wet = (x, z) => { const X = u(x) | 0, Z = u(z) | 0; return X >= 0 && Z >= 0 && X < n && Z < n && d[(Z * n + X) * 4] > 127; }; }
 const city = (x, z) => { const q = T.near(x, z); if (T.wet && q.d > 14.5 && T.wet(x, z)) return DT.lev - 6; return lerp(T.Y[q.i] - .45, field(x, z), ss(11, 19, q.d)); };
-const height = kind == 'park' ? park : kind == 'city' ? city : island, OUT = SZ / 2 - 68;
+const height = canyon || (kind == 'park' ? park : kind == 'city' ? city : island), OUT = SZ / 2 - 68;
 for (let j = 0, i = 0; j <= GN; j++) for (let k = 0; k <= GN; k++, i++) { const x = -SZ / 2 + k * CS, z = -SZ / 2 + j * CS; H[i] = kind == 'island' && (Math.abs(x) > 700 || Math.abs(z) > 690) ? -16 : height(x, z); }
 G.hAt = (x, z) => { const fx = clamp((x + SZ / 2) / CS, 0, GN - .001), fz = clamp((z + SZ / 2) / CS, 0, GN - .001), X = fx | 0, Z = fz | 0, a = fx - X, b = fz - Z, i = Z * (GN + 1) + X; return (H[i] * (1 - a) + H[i + 1] * a) * (1 - b) + (H[i + GN + 1] * (1 - a) + H[i + GN + 2] * a) * b; };
 // height + "sun shadow height" map used by every material
@@ -102,6 +116,20 @@ vec4 ground(vec3 w,vec3 n){vec3 a=ng(w,1./190.),b=ng(w,1./31.),c=ng(w,1./6.1);ve
   if(so*.8>gZ){tx1(7,w,1./2.9,tc,tn);gNr=tn;return vec4(mix(gr,vec3(.15,.115,.07),.5)*tc,0.);}
   tx1(4,w,1./2.4,tc,tn);gNr=tn;return vec4(gr*tc*1.05,0.);}
 `,
+// layered red sandstone, blown sand and stony flats
+canyon: NZ + `
+vec4 ground(vec3 w,vec3 n){vec3 a=ng(w,1./190.),b=ng(w,1./31.),c=ng(w,1./6.1);float up=n.y;vec3 tc,tn;
+  float rockA=1.-smoothstep(.74,.88,up+(b.g-.5)*.16);
+  if(rockA>gZ){bool sx=abs(n.x)*mix(.62,1.62,fract(gZ*7.31))>abs(n.z);vec2 rk=sx?w.zy:w.xy,ra=(sx?gX.zy:gX.xy),rb=(sx?gY.zy:gY.xy);vec2 k1=vec2(1.,2.2)/46.,k2=vec2(1.,1.7)/11.,k3=vec2(1./9.,1./95.);vec3 r1=textureGrad(uNoise,rk*k1,ra*k1,rb*k1).rgb,r2=textureGrad(uNoise,rk*k2,ra*k2,rb*k2).rgb,r3=textureGrad(uNoise,rk*k3,ra*k3,rb*k3).rgb;
+    float y=w.y+(a.r-.5)*14.+(b.g-.5)*4.,s1=textureLod(uNoise,vec2(.17,y/64.),3.).g,s2=textureLod(uNoise,vec2(.61,y/38.),4.5).r;
+    vec3 ro=mix(vec3(.270,.092,.045),vec3(.510,.225,.105),smoothstep(.28,.70,s1*.65+r1.r*.35));ro=mix(ro,vec3(.60,.40,.25),smoothstep(.60,.74,s2)*.55);ro*=mix(1.,.62,smoothstep(.60,.80,1.-s2));
+    ro*=1.-.42*smoothstep(.50,.72,r3.g)*smoothstep(.75,.35,up);ro*=.74+.50*r2.g;
+    vec2 ru=rk/8.5;ra/=8.5;rb/=8.5;txG(6,ru,ra,rb,tc,tn);vec3 t2,n2;txG(6,rv2(ru)*.37,rt2(ra)*.37,rt2(rb)*.37,t2,n2);ro*=mix(tc,t2,.5)*1.08;tn.xy+=n2.xy*.9;gNr=tn;
+    return vec4(ro,1.);}
+  float st=smoothstep(.50,.66,b.r*.5+a.b*.3+c.g*.3);vec3 bs=mix(vec3(.520,.285,.150),vec3(.400,.190,.095),smoothstep(.35,.65,a.r*.6+b.g*.4))*(.80+.36*c.g);
+  if(st*.9>gZ){tx1(7,w,1./3.1,tc,tn);gNr=tn;return vec4(bs*vec3(.74,.72,.70)*tc,0.);}
+  tx1(13,w,1./2.3,tc,tn);gNr=tn;return vec4(bs*tc,0.);}
+`,
 // pavement tiles, the real side streets (uRM.r), lawns (uRM.g) and arcades
 city: NZ + `
 vec4 ground(vec3 w,vec3 n){vec3 b=ng(w,1./23.),c=ng(w,1./3.1),tc,tn;vec2 rm=textureLod(uRM,w.xz/uSZ+.5,0.).rg;float st=smoothstep(.35,.65,rm.r),pk=smoothstep(.35,.65,rm.g);
@@ -111,7 +139,7 @@ vec4 ground(vec3 w,vec3 n){vec3 b=ng(w,1./23.),c=ng(w,1./3.1),tc,tn;vec2 rm=text
   vec3 pv=mix(${D.night ? 'vec3(.27,.255,.24),vec3(.30,.215,.175)' : 'vec3(.35,.34,.325),vec3(.38,.315,.27)'},smoothstep(.42,.60,ng(w,1./150.).r))*(.80+.32*b.g)*tc;
   float sl=hs(floor(w.xz/1.84));pv*=.90+.20*sl;pv=mix(pv,vec3(dot(pv,vec3(.33)))*(sl<.05?1.18:.74),step(sl,.10)*far);pv*=1.-.42*smoothstep(.56,.76,ng(w,1./5.3).g*.55+c.g*.45);
   vec2 gq=w.xz/.9;float gu=hs(floor(gq)+3.);pv*=1.-.45*(1.-smoothstep(.03,.05,length(fract(gq)-vec2(.2+.6*gu,.2+.6*hs(floor(gq))))))*step(gu,.35)*far;gNr=tn;return vec4(pv,0.);}
-` }, GROUND = GROUNDS[kind];
+` }, GROUND = GROUNDS[D.desert ? 'canyon' : kind], rocky = kind == 'island' || D.desert;
 const NG = [];
 { const n = kind == 'city' ? (G.low ? 1024 : 2048) : 1024, u = v => (v / SZ + .5) * n; if (kind != 'island') G.U.uRM.value = G.keep(G.tex(n, n, c => { c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#f00';
     if (kind == 'city') { if (DT.park) { const q = G.i16(DT.park); c.fillStyle = '#0f0'; for (let i = 0; i < q.length;) { const m = q[i++]; c.beginPath(); for (let k = 0; k < m; k++, i += 2) c.lineTo(u(q[i] / 10), u(q[i + 1] / 10)); c.fill(); } } const q = G.i16(DT.st); for (let i = 0; i < q.length;) { const w = q[i++] / 10, m = q[i++]; c.lineWidth = Math.max(1, w * 2 / SZ * n); c.beginPath(); for (let k = 0; k < m; k++, i += 2) c.lineTo(u(q[i] / 10), u(q[i + 1] / 10)); c.stroke(); } }
@@ -120,10 +148,10 @@ T.gravel = NG;
 const tMat = G.mat(new THREE.MeshStandardMaterial({ roughness: .96, metalness: 0, envMapIntensity: 1 }), s => {
   s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gNr.z*.6+.42,.4,1.);');
   s.fragmentShader = s.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + GROUND + 'float gRock;')
-    .replace('#include <map_fragment>', 'vec3 gW=vFogW+cameraPosition;vec3 gN=inverseTransformDirection(normalize(vNormal),viewMatrix);gI(gW);vec4 gc=ground(gW,gN);diffuseColor.rgb=gc.rgb;gRock=' + (kind == 'island' ? 'gc.a' : '0.') + ';')
+    .replace('#include <map_fragment>', 'vec3 gW=vFogW+cameraPosition;vec3 gN=inverseTransformDirection(normalize(vNormal),viewMatrix);gI(gW);vec4 gc=ground(gW,gN);diffuseColor.rgb=gc.rgb;gRock=' + (rocky ? 'gc.a' : '0.') + ';')
     .replace('#include <normal_fragment_maps>', `{float far=1.-smoothstep(90.,260.,length(vFogW));vec3 ta=vec3(1.,0.,0.),tb=vec3(0.,0.,1.);if(gRock>.01){ta=mix(ta,abs(gN.x)>abs(gN.z)?vec3(0.,0.,1.):vec3(1.,0.,0.),gRock);tb=mix(tb,vec3(0.,1.,0.),gRock);}
       vec3 wn=normalize(gN+(ta*gNr.x+tb*gNr.y)*mix(${kind == 'city' ? '.8' : '1.1'},1.5,gRock)*far);normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`); });
-{ const B = 48; G.tiles = []; for (let cj = 0; cj < GN / B; cj++) for (let ci = 0; ci < GN / B; ci++) { const pos = [], nor = [], idx = []; let mx = -99;
+T.groundM = tMat; { const B = 48; G.tiles = []; for (let cj = 0; cj < GN / B; cj++) for (let ci = 0; ci < GN / B; ci++) { const pos = [], nor = [], idx = []; let mx = -99;
     for (let j = 0; j <= B; j++) for (let k = 0; k <= B; k++) { const X = ci * B + k, Z = cj * B + j, i = Z * (GN + 1) + X, h = H[i]; mx = Math.max(mx, h); pos.push(-SZ / 2 + X * CS, h, -SZ / 2 + Z * CS);
       const a = H[Z * (GN + 1) + Math.max(X - 1, 0)], b = H[Z * (GN + 1) + Math.min(X + 1, GN)], c = H[Math.max(Z - 1, 0) * (GN + 1) + X], d = H[Math.min(Z + 1, GN) * (GN + 1) + X], n = new V3(a - b, 2 * CS, c - d).normalize(); nor.push(n.x, n.y, n.z);
     }

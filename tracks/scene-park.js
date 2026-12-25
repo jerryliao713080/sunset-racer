@@ -50,6 +50,7 @@ const base = (D, K) => { const THREE = G.THREE, T = G.T, V3 = THREE.Vector3, { c
   const finish = () => { if (sheet.p.length) { const m = new THREE.Mesh(G.geo({ position: [sheet.p, 3], normal: [sheet.n, 3], uv: [sheet.u, 2] }), crowdM); m.receiveShadow = true; G.world.add(m); } G.bake(parts, propD, 260, 0, true, 900); };
   return { THREE, T, V3, M, box, cyl, B, rect, stand, realStands, roadStand, sheds, barriers, fence, brakeBoards, woods, ridge, free, finish, mark, RAIL, LIM }; };
 
+G.parkBase = base;
 G.scenes.monza = (D, K) => { const Q = base(D, K), { THREE, T, V3, M, box, cyl, RAIL, LIM } = Q, { r, rr, Col, pick, p, put, L, wrap, propM, startD } = K, GR = ['#5f8f3a', '#6d9b3e', '#527f34', '#7fa648', '#8d9b3c', '#466f30'];
   Q.realStands({ roof: [.86, .85, .82], trim: [.10, .30, .16], wall: [.70, .67, .61] }); Q.sheds([.80, .77, .70]);
   Q.barriers(['#d8d4ca', '#1f6b3a']); Q.fence(-300, 330, [-1, 1]); Q.brakeBoards();

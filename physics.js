@@ -19,13 +19,13 @@ P.gf = u => lerp(GF[0], GF[1], ss(GF[2], GF[3], u));
 
 // ---------- how fast can each metre of road be taken? (used by rivals, brake assist and the corner sign) ----------
 { const n = T.n, C = P.CORNER = new Float32Array(n), V = P.PLAN = new Float32Array(n), MAX = 92;
-  for (let i = 0; i < n; i++) { const k = Math.abs(T.K[i]), bk = Math.sin(T.bank(k)); let v = 42; for (let q = 0; q < 4; q++) { const mu = P.MU * .90 * P.gf(v), den = k - mu * (P.AERO + Math.min(T.KV[i], 0) * Math.min(1, .2 + k * 90)); v = (v + Math.min(MAX, den > 1e-4 ? Math.sqrt((mu * g + g * bk) / den) : MAX)) / 2; } C[i] = v; }
+  for (let i = 0; i < n; i++) { const k = Math.abs(T.K[i]), bk = Math.sin(T.bank(k)); let v = 42; for (let q = 0; q < 4; q++) { const mu = P.MU * .90 * P.gf(v), den = k - mu * (P.AERO + Math.min(T.KC[i], 0) * Math.min(1, .2 + k * 90)); v = (v + Math.min(MAX, den > 1e-4 ? Math.sqrt((mu * g + g * bk) / den) : MAX)) / 2; } C[i] = v; }
   V.set(C); for (let i = 2 * n - 1; i >= 0; i--) { const a = i % n, b = (a + 1) % n, v = V[b], dec = 11.5 * Math.min(1, P.MU / 1.9) * P.gf(v) + P.MU * P.gf(v) * .45 * P.AERO * v * v + P.DRAG * v * v + g * T.TY[a]; V[a] = Math.min(V[a], Math.sqrt(v * v + 2 * dec * T.ds)); } }
 P.plan = s => lerpA(P.PLAN, s);
 // The brake helper has its own table: the pace the player's car can really carry, taking the bend a little wide-tight-wide
 // (curvature averaged over the few metres a driver uses to open it up), and the point where it has to start slowing for it.
 { const n = T.n, C = P.HC = new Float32Array(n), V = P.HV = new Float32Array(n), W = Math.round(13 / T.ds), gr = Math.min(1, P.MU / 1.9); P.HD = u => 12.5 * gr * P.gf(u);
-  for (let i = 0; i < n; i++) { let k = 0; for (let j = -W; j <= W; j++) k += Math.abs(T.K[(i + j + n) % n]); k /= 2 * W + 1; const bk = Math.sin(T.bank(k)), U = v => { const mu = P.MU * 1.04 * P.gf(v), den = k - mu * (P.AERO + Math.min(T.KV[i], 0) * Math.min(1, .2 + k * 90)); return (v + Math.min(92, den > 1e-4 ? Math.sqrt((mu * g + g * bk) / den) : 92)) / 2; }; C[i] = U(U(U(U(U(42))))); }
+  for (let i = 0; i < n; i++) { let k = 0; for (let j = -W; j <= W; j++) k += Math.abs(T.K[(i + j + n) % n]); k /= 2 * W + 1; const bk = Math.sin(T.bank(k)), U = v => { const mu = P.MU * 1.04 * P.gf(v), den = k - mu * (P.AERO + Math.min(T.KC[i], 0) * Math.min(1, .2 + k * 90)); return (v + Math.min(92, den > 1e-4 ? Math.sqrt((mu * g + g * bk) / den) : 92)) / 2; }; C[i] = U(U(U(U(U(42))))); }
   V.set(C); for (let i = 2 * n - 1; i >= 0; i--) { const a = i % n, v = V[(a + 1) % n]; V[a] = Math.min(V[a], Math.sqrt(v * v + 2 * (P.HD(v) + P.DRAG * v * v + g * T.TY[a]) * T.ds)); } }
 // where the bend is about to open up it already answers with the pace of the way out, so the car is let go before the exit, not after it
 P.help = (s, u, c) => Math.max(lerpA(P.HV, s + u * .05), lerpA(P.HV, s + u * .34)) * (P.hx || 1.04) * Math.sqrt(c && c.pf ? c.pf.mu : 1);
@@ -33,14 +33,18 @@ P.help = (s, u, c) => Math.max(lerpA(P.HV, s + u * .05), lerpA(P.HV, s + u * .34
 P.reset = c => Object.assign(c, { u: 0, w: 0, r: 0, psi: 0, delta: 0, z: 0, vz: 0, N: g, lift: 0, air: 0, rp: 0, str: 0, turnT: 0, wall: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, ax: 0, ay: 0, gx: 0, gy: 0, beta: 0, sat: 0, drift: 0, land: 0, gear: 0, sh: 0, up: 0, tb: 0, rpm: .2, wet: 0, grip: 1, brSt: 0, stuck: 0, jolt: 0, hurt: 0, ds: 0, dl: 0, brOk: 0 });
 
 // ---------- springs, dampers and gravity: shared by every car ----------
-P.body = (c, u, ax, ay, h) => { const kv = P.kv(c.s), aero = P.AERO * u * u;
+P.body = (c, u, ax, ay, h) => { const kv = P.kv(c.s), aero = P.AERO * u * u * (c.air > .05 ? .25 : 1); // the wings only bite with the road close under the floor
   let N = g - P.K * c.z - P.C * c.vz; if (c.z < -.05) N += (-.05 - c.z) * 1500; if (c.z > P.DROOP || N < 0) N = 0; N = Math.min(N, 34);
   const was = c.air; c.N = N; c.vz += (N - g - aero - u * u * kv) * h; c.z = Math.max(c.z + c.vz * h, -.15); c.lift = Math.max(0, c.z - P.DROOP); c.air = c.lift > .012 ? c.air + h : 0;
+  if (c.z <= -.15 && c.vz < 0) c.vz *= Math.max(0, 1 - 26 * h); // on the bump stops the springs have no more to give
   if (was > .10 && !c.air) c.land = Math.max(c.land, Math.min(1, -c.vz * .22 + was * .8));
   if (c.lift > 0) c.rp += (-u * kv - .10) * h; else c.rp *= Math.exp(-h * 13);
   const gnd = c.lift > 0 ? 0 : 1; // body leans OUT of the bend, dives on the brakes, squats on power
   // race-car springs: a degree or so of lean, over in a blink, and no second swing. It is only for show: nothing below steers by it.
   c.rollV += ((-ay * .0011 * gnd - c.roll) * 1000 - c.rollV * 58) * h; c.roll += c.rollV * h; c.pitchV += ((-ax * .0010 * gnd - c.pitch) * 1000 - c.pitchV * 58) * h; c.pitch += c.pitchV * h; };
+
+// the same flight for cars that otherwise just follow the road (traffic, police, ghosts): o.lz height over the road, o.lp nose
+P.fly = (o, v, dt) => { const kv = P.kv(o.s), a = -g - v * v * kv; if (!o.lz && a <= 0) { o.lv = 0; o.lp = (o.lp || 0) * Math.exp(-dt * 10); return 0; } o.lv = (o.lv || 0) + a * dt; o.lz = Math.max(0, (o.lz || 0) + o.lv * dt); if (o.lz) o.lp = (o.lp || 0) - v * kv * dt; else o.lv = 0; return o.lz; };
 
 /* Cornering. The idea every arcade racer of the "point the nose and go" school shares:
    1. the button moves the wheel along a short ramp in, and an even shorter ramp out, so letting go ends the turn at once;
@@ -64,6 +68,7 @@ P.step = (c, q, dt) => { const o = c.spec, p = c.pf || G.perf(o), oDirt = o.dirt
     // pedals: automatic throttle, optional brake helper
     let thr = 1, bk = q.br && !c.drift ? 1 : q.br ? .10 : 0; if (c.drift) c.ds += clamp((q.st === c.drift ? 1 : 0) - c.ds, -h / .13, h / .09); if (q.auto) { thr = u < 27 ? .35 : 0; if (u > 30) bk = .4; } else if (q.assist && !c.drift) { // helper: only what the bend needs, and off the brake the moment the speed fits. 1 = light, 2 = careful
       const x = u / (P.help(c.s, u, c) * (q.assist === 2 ? .91 : 1)); thr *= 1 - ss(.985, 1.01, x); bk = Math.max(bk, clamp((x - .995) / .03, 0, 1.25) * P.HD(u) / (Gx * .90)); } else if (q.assist && c.drift) { const x = u / (P.help(c.s, u, c) * 1.03); thr *= 1 - ss(1, 1.08, x); bk = Math.max(bk, clamp((x - 1.02) / .12, 0, .42)); } // sliding too fast for the bend: a little less, never a stab
+    bk = Math.min(bk, 1.15); // light over a crest there is nothing to brake with
     if (bk > .02) thr *= c.drift ? .5 : 0;
     if (c.hurt > 0) { c.hurt -= h; thr *= .12; } c.jolt *= 1 - 3 * h;
     const Gs = Gx * Math.sqrt(1 - (.78 * bk) ** 2); // braking takes its share of the grip
@@ -72,16 +77,16 @@ P.step = (c, q, dt) => { const o = c.spec, p = c.pf || G.perf(o), oDirt = o.dirt
     else { const back = c.str * q.st < 0 || !q.st, rate = h / ((back ? tOut : tIn * lerp(1, 1.25, ss(35, 65, u))) * p.resp), to = back ? 0 : q.st; c.str += clamp(to - c.str, -rate, rate); f = Math.sign(c.str) * Math.pow(Math.abs(c.str), cv); }
     // sideways: what the tyres would need to do, cut to what they can
     let aLat, path, M; if (c.drift) { const d = c.drift, ang = -d * (.40 + .06 * (dr - 1)) * (.5 + .5 * c.ds) * Math.min(1, .15 + c.dl / HANG) * ss(8, 20, u); aLat = c.air ? 0 : d * Gs * (.88 + .06 * dr) * c.ds; path = (aLat + gb) / uu; M = path + clamp((beta - ang) * 5.5, -2.6, 2.6); }
-    else { const ask = f * Math.min(Gs * .97 + Math.max(0, gb * Math.sign(f)), u * uu / p.rmin), nose = -f * .035 * ss(8, 25, u); aLat = c.air ? 0 : clamp((nose * uu - c.w) / .04 + c.r * u - gb, -Gs, Gs); path = (aLat + gb) / uu; M = ask / uu + (c.wall > 0 ? clamp((beta - nose) * 5, -.22, .22) : (beta - nose) * 5); }
-    // the nose: goes where the wheel points it, at once; in the air it keeps turning as it was
-    if (!c.air) c.r += (M - c.r) * Math.min(1, h / (c.drift ? .07 : .03));
+    else { const ask = f * Math.min(Gs * .97 + Math.max(0, gb * Math.sign(f)), u * uu / p.rmin), nose = -f * .035 * ss(8, 25, u); aLat = c.air ? f * 3.2 : clamp((nose * uu - c.w) / .04 + c.r * u - gb, -Gs, Gs); path = (aLat + gb) / uu; M = ask / uu + (c.wall > 0 ? clamp((beta - nose) * 5, -.22, .22) : (beta - nose) * 5); }
+    // the nose: goes where the wheel points it, at once; in the air it swings towards the way the car is flying (never towards the road)
+    c.r += c.air ? (beta * 2.4 - c.r) * Math.min(1, h * 4) : (M - c.r) * Math.min(1, h / (c.drift ? .07 : .03));
     // engine: the pull comes from the torque curve in this gear; a gap while it changes up; a turbo takes a moment to breathe again
     { const tp = p.tops, last = tp.length - 1; if (c.gear > last) c.gear = last; if (c.sh > 0) c.sh -= h; else if (c.gear < last && u > tp[c.gear] * .985 && thr > .2) { c.gear++; c.sh = p.qs; c.up = 1; } else if (c.gear > 0 && u < tp[c.gear - 1] * (thr > .3 ? .80 : .70)) { c.gear--; c.sh = .06; c.up = 0; } c.tb += ((thr > .4 ? 1 : .15) - c.tb) * Math.min(1, h * (thr > .4 ? 2.6 : 5)); c.rpm = u / tp[c.gear]; }
     const pull = (c.sh > 0 && c.up ? .12 : 1) * G.pull(p, u, c.gear) * (1 - p.lag * (1 - c.tb) * (1 - Math.min(1, q.bo))) * (1 + .58 * q.bo), drive = pull * thr, room = Gx * .60 * p.trac * Math.sqrt(Math.max(c.drift ? .20 : .05, 1 - (aLat / Gx) ** 2));
     const Xb = u < .3 ? 0 : bk * Gx * .90, scrub = (u > 3 ? Math.abs(aLat) * (c.drift ? .16 : .045) : 0) + (c.wall > 0 && u > .5 ? 11 * ss(.04, .35, c.psi * Math.sign(c.x)) : 0);
     // a held slide keeps most of its pace: the engine pulls the car round instead of letting the angle eat the speed
     const hold = c.drift && !c.air ? Math.abs(aLat * Math.sin(beta)) * .74 : 0;
-    const ax = Math.min(drive, room) + hold - Xb - scrub - p.drag * u * u * (q.draft ? .72 : 1) - 3.2 * c.wet * ss(12, 45, u) - (u > .2 ? .12 + (off && !c.air ? (1.4 + (4.1 + (Math.abs(c.x) - 8.5) * .5) * ss(8, 30, u)) * oDirt : 0) : 0) - g * slope;
+    const ax = Math.min(drive, room) + hold - Xb - scrub - p.drag * u * u * (q.draft || c.air ? .72 : 1) - 3.2 * c.wet * ss(12, 45, u) - (u > .2 ? .12 + (off && !c.air ? (1.4 + (4.1 + (Math.abs(c.x) - 8.5) * .5) * ss(8, 30, u)) * oDirt : 0) : 0) - (c.air ? 0 : g * slope);
     c.u = Math.max(0, u + (ax + c.w * c.r) * h); c.w += (aLat + gb - u * c.r) * h; if (u < 4) c.w *= 1 - .3 * (1 - u / 4);
     const cp = Math.cos(c.psi), sp = Math.sin(c.psi), vs = (c.u * cp - c.w * sp) / (1 - k * c.x), vx = c.u * sp + c.w * cp; c.s += vs * h; c.x += vx * h; c.psi += (c.r - k * vs) * h; c.beta = beta;
     // for the eyes and ears: front wheel angle, how hard the tyres work (1 = all they have)
