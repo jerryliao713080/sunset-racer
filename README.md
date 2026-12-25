@@ -25,6 +25,8 @@
 | 舊金山 | 6.9 公里 | 2 | 陡坡飛跳、纜車軌道、漁人碼頭、金字塔大樓 |
 
 - **直升機鏡頭**：開賽前空拍賽道和地標，再俯衝到起跑線，點一下可以跳過；衝線後改成空拍跟車。
+- **故事模式**：從一台借來的八六開始，八章劇情、十位黑名單魔王、三種結局。會換車、用零件升級，最後四站決賽爭世界冠軍，前三名上頒獎台。進度自動存檔。
+- **人物介紹**：故事模式裡可以看每個角色的個性、座駕和三套服裝，遇到之後才會解鎖。
 - **單場賽**：選一條賽道，和七個對手搶名次，每條賽道各自記錄最佳成績。
 - **七種玩法**（選賽道時切換，13 條賽道全部都能玩）：
   - 一般賽：八台車跑完全程，第一個衝線的贏。
@@ -133,6 +135,7 @@ python3 -m http.server 8000
 - `modes.js`：各種玩法、測速照相、甩尾區、短爆氮氣、黑名單、幽靈車和挑戰連結
 - `profile.js`：車手檔案和成績榜
 - `season.js`、`map.js`：循環賽積分、賽程和世界地圖
+- `story.js`、`script.js`、`story/`：故事模式的流程、劇本和人物圖，人物圖用到才會下載
 - `game.js`：駕駛、對手、鏡頭、車庫、循環賽和計分
 - `three.module.min.js`：[Three.js](https://threejs.org/) r170（MIT 授權），外部下載失敗時的備援
 
@@ -175,6 +178,7 @@ python3 -m http.server 8000
 - 背景音樂（`music/`）："Rollin at 5"、"Club Diver"、"Rocket"、"Electro Cabello"、"Latin Industries"、"Ouroboros"、"MTA"、"Pinball Spring 160"、"Show Your Moves"、"Volatile Reaction"，作者 Kevin MacLeod（[incompetech.com](https://incompetech.com/)），Licensed under Creative Commons: By Attribution 3.0，https://creativecommons.org/licenses/by/3.0/ ；本遊戲重新壓縮並統一音量
 - 讀取畫面的圖（`load-l.webp`、`load-p.webp`）：自己用 [Blender](https://www.blender.org/) 算圖。車輛是上表的模型，人物是 AI 生成的虛構角色（由作者以 Gemini 生成），天空和路面是 [Poly Haven](https://polyhaven.com/) 的「The Sky Is On Fire」與「Asphalt 02」（CC0）。圖中的車是 `r34`、`fd`、`a80`、`veneno`、`r35`、`p930`，沿用原作者的 CC BY 授權
 - 世界地圖（`map.js`）：[Natural Earth](https://www.naturalearthdata.com/)，公眾領域
+- 故事人物和頒獎台（`story/`）：全部是 AI 生成的虛構人物（由作者以 Gemini 生成），不是真人。以 [BiRefNet](https://github.com/ZhengPeng7/BiRefNet)（MIT 授權）去背、[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)（BSD-3 授權）放大；「影子」的黑色賽車服和安全帽是後製，頒獎台的賽車服顏色由遊戲依名次換上。
 - 駕駛座內裝（`cabin/`）：AI 生成的虛構內裝照片（由作者以 Gemini 生成），以 [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) 放大後，把車窗和方向盤分開；儀表由遊戲依每台車重畫，並非原廠內裝
 - 遊戲標誌：以 [Archivo](https://github.com/Omnibus-Type/Archivo) 字型（SIL Open Font License 1.1）的字形修改成圖案
 - 引擎錄音（`snd/`）：CryHam 為 [Stunt Rally 3](https://github.com/stuntrally/stuntrally3) 以 [engine-sim](https://github.com/ange-yaghi/engine-sim) 錄製，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權；本遊戲重新剪成循環片段並調整過音色
