@@ -10,7 +10,7 @@ const den = G.low ? .6 : 1, K = { r, rr, Col, wrap, startD, den, L, N };
 const barkM = G.lambert({ vertexColors: true }, {}), grimy = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 {vec3 pw=vFogW+cameraPosition,pn=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));float ra=pn.x*pw.z+pn.z*pw.x,d1=mix(texture2D(uNoise,vec2(ra*.45,pw.y*.06)).g,texture2D(uNoise,pw.xz*.23).g,step(.7,pn.y)),d2=texture2D(uNoise,vec2(ra+pw.x*.3*pn.y,pw.y+pw.z*pn.y)*.37).r;float gm=smoothstep(.44,.78,d1*.62+d2*.42)*mix(1.,.5,step(.7,pn.y));diffuseColor.rgb*=mix(vec3(1.04),vec3(.50,.47,.42),gm*.62)*(.90+.18*d2);}`); }, propM = G.lambert({ vertexColors: true }, { emit: 1, fn: grimy });
 const TR2 = new Set(D.trees || G.FLORA[D.kind]); const lists = { pine: [], fir: [], round: [], cyp: [], bush: [], palm: [] };
-const put = (k, x, z, sc, col, sink = 0) => { const y = G.hAt(x, z); lists[k].push({ m: M(x, y - sink, z, rr(-.04, .04), r() * 6.283, rr(-.04, .04), sc * rr(.9, 1.1), sc * rr(.88, 1.16), sc * rr(.9, 1.1)), c: col }); };
+const put = (k, x, z, sc, col, sink = 0, far = 0) => { const y = G.hAt(x, z); lists[k].push({ m: M(x, y - sink, z, rr(-.04, .04), r() * 6.283, rr(-.04, .04), sc * rr(.9, 1.1), sc * rr(.88, 1.16), sc * rr(.9, 1.1)), c: col, far }); };
 const slope = (x, z) => Math.hypot(G.hAt(x + 3, z) - G.hAt(x - 3, z), G.hAt(x, z + 3) - G.hAt(x, z - 3)) / 6;
 const GREENS = ['#7fae45', '#74a548', '#9dbf4c', '#6b9c44', '#aebd55'], FLOW = ['#d9307f', '#e0559c', '#c22a62', '#e8842c', '#b45ad0'], p = new V3(), pick = a => a[r() * a.length | 0];
 

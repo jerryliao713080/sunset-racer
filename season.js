@@ -30,21 +30,21 @@ G.worldMap = (el, X = {}) => {
 
 /* The cups. A stop is a circuit, with its own weather or time of day after the colon. */
 G.CUPS = [
-  { id: 'world', n: '世界大賽', s: '世界', r: ['island', 'taipei:rain', 'sepang', 'barcelona', 'mugello', 'monza', 'spa:rain', 'paris:snow', 'tokyo', 'sf', 'canyon', 'banqiao:night'] },
+  { id: 'world', n: '世界大賽', s: '世界', r: ['island', 'taipei:rain', 'sepang', 'barcelona', 'mugello', 'monza', 'spa:rain', 'paris:snow', 'tokyo', 'akina:night', 'sf', 'canyon', 'banqiao:night'] },
   { id: 'tw', n: '台灣盃', s: '台灣', r: ['island', 'banqiao', 'taipei'] }, { id: 'city', n: '世界城市盃', s: '城市', r: ['taipei', 'tokyo', 'paris', 'sf'] },
   { id: 'circ', n: '國際賽車場盃', s: '賽車場', r: ['monza', 'sepang', 'mugello', 'barcelona', 'spa'] }, { id: 'mix', n: '綜合盃', s: '綜合', r: ['island', 'monza', 'sepang', 'banqiao'] }];
 G.PTS = [25, 18, 15, 12, 10, 8, 6, 4];
 G.makeSeason = X => {
   const { S, $, cars, NC, keep, fmt } = X, C = G.CUPS, PTS = G.PTS; let sel = -1, map = null;
   const Q = () => C.find(q => q.id == S.cupId) || C[0], fresh = () => ({ r: 0, pts: new Array(NC).fill(0), wins: new Array(NC).fill(0), res: [], gain: null, ids: Q().r.slice(), log: [] });
-  const cup = () => { const c = S.cup ||= fresh(); c.ids ||= Q().r.slice(); c.log ||= []; return c; }, stop = q => { const [id, m] = q.split(':'), t = G.TRACKS.find(t => t.id == id) || G.TRACKS[0]; return { id, wx: m == 'rain' || m == 'snow' ? m : 'dry', tod: m == 'night' ? 'night' : t.night2 ? 'day' : null, t: m == 'night' && t.night2 || t }; };
+  const cup = () => { const c = S.cup ||= fresh(); c.ids ||= Q().r.slice(); c.log ||= []; return c; }, stop = q => { const [id, m] = q.split(':'), t = G.TRACKS.find(t => t.id == id) || G.TRACKS[0]; return { id, wx: m == 'rain' || m == 'snow' ? m : 'dry', tod: m == 'night' ? 'night' : t.night2 ? 'day' : null, rt: t.rts ? 'down' : null, t: m == 'night' && t.night2 || t }; };
   const table = c => cars.map(q => q.i).sort((a, b) => c.pts[b] - c.pts[a] || c.wins[b] - c.wins[a] || a - b);
   const Z = { rounds: () => cup().ids, over: () => cup().r >= cup().ids.length, next: () => stop(cup().ids[cup().r]) };
   // called at the finish line
   Z.score = () => { const c = cup(), was = table(c), ord = cars.slice().sort((a, b) => (a.done || 1e6 - a.s) - (b.done || 1e6 - b.s)); c.gain = new Array(NC).fill(0); ord.forEach((q, k) => { c.gain[q.i] = PTS[k]; c.pts[q.i] += PTS[k]; if (!k) c.wins[q.i]++; }); c.res.push(S.rank); c.log[c.r] = { t: +S.t.toFixed(2), o: ord.map(q => q.i), car: S.car }; c.was = was; c.r++; };
   const who = i => cars[i].name, dot = i => `<i style="background:${X.col(i)}"></i>`;
   const info = () => { const c = cup(), i = Math.max(0, Math.min(c.ids.length - 1, sel)), s = stop(c.ids[i]), g = c.log[i], done = i < c.r, wx = { rain: '下雨', snow: '下雪' }[s.wx], km = (s.t.km * s.t.laps).toFixed(1);
-    $('stopi').innerHTML = `${G.trackArt(s.t)}<div><small>第 ${i + 1} 站・${G.AT[s.id][2]}</small><strong>${G.shortName(s.t)}</strong><p>${s.t.km} 公里 × ${s.t.laps} 圈${s.tod == 'night' ? '・夜晚' : ''}${wx ? '・' + wx : ''}</p></div>${done ? `<div class="rs r${Math.min(4, c.res[i])}"><span>第<b class="n">${c.res[i]}</b>名</span><small>+${PTS[c.res[i] - 1]} 分${g ? '・' + fmt(g.t) : ''}</small></div>` : `<div class="rs"><small>${i == c.r ? '下一站' : '還沒開始'}</small></div>`}${done && g ? `<p class="pod">${g.o.slice(0, 3).map((q, k) => `<span>${dot(q)}${k + 1}．${who(q)}</span>`).join('')}</p>` : ''}`;
+    $('stopi').innerHTML = `${G.trackArt(s.t)}<div><small>第 ${i + 1} 站・${G.AT[s.id][2]}</small><strong>${G.shortName(s.t)}</strong><p>${s.t.km} 公里${s.t.run ? '・' + s.t.run : ` × ${s.t.laps} 圈`}${s.tod == 'night' ? '・夜晚' : ''}${wx ? '・' + wx : ''}</p></div>${done ? `<div class="rs r${Math.min(4, c.res[i])}"><span>第<b class="n">${c.res[i]}</b>名</span><small>+${PTS[c.res[i] - 1]} 分${g ? '・' + fmt(g.t) : ''}</small></div>` : `<div class="rs"><small>${i == c.r ? '下一站' : '還沒開始'}</small></div>`}${done && g ? `<p class="pod">${g.o.slice(0, 3).map((q, k) => `<span>${dot(q)}${k + 1}．${who(q)}</span>`).join('')}</p>` : ''}`;
     [...$('stops').children].forEach((b, k) => b.firstChild.setAttribute('aria-pressed', k == i)); };
   const pick = (i, zoom) => { sel = i; info(); map.sel(i, zoom); };
   Z.draw = () => { const c = cup(), N = c.ids.length, end = c.r >= N, ord = table(c), my = ord.indexOf(0) + 1, top = ord[0] ? c.pts[ord[0]] - c.pts[0] : c.pts[0] - c.pts[ord[1]]; for (const b of $('cups').children) b.setAttribute('aria-pressed', b.dataset.c == S.cupId);
@@ -54,7 +54,7 @@ G.makeSeason = X => {
     $('stops').style.setProperty('--n', N); $('stops').classList.toggle('many', N > 6); $('stops').innerHTML = c.ids.map((q, i) => { const s = stop(q); return `<li class="${i < c.r ? 'done r' + Math.min(4, c.res[i]) : i == c.r ? 'now' : ''}"><button type="button" aria-label="第 ${i + 1} 站 ${G.shortName(s.t)}${i < c.r ? '，第 ' + c.res[i] + ' 名' : ''}"><small>${N > 6 ? i + 1 : G.shortName(s.t)}</small><b class="n">${i < c.r ? c.res[i] : i == c.r ? '▶' : '–'}</b></button></li>`; }).join(''); [...$('stops').children].forEach((li, i) => li.firstChild.onclick = () => pick(i, 1));
     const was = c.was && c.r ? c.was : ord; $('tbl').innerHTML = ord.map((i, k) => { const m = was.indexOf(i) - k; return `<li class="${i ? '' : 'me'}"><span class="n">${k + 1}</span>${dot(i)}<span>${who(i)}<em class="${m > 0 ? 'up' : m < 0 ? 'dn' : ''}">${m > 0 ? '▲' + m : m < 0 ? '▼' + -m : ''}</em></span><small class="n">${c.gain ? '+' + c.gain[i] : ''}</small><span class="n">${c.pts[i]}</span></li>`; }).join('');
     $('cupgo').firstChild.textContent = end ? '再來一季' : `第 ${c.r + 1} 站：${G.shortName(stop(c.ids[c.r]).t)}`; $('cupnew').hidden = !c.r || end; pick(end ? N - 1 : c.r); };
-  Z.go = () => { if (Z.over()) { S.cup = fresh(); keep(); return Z.draw(); } const s = Z.next(); if (s.tod) S.tod = s.tod; X.race(s.id, 1, 'race', s.wx); };
+  Z.go = () => { if (Z.over()) { S.cup = fresh(); keep(); return Z.draw(); } const s = Z.next(); if (s.tod) S.tod = s.tod; if (s.rt) S.rt = s.rt; X.race(s.id, 1, 'race', s.wx); };
   Z.fit = () => map?.fit();
   $('cups').innerHTML = C.map(q => `<button type="button" data-c="${q.id}">${q.s}<small>${q.r.length} 站</small></button>`).join(''); for (const b of $('cups').children) b.onclick = () => { S.cupId = b.dataset.c; keep(); Z.draw(); };
   $('cupb').onclick = () => { X.show('cup'); Z.draw(); }; $('cupgo').onclick = Z.go; let sure = 0; $('cupnew').onclick = () => { if (!sure) { $('cupnew').textContent = '再按一次，成績會清掉'; sure = setTimeout(() => { sure = 0; $('cupnew').textContent = '重新開始這一季'; }, 3200); return; } clearTimeout(sure); sure = 0; $('cupnew').textContent = '重新開始這一季'; S.cup = fresh(); keep(); Z.draw(); };

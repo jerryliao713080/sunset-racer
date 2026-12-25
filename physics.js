@@ -4,7 +4,7 @@
    centrifugal effects are not scripted: the car only follows a bend if its tyres can supply the force. */
 G.phys = {};
 G.builds.push(D => {
-const T = G.T, V = new G.THREE.Vector3(), { clamp, lerp, ss } = G, g = 9.81;
+const T = G.T, W = T.W, V = new G.THREE.Vector3(), { clamp, lerp, ss } = G, g = 9.81;
 const P = Object.assign(G.phys, { MU: 1.9, AERO: .00125, DRAG: .00114, POWER: 520, A: 1.30, B: 1.40, L: 2.70, HCG: .46, K: 620, C: 40, DROOP: g / 620, LIM: D.lim }); P.MU *= D.grip || 1;
 const lerpA = (A, s) => { const f = s / T.ds, i = Math.floor(f), n = T.n, a = ((i % n) + n) % n, t = f - i; return A[a] + (A[(a + 1) % n] - A[a]) * t; };
 P.k = s => lerpA(T.K, s); P.kv = s => lerpA(T.KV, s); P.slope = s => lerpA(T.TY, s);
@@ -64,9 +64,9 @@ P.step = (c, q, dt) => { const o = c.spec, p = c.pf || G.perf(o), oDirt = o.dirt
   if (c.drift) { if (q.st === c.drift || q.br && !q.st) c.dl = HANG; else c.dl -= dt; if (c.dl <= 0 || q.st === -c.drift || c.u < 9) c.drift = 0; }
   c.wet += (pud - c.wet) * Math.min(1, dt * 14);
   for (let i = 0; i < n; i++) { const k = P.k(c.s), slope = P.slope(c.s), gb = c.air ? 0 : g * Math.sin(T.bank(k)), u = c.u, uu = Math.max(u, 4.5), aero = P.AERO * u * u;
-    P.body(c, u, c.ax, c.ay, h); const N = c.N, off = Math.abs(c.x) > 8.5, gf = P.gf(u) * (1 - .34 * c.wet * ss(17, 48, u)), mu = P.MU * p.mu * (q.auto ? 1 : sG) * (off ? 1 - .34 * oDirt : gf), Gx = mu * N + 1e-6, beta = Math.atan2(c.w, uu);
+    P.body(c, u, c.ax, c.ay, h); const N = c.N, off = Math.abs(c.x) > 8.5, gf = P.gf(u) * (1 - .34 * c.wet * ss(17, 48, u)), gut = c.gut = D.gut && !c.air && Math.abs(c.x) > 6.3 && Math.abs(c.x) < 7.9 && k * c.x > .05 && u > 12 ? 1 : 0, mu = P.MU * p.mu * (q.auto ? 1 : sG) * (off ? 1 - .34 * oDirt : gf) * (1 + .11 * gut), Gx = mu * N + 1e-6, beta = Math.atan2(c.w, uu);
     // pedals: automatic throttle, optional brake helper
-    let thr = 1, bk = q.br && !c.drift ? 1 : q.br ? .10 : 0; if (c.drift) c.ds += clamp((q.st === c.drift ? 1 : 0) - c.ds, -h / .13, h / .09); if (q.auto) { thr = u < 27 ? .35 : 0; if (u > 30) bk = .4; } else if (q.assist && !c.drift) { // helper: only what the bend needs, and off the brake the moment the speed fits. 1 = light, 2 = careful
+    let thr = 1, bk = q.br && !c.drift ? 1 : q.br ? .10 : 0; if (c.drift) c.ds += clamp((q.st === c.drift ? 1 : 0) - c.ds, -h / .13, h / .09); if (q.auto) { const tg = Math.min(27, P.plan(c.s) * .9); thr = u < tg ? .35 : 0; if (u > tg + 3) bk = clamp((u - tg) * .1, .4, .9); } else if (q.assist && !c.drift) { // helper: only what the bend needs, and off the brake the moment the speed fits. 1 = light, 2 = careful
       const x = u / (P.help(c.s, u, c) * (q.assist === 2 ? .91 : 1)); thr *= 1 - ss(.985, 1.01, x); bk = Math.max(bk, clamp((x - .995) / .03, 0, 1.25) * P.HD(u) / (Gx * .90)); } else if (q.assist && c.drift) { const x = u / (P.help(c.s, u, c) * 1.03); thr *= 1 - ss(1, 1.08, x); bk = Math.max(bk, clamp((x - 1.02) / .12, 0, .42)); } // sliding too fast for the bend: a little less, never a stab
     bk = Math.min(bk, 1.15); // light over a crest there is nothing to brake with
     if (bk > .02) thr *= c.drift ? .5 : 0;
@@ -88,13 +88,13 @@ P.step = (c, q, dt) => { const o = c.spec, p = c.pf || G.perf(o), oDirt = o.dirt
     const hold = c.drift && !c.air ? Math.abs(aLat * Math.sin(beta)) * .74 : 0;
     const ax = Math.min(drive, room) + hold - Xb - scrub - p.drag * u * u * (q.draft || c.air ? .72 : 1) - 3.2 * c.wet * ss(12, 45, u) - (u > .2 ? .12 + (off && !c.air ? (1.4 + (4.1 + (Math.abs(c.x) - 8.5) * .5) * ss(8, 30, u)) * oDirt : 0) : 0) - (c.air ? 0 : g * slope);
     c.u = Math.max(0, u + (ax + c.w * c.r) * h); c.w += (aLat + gb - u * c.r) * h; if (u < 4) c.w *= 1 - .3 * (1 - u / 4);
-    const cp = Math.cos(c.psi), sp = Math.sin(c.psi), vs = (c.u * cp - c.w * sp) / (1 - k * c.x), vx = c.u * sp + c.w * cp; c.s += vs * h; c.x += vx * h; c.psi += (c.r - k * vs) * h; c.beta = beta;
+    const cp = Math.cos(c.psi), sp = Math.sin(c.psi), vs = (c.u * cp - c.w * sp) / (1 - k * c.x * W), vx = c.u * sp + c.w * cp; c.s += vs * h; c.x += vx * h / W; c.psi += (c.r - k * vs) * h; c.beta = beta;
     // for the eyes and ears: front wheel angle, how hard the tyres work (1 = all they have)
     c.delta = c.drift ? clamp(beta * 1.1 + c.drift * .10, -.6, .6) : f * lerp(.42, .13, ss(6, 50, u)); c.sat = c.drift ? 1.6 : Math.abs(aLat) / Gx * .98 + Math.abs(beta) * 2.2;
     c.ax += (ax - c.ax) * Math.min(1, h * 22); c.ay += (aLat - c.ay) * Math.min(1, h * 30); c.brk = bk; c.thr = thr; c.grip = off ? 1 - .34 * oDirt : gf;
     // barrier: a wall, not a rail. It takes the speed that points into it and grinds off more, the steeper the worse. It may nudge
     // the nose off itself a little, never round a bend: to follow the road along a wall you still have to steer.
-    c.wall = Math.max(0, (c.wall || 0) - h); const sd = Math.sign(c.x); if (Math.abs(c.x) > P.LIM) { c.x = sd * P.LIM; const vn = vx * sd; if (vn > 0) { const va = vs * (1 - k * c.x), inc = Math.atan2(vn, Math.abs(va) + 1), J = vn * 1.22, vt = Math.max(va * .22, va - J * (.24 + .28 * ss(28, 62, va)) * lerp(1, 2, ss(.16, .60, inc))), a = Math.cos(c.psi), b = Math.sin(c.psi), y = -sd * vn * .22;
+    c.wall = Math.max(0, (c.wall || 0) - h); const sd = Math.sign(c.x); if (Math.abs(c.x) > P.LIM) { c.x = sd * P.LIM; const vn = vx * sd; if (vn > 0) { const va = vs * (1 - k * c.x * W), inc = Math.atan2(vn, Math.abs(va) + 1), J = vn * 1.22, vt = Math.max(va * .22, va - J * (.24 + .28 * ss(28, 62, va)) * lerp(1, 2, ss(.16, .60, inc))), a = Math.cos(c.psi), b = Math.sin(c.psi), y = -sd * vn * .22;
       c.u = Math.max(0, vt * a + y * b); c.w = y * a - vt * b; c.wall = .12; c.hit = Math.max(c.hit, vn); if (vn > 1) { c.drift = 0; c.r -= sd * Math.min(.5, vn * .04); } c.jolt += vn; if (c.jolt > 9) c.hurt = Math.min(1.5, Math.max(c.hurt, (c.jolt - 9) * .07)); }
       if (c.psi * sd > 0) c.r = sd * Math.min(c.r * sd, q.st * sd < 0 ? -1.1 : -.22); } }
   c.stuck = !q.auto && (c.u < 2.5 && !q.br || Math.abs(c.psi) > 1.7) ? c.stuck + dt : 0;
