@@ -118,9 +118,9 @@ const tMat = G.mat(new THREE.MeshStandardMaterial({ roughness: .96, metalness: 0
 
 // ---------- road ----------
 const wide = kind != 'island', e1 = wide ? EDGE - 1.6 : 0, OFF = [-EDGE, ...(wide ? [-e1] : []), -8.9, -8.55, -8.1, -7.5, -2.6, 2.6, 7.5, 8.1, 8.55, 8.9, ...(wide ? [e1] : []), EDGE], ey = kind == 'island' ? -1.15 : kind == 'city' ? -.02 : -.55, DY = [ey, ...(wide ? [-.02] : []), -.02, .0, .07, 0, 0, 0, 0, .07, 0, -.02, ...(wide ? [-.02] : []), ey], J0 = wide ? 4 : 3, RD = D.road, wet = RD.wet;
-const rMat = G.mat(new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, envMapIntensity: 1.2 }), s => {
+const rMat0 = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, envMapIntensity: 1.2 }); rMat0.defines = { ...rMat0.defines, SNOWK: 'rSn' }; const rMat = G.mat(rMat0, s => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR;varying vec4 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=aR;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vR;').replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + GROUND + 'float rRough,rWet,rPv;vec3 gW,gN;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vR;').replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + GROUND + 'float rRough,rWet,rPv,rSn;vec3 gW,gN;')
     .replace('#include <map_fragment>', `gW=vFogW+cameraPosition;gN=inverseTransformDirection(normalize(vNormal),viewMatrix);
       float o=vR.x,sd=vR.y,ao=abs(o),aa=fwidth(o)*.75+.002,as=fwidth(sd)*.75+.002;vec3 a=nz(gW.xz/61.),b=nz(gW.xz/9.),c=nz(gW.xz/1.7);
       float gn=texture2D(uNoise,gW.xz*.9).a;
@@ -136,7 +136,7 @@ const rMat = G.mat(new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0,
       float kb=smoothstep(7.5-aa,7.5+aa,ao)*(1.-smoothstep(8.55-aa,8.55+aa,ao));float kz=smoothstep(.0045,.0058,abs(vR.z));
       float kp=smoothstep(.5-as*.5,.5+as*.5,abs(fract(sd/4.)-.5)*2.);${RD.kerb}kc*=.72+.35*b.g;
       vec3 cg=vec3(.30,.28,.25)*(.7+.5*b.g);col=mix(col,mix(cg,kc,kz),kb);rRough=mix(rRough,.55,kb);
-      vec4 g=ground(gW,vec3(0.,1.,0.));vec3 dirt=${kind == 'city' ? 'g.rgb*step(8.9,ao)+vec3(.30,.29,.28)*(.7+.5*b.g)*step(ao,8.9)' : 'mix(' + RD.dirt + '*(.6+.8*c.g),g.rgb,smoothstep(8.9,9.9,ao+(b.g-.5)*1.4))'};float od=smoothstep(8.55-aa,8.55+aa,ao);col=mix(col,dirt,od);rRough=mix(rRough,${kind == 'city' ? '.62' : '.95'},od);rPv=od;diffuseColor.rgb=col;`)
+      vec4 g=ground(gW,vec3(0.,1.,0.));vec3 dirt=${kind == 'city' ? 'g.rgb*step(8.9,ao)+vec3(.30,.29,.28)*(.7+.5*b.g)*step(ao,8.9)' : 'mix(' + RD.dirt + '*(.6+.8*c.g),g.rgb,smoothstep(8.9,9.9,ao+(b.g-.5)*1.4))'};float od=smoothstep(8.55-aa,8.55+aa,ao);col=mix(col,dirt,od);rRough=mix(rRough,${kind == 'city' ? '.62' : '.95'},od);rPv=od;diffuseColor.rgb=col;rSn=max(smoothstep(5.2,7.6,ao+(b.g-.5)*2.6)*.96,(.50+.55*(c.g*.6+b.g*.4))*(1.-.80*exp(-pow((ao-2.1)/.95,2.)))-.16);rRough=mix(rRough,max(rRough,.55),uSnow*clamp(rSn,0.,1.));`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rRough;')
     .replace('#include <normal_fragment_maps>', `{float k=(1.-rWet)*(1.-smoothstep(15.,70.,length(vFogW)));float e=.012;vec2 q=gW.xz/1.15;float h0=nz(q).g;vec3 wn=normalize(gN+vec3(h0-nz(q+vec2(e,0.)).g,0.,h0-nz(q+vec2(0.,e)).g)*.55*k);normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`)
     // wet city street: lamps and signs smear into long vertical reflections

@@ -2,6 +2,7 @@
 /* Car bodies (designs in cars.js), sculpted as a signed-distance field, meshed with surface nets, painted per pixel in object space */
 G.parts.push(() => {
 const THREE = G.THREE, { ss, clamp, lerp } = G;
+const cmat = (m, fn) => { m.defines = { ...m.defines, SNOWK: '0.' }; return G.mat(m, fn); }; // cars stay clear of snow
 const curve = pts => { // smooth 1D profile through [z,value] points, baked to a table
   const z0 = pts[0][0], z1 = pts[pts.length - 1][0], M = 400, t = new Float32Array(M + 1), n = pts.length;
   const sl = pts.map((p, i) => i == 0 ? (pts[1][1] - p[1]) / (pts[1][0] - p[0]) : i == n - 1 ? (p[1] - pts[i - 1][1]) / (p[0] - pts[i - 1][0]) : (pts[i + 1][1] - pts[i - 1][1]) / (pts[i + 1][0] - pts[i - 1][0]));
@@ -49,7 +50,7 @@ const build = (car, cs) => { const m = mesh(car, cs), pos = m.P, nor = m.NN, d =
 G.numTex = G.tex(1024, 128, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = "italic 900 112px 'Saira Condensed','Arial Narrow',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; ['08', '21', '33', '17', '05', '46', '62', '90'].forEach((s, i) => c.fillText(s, 64 + i * 128, 70)); });
 G.carU = { uNum: { value: G.numTex } };
 const f3 = v => v < 0 ? `(${(+v).toFixed(4)})` : (+v).toFixed(4), v2 = a => `vec2(${f3(a[0])},${f3(a[1])})`;
-const paintOf = car => { const WH = car.W, cb = car.cab, mat = G.mat(new THREE.MeshPhysicalMaterial({ roughness: .34, metalness: .55, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.25 }), s => { Object.assign(s.uniforms, G.carU);
+const paintOf = car => { const WH = car.W, cb = car.cab, mat = cmat(new THREE.MeshPhysicalMaterial({ roughness: .34, metalness: .55, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.25 }), s => { Object.assign(s.uniforms, G.carU);
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aD;attribute vec4 aFx;varying vec2 vD;varying vec4 vFx;varying vec3 vO,vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvD=aD;vFx=aFx;vO=position;vON=normal;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
     varying vec2 vD;varying vec4 vFx;varying vec3 vO,vON;uniform sampler2D uNum;float cR,cM,cC;vec3 cE;
@@ -117,10 +118,10 @@ const rim = st => { const L = [], one = [1, 1, 1]; L.push({ g: lathe([[.246, -.1
   const spoke = (a, w0, w1, d, lean, r1 = .232) => { const sh = new THREE.Shape(); sh.moveTo(-w0, .03); sh.lineTo(-w1, r1); sh.lineTo(w1, r1); sh.lineTo(w0, .03); const sg = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: .004, bevelThickness: .006, bevelSegments: 1 }); L.push({ g: sg, m: new THREE.Matrix4().makeRotationX(a).multiply(G.M(.072, 0, 0, 0, Math.PI / 2, 0)).multiply(G.M(0, 0, 0, .10, 0, lean)), c: one }); };
   const TAU = Math.PI * 2; if (st == 0) for (let i = 0; i < 5; i++) for (const o of [-.15, .15]) spoke(i / 5 * TAU + o, .017, .011, .022, o * -.5); else if (st == 1) for (let i = 0; i < 6; i++) spoke(i / 6 * TAU, .030, .019, .026, 0); else if (st == 2) for (let i = 0; i < 9; i++) for (const o of [-1, 1]) spoke(i / 9 * TAU + o * .10, .009, .006, .018, o * .22, .236); else for (let i = 0; i < 8; i++) spoke(i / 8 * TAU, .024, .028, .030, 0, .222);
   L.push({ g: plate(st == 3 ? .068 : .056, .05, .085, 20), c: [.8, .8, .8] }, { g: plate(.026, .05, .094, 16), c: st == 3 ? [2.5, 2.5, 2.5] : [1.3, 1.3, 1.3] }); return L; };
-const wheelM = [G.mat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, envMapIntensity: .8 })), G.mat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .92, envMapIntensity: 1.2 }))];
+const wheelM = [cmat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, envMapIntensity: .8 })), cmat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .92, envMapIntensity: 1.2 }))];
 
 // contact shadow + nitro flames
-const blobM = G.mat(new THREE.MeshBasicMaterial({ color: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=uv*2.-1.;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vB;').replace('#include <fog_fragment>', 'vec2 q=abs(vB)*vec2(1.32,2.72);vec2 e=max(q-vec2(.70,1.95),0.);gl_FragColor=vec4(0.,0.,0.,.86*pow(1.-smoothstep(0.,.62,length(e)),1.6));'); });
+const blobM = cmat(new THREE.MeshBasicMaterial({ color: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=uv*2.-1.;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vB;').replace('#include <fog_fragment>', 'vec2 q=abs(vB)*vec2(1.32,2.72);vec2 e=max(q-vec2(.70,1.95),0.);gl_FragColor=vec4(0.,0.,0.,.86*pow(1.-smoothstep(0.,.62,length(e)),1.6));'); });
 const flameM = new THREE.ShaderMaterial({ uniforms: G.U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: 'varying float vL;varying vec3 vN,vP;void main(){vL=uv.y;vec4 m=modelViewMatrix*instanceMatrix*vec4(position,1.);vN=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal);vP=normalize(-m.xyz);gl_Position=projectionMatrix*m;}',
   fragmentShader: 'varying float vL;varying vec3 vN,vP;uniform float uTime;void main(){float f=pow(abs(dot(normalize(vN),normalize(vP))),1.4);float a=pow(vL,1.5);vec3 c=mix(vec3(.15,.65,3.4),vec3(5.,8.,11.),a*f);c+=vec3(5.,1.6,.3)*smoothstep(.5,.15,vL)*.5;gl_FragColor=vec4(c*a*f*(.8+.2*sin(uTime*90.+vL*20.))*2.2,1.);}' });
 

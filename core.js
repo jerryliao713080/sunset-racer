@@ -20,17 +20,17 @@ G.init = THREE => {
   const v3 = (a, b, c) => new THREE.Vector3(a, b, c), blk = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blk.needsUpdate = true;
   G.sun = v3(0, 1, 0); G.world = new THREE.Group(); G.scene.add(G.world); G.blk = blk;
   G.U = { uTime: { value: 0 }, uSun: { value: G.sun }, uSunAz: { value: 0 }, uHT: { value: blk }, uNoise: { value: null }, uSky: { value: null }, uSZ: { value: 1536 }, uSkyK: { value: 4 }, uFog: { value: .00068 }, uFogS: { value: v3(1, .5, .2) }, uAmb0: { value: v3(.2, .17, .15) }, uAmb1: { value: v3(.4, .5, .72) },
-    uDisc: { value: v3(34, 24, 13) }, uDay: { value: 1 }, uBS: { value: 0 }, uEm: { value: 1 }, uLM: { value: blk }, uLS: { value: blk }, uRM: { value: blk }, uHead: { value: new THREE.Vector4() }, uHeadD: { value: v3(0, 0, 1) } };
+    uDisc: { value: v3(34, 24, 13) }, uDay: { value: 1 }, uBS: { value: 0 }, uEm: { value: 1 }, uGrey: { value: 0 }, uSnow: { value: 0 }, uLM: { value: blk }, uLS: { value: blk }, uRM: { value: blk }, uHead: { value: new THREE.Vector4() }, uHeadD: { value: v3(0, 0, 1) } };
   // look of one track: sun, sky exposure, haze, ambient light
-  G.setLook = D => { const U = G.U, el = D.sun[1] * Math.PI / 180; G.sunAz = D.sun[0]; G.sun.set(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el)); G.SZ = D.SZ; U.uSunAz.value = G.sunAz; U.uSZ.value = D.SZ; U.uSkyK.value = D.skyK; U.uFog.value = D.fog; U.uFogS.value.set(...D.fogS); U.uAmb0.value.set(...D.amb0); U.uAmb1.value.set(...D.amb1); U.uDisc.value.set(...D.disc); U.uDay.value = D.night ? 0 : 1; U.uBS.value = 0; U.uEm.value = D.em ?? 1; U.uLM.value = U.uLS.value = U.uRM.value = blk; G.light.color.set(D.light[0]); G.light.intensity = D.light[1]; G.light.castShadow = !D.night; };
+  G.setLook = D => { const U = G.U, el = D.sun[1] * Math.PI / 180; G.sunAz = D.sun[0]; G.sun.set(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el)); G.SZ = D.SZ; U.uSunAz.value = G.sunAz; U.uSZ.value = D.SZ; U.uSkyK.value = D.skyK; U.uFog.value = D.fog; U.uFogS.value.set(...D.fogS); U.uAmb0.value.set(...D.amb0); U.uAmb1.value.set(...D.amb1); U.uDisc.value.set(...D.disc); U.uDay.value = D.night ? 0 : 1; U.uBS.value = 0; U.uEm.value = D.em ?? 1; U.uGrey.value = D.grey || 0; U.uSnow.value = D.snowy || 0; U.uLM.value = U.uLS.value = U.uRM.value = blk; G.light.color.set(D.light[0]); G.light.intensity = D.light[1]; G.light.castShadow = !D.night; };
   // throw away everything that belongs to the current track
   G.clear = () => { const seen = new Set(), drop = o => { if (o && !seen.has(o)) { seen.add(o); o.dispose?.(); } }; G.world.traverse(o => { if (o.geometry) drop(o.geometry); for (const m of [o.material].flat()) if (m) { if (m.map) drop(m.map); if (m.emissiveMap) drop(m.emissiveMap); drop(m); } if (o.isInstancedMesh) drop(o); }); G.world.clear(); G.trash.splice(0).forEach(drop); G.lod.length = 0; G.anim.length = 0; };
 
   const C = THREE.ShaderChunk;
   G.GLSL = `
-  uniform float uTime,uSunAz,uSZ,uSkyK,uFog,uDay,uBS,uEm;uniform vec3 uSun,uFogS,uAmb0,uAmb1,uDisc,uHeadD;uniform vec4 uHead;uniform sampler2D uHT,uNoise,uSky,uLM,uLS,uRM;
+  uniform float uTime,uSunAz,uSZ,uSkyK,uFog,uDay,uBS,uEm,uGrey,uSnow;uniform vec3 uSun,uFogS,uAmb0,uAmb1,uDisc,uHeadD;uniform vec4 uHead;uniform sampler2D uHT,uNoise,uSky,uLM,uLS,uRM;
   vec3 skyTex(vec3 d){float e=asin(clamp(d.y,0.,1.));vec2 u=vec2((atan(d.x,d.z)-uSunAz)/6.2831853+.5,sqrt(e/1.5707963));
-    vec3 c=texture2D(uSky,vec2(u.x,clamp(u.y,.004,.996))).rgb;return pow(c,vec3(2.2))*uSkyK;}
+    vec3 c=texture2D(uSky,vec2(u.x,clamp(u.y,.004,.996))).rgb;if(uGrey>0.){float l=dot(c,vec3(.45,.35,.2));c=mix(c,vec3(.74,.785,.83)*(.60+.36*l)*(1.08-.22*u.y),uGrey);}return pow(c,vec3(2.2))*uSkyK;}
   float sunVis(vec3 w){vec2 u=w.xz/uSZ+.5;float s=texture2D(uHT,u).g;float v=smoothstep(-4.,4.,w.y-s+1.);
     
     // city by day: baked height of every building's shadow (uLS.r), softened with four taps
@@ -55,6 +55,15 @@ G.init = THREE => {
     .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );\n#ifdef USE_FOG\nirradiance+=lampL(vFogW+cameraPosition,inverseTransformDirection(normal,viewMatrix));\n#endif');
 
   C.lights_fragment_maps = C.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', 'vec3 ib0=getIBLIrradiance( geometryNormal );\n#ifdef USE_FOG\nib0*=skyO(vFogW+cameraPosition);\n#endif\niblIrradiance += ib0;').replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );', 'vec3 ib1=getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );\n#ifdef USE_FOG\nib1*=min(vec3(1.),skyO(vFogW+cameraPosition));\n#endif\nradiance += ib1;');
+
+  // fresh snow settles on whatever faces the sky (SNOWK: how much a material takes)
+  for (const k of ['lights_lambert_fragment', 'lights_physical_fragment']) C[k] = `#ifdef USE_FOG
+  #ifndef SNOWK
+  #define SNOWK 1.
+  #endif
+  if(uSnow>0.){vec3 sN=inverseTransformDirection(normal,viewMatrix),sW=vFogW+cameraPosition;float sn=texture2D(uNoise,sW.xz/23.).g*.6+texture2D(uNoise,sW.xz/3.7).g*.4;float sk=clamp((SNOWK)*uSnow*smoothstep(.30,.72,sN.y+(sn-.5)*.5),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88)*(.84+.3*sn),sk);}
+  #endif
+` + C[k];
 
   let key = 0;
   // every material goes through here so it receives the shared uniforms

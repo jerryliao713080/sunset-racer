@@ -20,6 +20,7 @@ const TY = {
   pine: { leaf: crown([[0, 8.6, 0, 3.1, 1.15], [2.1, 8.1, .8, 2.1, .85], [-1.9, 8.2, 1.1, 2.2, .85], [.3, 8.0, -2.2, 2.2, .85], [-1.5, 7.9, -1.4, 1.7, .7]], G.low ? 90 : 140, 1.75), wood: G.merge([tube([[0, -.6, 0], [.15, 2.5, .1], [-.1, 5, 0], [0, 7.8, 0]], .34, .16, bark), tube([[.05, 4.8, 0], [.9, 6.4, .3], [1.9, 7.8, .7]], .13, .06, bark, 5), tube([[-.05, 5.1, 0], [-.9, 6.6, .5], [-1.8, 7.9, 1]], .13, .06, bark, 5), tube([[0, 5.4, 0], [.1, 6.8, -1], [.3, 7.8, -2]], .12, .05, bark, 5)]), t: leafT, w: .006 },
   round: { leaf: crown([[0, 4.4, 0, 2.2, 1.9], [1.3, 3.7, .7, 1.4, 1.2], [-1.2, 3.8, .5, 1.5, 1.3], [.1, 3.6, -1.4, 1.4, 1.2]], G.low ? 80 : 120, 1.65), wood: G.merge([tube([[0, -.5, 0], [.1, 1.4, 0], [0, 3.4, .1]], .24, .13, bark)]), t: leafT, w: .010 },
   cyp: { leaf: crown([[0, 1.9, 0, .95, 1.6], [0, 4, 0, .95, 1.9], [0, 6.1, 0, .72, 1.7], [0, 7.8, 0, .42, 1.3]], G.low ? 60 : 92, 1.25), wood: G.merge([tube([[0, -.5, 0], [0, .4, 0], [0, 1, 0]], .16, .14, bark, 5)]), t: leafT, w: .006 },
+  fir: { leaf: crown([[0, 1.9, 0, 2.05, .85], [0, 3.3, 0, 1.68, .9], [0, 4.8, 0, 1.30, .95], [0, 6.3, 0, .95, .95], [0, 7.7, 0, .60, .85], [0, 8.9, 0, .28, .6]], G.low ? 80 : 118, 1.35), wood: G.merge([tube([[0, -.6, 0], [0, 1, 0], [0, 3, 0]], .20, .15, bark, 6)]), t: leafT, w: .004 },
   bush: { leaf: crown([[0, .55, 0, .95, .75], [.7, .4, .3, .7, .55], [-.6, .45, -.3, .75, .6]], G.low ? 26 : 40, 1.05), t: leafT, w: .02 },
 };
 { // palm: curved trunk + drooping two-sided fronds
@@ -35,12 +36,12 @@ const wrap = s => ((s % L) + L) % L, startD = s => { s = wrap(s); return Math.mi
 const den = G.low ? .6 : 1, fr = G.rng(77), TY = flora(fr, (a, b) => a + (b - a) * fr(), M, box, cyl), K = { r, rr, Col, wrap, startD, den, TY, L, N };
 const leafM = (t, wind) => G.lambert({ map: t, vertexColors: true, alphaTest: .42, side: THREE.DoubleSide }, { soft: 1, glow: 1.15, wind, amb: 1.75 });
 const barkM = G.lambert({ vertexColors: true }, {}), propM = G.lambert({ vertexColors: true }, { emit: 1 });
-const lists = { pine: [], round: [], cyp: [], bush: [], palm: [] };
+const lists = { pine: [], fir: [], round: [], cyp: [], bush: [], palm: [] };
 const put = (k, x, z, sc, col, sink = 0) => { const y = G.hAt(x, z); lists[k].push({ m: M(x, y - sink, z, rr(-.04, .04), r() * 6.283, rr(-.04, .04), sc * rr(.9, 1.1), sc * rr(.88, 1.16), sc * rr(.9, 1.1)), c: col }); };
 const slope = (x, z) => Math.hypot(G.hAt(x + 3, z) - G.hAt(x - 3, z), G.hAt(x, z + 3) - G.hAt(x, z - 3)) / 6;
 const GREENS = ['#7fae45', '#74a548', '#9dbf4c', '#6b9c44', '#aebd55'], FLOW = ['#d9307f', '#e0559c', '#c22a62', '#e8842c', '#b45ad0'], p = new V3(), pick = a => a[r() * a.length | 0];
 
-K.plant = () => { for (const k in lists) { const t = TY[k]; G.scatter(t.leaf, leafM(t.t, t.w), lists[k], { recv: false, cast: k !== 'bush' || !G.low, far: k == 'bush' ? 240 : D.kind == 'city' ? 400 : 0, cell: D.kind == 'city' ? 120 : 190 }); if (t.wood) G.scatter(t.wood, barkM, lists[k].map(q => ({ m: q.m }))); } };
+K.plant = () => { for (const k in lists) { const t = TY[k]; G.scatter(t.leaf, leafM(t.t, t.w), lists[k], { recv: false, cast: k !== 'bush' || !G.low, far: k == 'bush' ? D.id == 'spa' ? 520 : 240 : D.kind == 'city' ? 400 : D.id == 'spa' ? 420 : 0, cell: D.kind == 'city' ? 120 : 190 }); if (t.wood) G.scatter(t.wood, barkM, lists[k].map(q => ({ m: q.m }))); } };
 
 // ---------- grass and flowers hugging the verge ----------
 K.grass = (o0 = 9.3, skip = () => 0, cols = ['#7d9438', '#93a045', '#a99c4a', '#6b8a35'], span = 9) => { const o = { p: [], n: [], c: [] }; for (let b = 0; b < 9; b++) { const a = r() * 6.283, d = r() * .32, x = Math.cos(a) * d, z = Math.sin(a) * d, h = rr(.28, .62), w = .028, lx = rr(-.18, .18), lz = rr(-.18, .18), f = r() * 6.283, cx = Math.cos(f) * w, cz = Math.sin(f) * w; const P = [[x - cx, 0, z - cz, .35], [x + cx, 0, z + cz, .35], [x + lx * .4 + cx * .7, h * .55, z + lz * .4 + cz * .7, .8], [x + lx * .4 - cx * .7, h * .55, z + lz * .4 - cz * .7, .8], [x + lx, h, z + lz, 1.25]]; for (const i of [0, 1, 2, 0, 2, 3, 3, 2, 4]) { o.p.push(...P[i].slice(0, 3)); o.n.push(lx * .4, 1, lz * .4); const s = P[i][3]; o.c.push(s, s, s); } }
