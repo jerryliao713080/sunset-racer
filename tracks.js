@@ -160,7 +160,7 @@ G.trackByRec = rec => G.allTracks().find(t => (t.rec || t.id) == rec);
 
 // swap the world for another track
 G.setTrack = async (id, say = () => 0, wx) => { const D = G.weather(G.trackById(id), wx), THREE = G.THREE; if (G.D == D) return D;
-  await say('下載賽道', 12); await Promise.all(D.files.map(G.load)); await say('載入材質', 18); await Promise.all([G.setTex(D.tex || TEXS[D.kind]), G.loadTrees(D.trees || G.FLORA[D.kind])]); D.data = window.TRACKS[D.dataId || D.id];
+  await say('下載賽道', 12); await Promise.all(D.files.map(G.load)); await say('載入材質', 18); await Promise.all([G.setTex(D.tex || TEXS[D.kind]), G.loadTrees(D.trees || G.FLORA[D.kind]), G.loadPeople()]); D.data = window.TRACKS[D.dataId || D.id];
   const im = new Image(); im.src = window.SKY[D.sky].img; await im.decode(); const t = new THREE.Texture(im); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   if (D.text) await Promise.race([document.fonts.load("900 80px 'Noto Sans TC'", D.text).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
   if (G.D) G.clear(); G.D = null; G.U.uSky.value?.dispose(); G.U.uSky.value = t; G.setLook(D); G.post.exp = D.exp * (D.night ? 1.15 : 1.38); G.post.sunK = D.sunK; G.post.sat = D.sat || 1.24; G.post.con = D.con || 1.46;

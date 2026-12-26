@@ -119,6 +119,7 @@ python3 -m http.server 8000
 - `track.js`：依賽道資料產生路面、地形、海面和天空
 - `kit.js`：各賽道共用的樹木、看台、護欄、旗幟和起點門架
 - `cars.js`：12 台車的介紹、性能、輪距和車牌
+- `crowd.js`、`people.js`：觀眾。近的是 3D 真人模型，遠的是同一批人的照片式圖片
 - `cars/`：12 台車的 3D 模型，`-lo` 是給對手車用的精簡版，選到車才會下載
 - `car.js`：讀取車模，處理車漆、車窗內裝、車燈和車輪
 - `engine.js`、`snd/`：引擎聲播放引擎和各型引擎的錄音，選到車才會下載
@@ -147,6 +148,7 @@ python3 -m http.server 8000
 ## 資料來源
 
 - 天空與材質（`tracks/sky-*.js`、`tex/`）：[Poly Haven](https://polyhaven.com/) 的實拍天空和掃描材質，CC0 公眾領域；每個檔案開頭寫有原始頁面。本遊戲重新壓縮並調整過
+- 觀眾（`people.js`）：[Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) 人物模型庫（MIT 授權，見 `tex/LICENSE-rocketbox.txt`）。選了 11 個人物，重新擺姿勢、精簡並縮小貼圖，衣服顏色由遊戲隨機換上
 - 樹木（`tex/tr-*.js`）：以 [ez-tree](https://github.com/dgreenheck/ez-tree)（MIT 授權，見 `tex/LICENSE-ez-tree.txt`）產生，再烘焙成適合手機的版本
 - 秋名山的道路走向：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權；山形高度：[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（Mapzen／AWS 開放資料，含 NASA SRTM 與日本國土地理院資料）。路寬、路邊景物和停車場是遊戲設計，和實地不同
 - 武嶺（台14甲線）的道路走向、停車場範圍、觀景台、公路里程樁和主峰通訊塔位置：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權；山形高度：[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)。起點到終點 7.24 公里與實際里程一致，海拔依測量資料；路面加寬，幾處髮夾彎的半徑略為放大（最多偏離約 13 公尺）；電線桿的位置是推估的，樹木、建築和其他路邊景物是遊戲設計，不是實景測繪
