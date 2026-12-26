@@ -1,0 +1,46 @@
+'use strict';
+/* Rocks from the wall of the gorge, as in the months after the big earthquake: now and then a few stones come down ahead of the car, once in a race the
+   ground shakes and more of them follow. One half of the road always stays free. Has its own switch; never in time trials, where every run must be alike. */
+G.makeRocks = X => {
+const THREE = G.THREE, T = G.T, V3 = THREE.Vector3, { S, me, cars, C, W, snd, hit, toast, calm, emit } = X, { clamp, lerp, ss, fbm } = G, rnd = Math.random, rr = (a, b) => a + (b - a) * rnd(), N = 48;
+const K = { on: 0, list: [], big: [], n: 0, hits: 0 }, P = new V3(), TT = new V3(), RR = new V3(), UU = new V3(), Q = new THREE.Quaternion(), A = new V3(), Z = new V3(), O = new V3(), m4 = new THREE.Matrix4();
+let next = 0, qk = 0, qn = 0, qs = [], qt = -1, cnt = 0;
+
+// freshly broken marble: flat faces, pale, with dark bands
+const g = new THREE.IcosahedronGeometry(1, 2), v = g.attributes.position; for (let i = 0; i < v.count; i++) { const x = v.getX(i), y = v.getY(i), z = v.getZ(i), cell = (a, k) => Math.round(a * k) / k, a = fbm(cell(x, 1.6) * 1.9 + 5, cell(z, 1.6) * 1.9 + cell(y, 1.6) * 2.3 + 3, 2) - .5, q = 1 + a * .85; v.setXYZ(i, x * q, y * q, z * q); } g.computeVertexNormals();
+const tex = G.tex(256, 256, (c, w, h) => { c.fillStyle = '#b4b0a6'; c.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) { const y = rnd() * h, k = rnd(); c.strokeStyle = k < .4 ? `rgba(70,72,74,${.12 + rnd() * .3})` : k < .7 ? `rgba(240,238,230,${.2 + rnd() * .4})` : `rgba(150,104,62,${.1 + rnd() * .25})`; c.lineWidth = 1 + rnd() * 9; c.beginPath(); for (let x = -10; x <= w + 10; x += 12) c.lineTo(x, y + Math.sin(x * .03 + i) * 12 + x * .2 + rnd() * 5); c.stroke(); } for (let i = 0; i < 1500; i++) { const k = 90 + rnd() * 140 | 0; c.fillStyle = `rgba(${k},${k - 3},${k - 9},.28)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 4, 1 + rnd() * 3); } }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+G.rockTex = tex; const im = new THREE.InstancedMesh(g, G.lambert({ map: tex }, {}), N); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.visible = false; G.scene.add(im); { const c = new THREE.Color(); for (let i = 0; i < N; i++) im.setColorAt(i, c.setScalar(rr(.62, 1.06))); }
+
+const RM = () => (G.phys.LIM + 1.32) * T.W, wall = s => { const m = T.rm(s), L = T.len, d = ((T.bs(m) - s) % L + L * 1.5) % L - L / 2; return -(Math.sign(T.gz(m, 0)) || 1) * (Math.abs(d) < 8 ? 1 : -1); };
+const ok = s => { const m = T.rm(s); return m > T.gm0 + 60 && m < T.road - 170 && T.tun(s) < -16 && !T.brAt(m, 14) && !(T.ht || []).some(([a, b]) => m > a - 6 && m < b + 6) && !(T.lots || []).some(([a, b]) => s > a - 40 && s < b + 40) && !(T.goal && s > T.goal - 40); };
+const drop = (s, o, h, r, vo, vh = 0) => { const k = K.list.length < N ? {} : K.list.shift(); Object.assign(k, { s, o, h, r, vs: rr(-1, 1), vo, vh, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 6, rnd() * 6, rnd() * 6)), w: new V3(rr(-4, 4), rr(-2, 2), rr(-4, 4)), sc: new V3(r * rr(.85, 1.2), r * rr(.7, 1), r * rr(.85, 1.25)), t: 0, cd: 0, dn: 0, sd: Math.sign(o), st: 2, v: 0, dir: 1, W: r * .8 / T.W, H: r * .8, x: o / T.W }); K.list.push(k); return k; };
+const dust = (s, o, h, n, k, al = .5) => { if (!S.sk) return; T.at(s, o / T.W, P, TT, RR, UU); for (let i = 0; i < n; i++) emit(P.x + (rnd() - .5) * 3 * k, P.y + h + rnd() * k, P.z + (rnd() - .5) * 3 * k, (rnd() - .5) * 3, rr(-.5, 1.6), (rnd() - .5) * 3, rr(1.1, 2.3), .7 * k, 2.2 * k, 0, al, 1); };
+
+// one fall: a big one or a few middling ones on the wall's half of the road, and a handful of gravel
+K.fall = (s0, more) => { let s = s0; for (let i = 0; i < 14 && !ok(s); i++) s += 5; if (!ok(s)) return 0; const sd = wall(s), o0 = sd * (RM() + 1.2), h = rr(16, 24), one = S.run != 'drift' && rnd() < (more ? .75 : .55); if (one) drop(s, o0, h, rr(.72, 1.12), -sd * rr(1.4, 3.2)); const n = one ? 1 + (rnd() * 2 | 0) : 2 + (rnd() * 3 | 0); for (let i = 0; i < n; i++) drop(s + rr(-8, 8), o0, h + rr(-3, 6), rr(.34, .58), -sd * rr(1.4, 4)); for (let i = 0; i < 9; i++) drop(s + rr(-9, 9), o0 + sd * rr(-.6, 1), h + rr(-6, 9), rr(.09, .22), -sd * rr(.6, 5)); dust(s, o0, h, 7, 1.5); K.n++; K.last = [s, sd]; const d = clamp(1 - (s - me.s) / 220, .25, 1); snd.rocks(d, sd * .5); return sd; };
+K.quake = () => { qt = 0; const s = me.s + clamp(me.v * 3.1, 70, 165); qs = [[.3, s], [1.3, s + 55], [2.4, s + 120], [3.3, s + 190]]; toast('地震！小心落石', 1); snd.quake(4.4); };
+
+const clear = K.clear = () => { K.list.length = 0; K.big = []; im.count = 0; im.visible = false; qt = -1; };
+K.begin = () => { clear(); K.on = !!(G.D.gorge && S.rk && S.run != 'tt'); K.n = K.hits = 0; cnt = 0; qn = 1 + (rnd() * 4 | 0); next = 0; };
+K.setup = () => { const on = !!(G.D && G.D.gorge && S.rk && S.run != 'tt'); if (on != !!K.on) { K.on = on; if (!on) clear(); } };
+
+// a car meets a stone
+const meet = (c, k) => { const mine = c == me, W1 = T.W, dx = k.o - c.x * W1, dz = k.s - c.s; if (k.cd > 0 || Math.abs(dz) > 2.15 + k.r * .7 || Math.abs(dx) > .90 + k.r * .7 || k.h - k.r * .6 > (c.lift || 0) + 1.25) return; k.cd = .6; const rel = Math.max(0, c.v - k.vs), sg = Math.sign(dx) || (rnd() < .5 ? 1 : -1), top = k.vh < -5 && k.h > .9, big = k.r > .66, mid = k.r > .3;
+  if (mid) { T.at(k.s, k.x, P, TT, RR, UU); P.y += k.h; W.bits(P.clone(), TT.x * c.v * .5, 2, TT.z * c.v * .5, big ? 16 : 8, '#b9b5aa'); dust(k.s, k.o, .3, big ? 6 : 3, .8); }
+  const slow = top ? 0 : big ? .50 * ss(0, 14, rel) : mid ? .16 * ss(0, 14, rel) : .006, a = c.v * slow; c.v -= a; if (mine) { me.u = Math.max(0, me.u - a); hit(big ? .9 : mid ? .5 : .14); if (mid) { K.hits++; me.w -= sg * (big ? .9 : .3); snd.crash(clamp(rel / 40 * (big ? 1 : .5), .15, .9)); if (S.dm && S.mode == 'race') { const z = me.spec.z; if (top) C.dent(0, clamp(dx, -.6, .6), 1.2, clamp(dz, -1, 1), .2 + k.r * .35); else { C.dent(0, clamp(dx, -.7, .7), .55, z[1] - .15, big ? .5 : .2); me.dmg = Math.min(1, me.dmg + (big ? .18 : .05)); if (big) W.onhit('car', rel * 1.12, sg, me.v + a); } } } } else if (mid && S.dm && !top) C.dent(c.i, clamp(dx, -.7, .7), .55, 2, .3);
+  if (!top) { k.vs = Math.max(k.vs, c.v * (big ? .45 : .9)) + rr(0, 4); k.vo = sg * rr(1, 4); k.vh = big ? 1.4 : rr(2, 5); k.dn = 0; } else k.vh *= -.3; };
+
+K.step = dt => { if (!K.on) return; const race = S.mode == 'race', R = RM();
+  if (race && T.rm(me.s) > T.gm0 - 40) { if (!next) next = me.s + rr(120, 260); if (me.s > next && qt < 0) { if (me.v > 9) { const s = me.s + clamp(me.v * 3.3, 60, 175); if (cnt == qn && ok(s)) { K.quake(); cnt++; next = me.s + 620; } else { const sd = K.fall(s); if (sd) { cnt++; toast(`落石！靠${sd > 0 ? '左' : '右'}邊`, 1); next = me.s + rr(330, 620); } else next = me.s + 40; } } else next = me.s + 20; } } else if (T.rm(me.s) < T.gm0 - 60) next = 0;
+  if (qt >= 0) { qt += dt; const e = ss(0, .5, qt) * (1 - ss(3.2, 4.4, qt)); if (!calm) me.shake = Math.max(me.shake, .62 * e); while (qs.length && qt > qs[0][0]) K.fall(Math.max(qs.shift()[1], me.s + me.v * 3), 1); if (rnd() < dt * 9 * e) { const s = me.s + rr(25, 150); if (T.tun(s) < -4) dust(s, wall(s) * (R + 1), rr(3, 16), 2, 1.5, .4); } if (qt > 4.4) qt = -1; }
+  if (!K.list.length) return; K.big.length = 0; let gone = 0;
+  for (const k of K.list) { k.t += dt; if (k.cd > 0) k.cd -= dt; const n = Math.ceil(dt / .02), h = dt / n; for (let i = 0; i < n; i++) { const fl = k.r * .62, sd = k.sd, air = k.h > fl + .02 || k.vh > .1; if (air) k.vh -= 13 * h; k.h += k.vh * h; k.s += k.vs * h; k.o += k.vo * h;
+      if (k.r > .3 && !k.cd && k.o * sd < k.r + .35 && k.vo * sd < 0) k.vo *= -.15; // stays on its own half
+      if (k.o * sd > R + 1.6) { k.o = sd * (R + 1.6); k.vo *= -.3; } const out = -k.o * sd - R; if (out > -.3 && out < .2 && k.h < 1 && k.r > .15) { k.o = -sd * (R - .3); k.vo *= -.3; }
+      if (out < .2 && k.h < fl) { k.h = fl; if (k.vh < -1.6) { if (k.vh < -7) { if (k.r > .3) { dust(k.s, k.o, .2, k.r > .66 ? 9 : 4, .5 + k.r); const d = Math.abs(k.s - me.s); snd.knock(clamp(1.1 - d / 130, 0, 1) * clamp(k.r, .3, 1), clamp((k.o - me.x) / 14, -1, 1)); if (k.r > .66 && d < 45 && !calm) me.shake = Math.max(me.shake, .35 * (1 - d / 45)); } } k.vh *= -rr(.16, .34); k.w.multiplyScalar(.6); } else k.vh = 0; k.dn = 1; }
+      if (k.dn && k.h <= fl + .03) { const f = Math.hypot(k.vs, k.vo), q = Math.max(0, f - (k.r > .3 ? 4.2 : 2.6) * h) / (f || 1); k.vs *= q; k.vo *= q; k.w.set(k.vs / k.r, 0, k.vo / k.r); } }
+    const a = k.w.length() * dt; if (a > 1e-4) k.q.premultiply(Q.setFromAxisAngle(A.copy(k.w).normalize(), a)); k.x = k.o / T.W; k.v = k.vs; if (k.h < -45 || k.t > 45 || k.s < me.s - 60) { k.dead = gone = 1; continue; } if (k.r > .3 && k.h > -1) K.big.push(k);
+    if (race && !W.ghost()) meet(me, k); if (k.r > .3) for (const c of cars) if (c.i && !c.off && !c.out && Math.abs(c.s - k.s) < 5) meet(c, k); }
+  if (gone) K.list = K.list.filter(k => !k.dead); };
+K.pose = () => { if (!K.list.length) { im.visible = false; return; } let n = 0; for (const k of K.list) { if (n >= N) break; m4.compose(O, k.q, k.sc); im.setMatrixAt(n++, m4.premultiply(T.frame(k.s, k.x, k.h, 0))); } im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true; };
+return K; };

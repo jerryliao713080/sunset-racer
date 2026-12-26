@@ -59,7 +59,10 @@ G.init = THREE => {
       l=dot(c,vec3(.2126,.7152,.0722));c=mix(c,l*vec3(.60,.92,1.42),uClr*.62*exp(-e*7.)*(1.-smoothstep(2.2,5.,l)));}return c;}
   vec3 skyTex(vec3 d){return skyL(d,0.);}
   // inside the mountain (uUG: how bright the tunnel lamps are): 1 where much more rock lies over a point than a car is high
-  float ugd(vec3 w){if(uUG<=0.)return 0.;vec2 u=w.xz/uSZ+.5;return max(abs(u.x-.5),abs(u.y-.5))>.499?0.:smoothstep(8.,17.,texture2D(uHT,u).r+uHB-w.y);}
+  float ugd(vec3 w){\n#ifdef NOUG\nreturn 0.;\n#endif\nif(uUG<=0.)return 0.;vec2 u=w.xz/uSZ+.5;return max(abs(u.x-.5),abs(u.y-.5))>.499?0.:smoothstep(.3,.7,textureLod(uRM,u,0.).b)*smoothstep(8.,17.,textureLod(uHT,u,0.).r+uHB-w.y);}
+  // the light a gorge sends back: less of the sky, more of the opposite wall
+  vec3 gIb(vec3 c,vec3 w){if(uUG<=0.)return c;float k=1.-smoothstep(215.,300.,w.y);return mix(c,mix(c,dot(c,vec3(.25,.45,.30))*mix(vec3(1.03,1.,.97),vec3(1.10,1.,.87),k),mix(.5,.82,k))*mix(1.35,1.,k),uDay);}
+  vec3 skyR(vec3 w){return uUG>0.?mix(vec3(1.),vec3(.92,.74,.58),uDay*(1.-smoothstep(215.,300.,w.y))):vec3(1.);}
   // high mountains: how much snow lies at a point (uSL.xy: from no snow to full snow, by height) and how much melt water runs below it (uSL.zw)
   float snowAt(vec3 w,float a){if(uSL.y<=0.)return uSnow;float n=texture2D(uNoise,w.xz/150.).r*.62+texture2D(uNoise,w.xz/19.).g*.38;return max(uSnow,smoothstep(uSL.x,uSL.y,w.y+(n-.5)*a))*(1.-ugd(w));}
   float meltAt(vec3 w){return uSL.y<=0.?1.:smoothstep(uSL.z,uSL.w,w.y)*(1.-ugd(w));}
@@ -86,7 +89,7 @@ G.init = THREE => {
     .replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;', 'float sh0 = receiveShadow ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\ndirectLight.color *= sh0;\n#ifdef USE_FOG\ngSV=min(gSV,sh0);\n{float ny=inverseTransformDirection(normal,viewMatrix).y,q=uDay*uShK*(.25+.75*smoothstep(0.,.6,ny));gAmb=mix(vec3(1.),mix(vec3(.50,.56,.68),vec3(1.),gSV),q);}\n#endif')
     .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );\n#ifdef USE_FOG\nirradiance+=lampL(vFogW+cameraPosition,inverseTransformDirection(normal,viewMatrix));\n#endif');
 
-  C.lights_fragment_maps = '#if defined( RE_IndirectDiffuse ) && defined( USE_FOG )\nirradiance*=gAmb;\n#endif\n' + C.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', 'vec3 ib0=getIBLIrradiance( geometryNormal );\n#ifdef USE_FOG\nib0*=skyO(vFogW+cameraPosition)*gAmb;\n#endif\niblIrradiance += ib0;').replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );', 'vec3 ib1=getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );\n#ifdef USE_FOG\nib1*=min(vec3(1.),skyO(vFogW+cameraPosition))*mix(vec3(1.),gAmb,.5);\n#endif\nradiance += ib1;');
+  C.lights_fragment_maps = '#if defined( RE_IndirectDiffuse ) && defined( USE_FOG )\nirradiance*=gAmb;\n#endif\n' + C.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', 'vec3 ib0=getIBLIrradiance( geometryNormal );\n#ifdef USE_FOG\nib0=gIb(ib0*skyO(vFogW+cameraPosition)*gAmb,vFogW+cameraPosition);\n#endif\niblIrradiance += ib0;').replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );', 'vec3 ib1=getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );\n#ifdef USE_FOG\nib1*=min(vec3(1.),skyO(vFogW+cameraPosition))*skyR(vFogW+cameraPosition)*mix(vec3(1.),gAmb,.5);\n#endif\nradiance += ib1;');
 
   // fresh snow settles on whatever faces the sky (SNOWK: how much a material takes)
   for (const k of ['lights_lambert_fragment', 'lights_physical_fragment']) C[k] = `#ifdef USE_FOG
@@ -105,7 +108,7 @@ G.init = THREE => {
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', C.lights_fragment_begin.replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );',
       `vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );
        vec3 wN=inverseTransformDirection(normal,viewMatrix);
-       irradiance+=3.14159*skyA(wN)*${(o.amb || 1).toFixed(2)}*skyO(vFogW+cameraPosition)${o.ao ? '*' + o.ao : ''};`));
+       irradiance+=gIb(3.14159*skyA(wN)*${(o.amb || 1).toFixed(2)}*skyO(vFogW+cameraPosition)${o.ao ? '*' + o.ao : ''},vFogW+cameraPosition);`));
     if (o.cut) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif(length(vFogW)<uCut)discard;'); // foliage between the camera and a car that has left the road
     if (o.glow) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       {vec3 V=normalize(-vFogW);float b=pow(max(dot(-V,uSun),0.),3.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.6,1.1,.45)*uDay*b*${o.glow.toFixed(2)}*sunVis(vFogW+cameraPosition);}`);

@@ -19,6 +19,7 @@
 | 比利時・斯帕 | 7.0 公里 | 2 | 百米高低差、陡上坡彎、冷杉林 |
 | 秋名山 | 4.7 公里（往復 10.1 公里） | 單程 | 依群馬縣榛名山山路的實際走向與高度重建，落差 258 公尺、五連髮夾彎；可選下坡、上坡或往復殊死戰，也能切換白天或夜晚 |
 | 武嶺 | 7.2 公里（往復 14.8 公里） | 單程 | 台14甲線真實全程：武嶺停車場（標高 3275 公尺）經昆陽到鳶峰停車場（標高 2756 公尺），中間不剪接、不縮短；山頂雪地、中段融雪濕地、下段乾地，抓地力跟著路面變；可選下坡、上坡或往復，也能切換白天或夜晚 |
+| 中橫景觀線 | 13.2 公里（往復 26.4 公里） | 單程 | 精選地標，非全程：合歡山小風口到太魯閣牌樓，十一段真實道路的彎道與坡度，用隧道相接；沿途有大禹嶺、關原加油站與雲海、碧綠神木、天祥、慈母橋、九曲洞與燕子口的半山洞、錐麓吊橋、山月吊橋、長春祠；峽谷段會有地震和落石；可選下坡、上坡或往復，也能切換白天或夜晚 |
 | 板橋 | 4.9 公里 | 2 | 板信雙子星、新北市政府、民權路、館前路、府中、文化路、捷運環狀線高架與列車；選賽道時可切換白天或夜晚；縣民大道兩處測速照相依公開的設置地點擺放 |
 | 台北信義 | 3.9 公里 | 3 | 台北 101、市政府、國父紀念館、大巨蛋 |
 | 東京夜跑 | 5.0 公里 | 2 | 東京鐵塔、增上寺、虎之門高樓群 |
@@ -39,11 +40,12 @@
   - 計時：和自己最佳成績的幽靈車比。跑完可以把挑戰連結傳給朋友，讓他追你的幽靈車。
 - **黑名單**：十位虛構對手，一對一單挑，贏了才能挑戰下一位，還會拿到新車漆。
 - **難度**：輕鬆、普通、困難、職業四級，對手的車速、失誤和用氮氣的時機都不同。
-- **遊戲設定**：街頭車流、警察、碰撞破壞、衝出賽道、慢動作、煙霧各有獨立開關，主選單和暫停時都能改。
+- **遊戲設定**：街頭車流、警察、碰撞破壞、衝出賽道、落石、慢動作、煙霧各有獨立開關，主選單和暫停時都能改。
   - 街頭車流：路上有轎車、休旅車、計程車、小貨車和公車，會煞車、閃避和按喇叭，擦車而過能集氮氣。賽車場只有同向車輛。甩尾賽、收費站和計時沒有車流。
   - 警察：一般比賽中連續被測速照相拍到，或撞車逃走，警車會追上來。
   - 碰撞破壞：車身會凹、玻璃會裂、零件會飛，只影響外觀，不影響性能。
   - 衝出賽道（預設關）：用力撞護欄會翻出去，懸崖會一路滾到谷底，海邊會落水，幾秒後拖回原地。市區街道、隧道、山壁和有人的地方不會衝出去。
+  - 落石：中橫景觀線的峽谷段會有石頭從山壁掉下來，每場比賽會有一次地震。畫面會提示靠哪一邊，另外半邊路一定是空的。計時賽不會有落石，成績才公平。
 - **路面抓地力**：車速越快抓地力越低；雨天路滑，壓到積水會打滑；雪地最滑；開上草地會減速。
 - **測速照相和甩尾區**：每條賽道都有，依車速或甩尾分數拿 1 到 3 顆星。
 - **短爆氮氣**：甩尾或跟在別人車後會集氣，集滿一格就能馬上小噴一段，和氮氣瓶分開計算。
@@ -124,6 +126,7 @@ python3 -m http.server 8000
 - `music.js`、`music/`：背景音樂播放與曲目，播到才會下載
 - `post.js`：環境光遮蔽、濕路面即時倒影、光暈、逆光、電影色調，以及累積多格畫面的去鋸齒與放大
 - `trees.js`、`tex/`：樹木和掃描材質（路面、草地、岩石、磁磚、灰泥），賽道用到才會下載
+- `quake.js`：落石和地震
 - `street.js`：街頭車流、警察、碰撞、零件飛散和慢動作
 - `crash.js`：自己的車撞壞的樣子：車頭壓扁、引擎蓋掀開飛走、輪胎脫落、騰空翻滾，以及重新上路
 - `cockpit.js`、`cabin/`：駕駛座：內裝、會轉的方向盤、即時儀表和後照鏡
@@ -147,6 +150,7 @@ python3 -m http.server 8000
 - 樹木（`tex/tr-*.js`）：以 [ez-tree](https://github.com/dgreenheck/ez-tree)（MIT 授權，見 `tex/LICENSE-ez-tree.txt`）產生，再烘焙成適合手機的版本
 - 秋名山的道路走向：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權；山形高度：[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（Mapzen／AWS 開放資料，含 NASA SRTM 與日本國土地理院資料）。路寬、路邊景物和停車場是遊戲設計，和實地不同
 - 武嶺（台14甲線）的道路走向、公路里程樁和主峰通訊塔位置：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權；山形高度：[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)。起點到終點 7.24 公里與實際里程一致，海拔依測量資料；路面加寬，幾處髮夾彎的半徑略為放大（最多偏離約 13 公尺）；電線桿的位置是推估的，樹木、建築和其他路邊景物是遊戲設計，不是實景測繪
+- 中橫景觀線（台8線、台14甲線）的道路走向、河道、橋樑、隧道與地標位置：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權；山形高度：[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)。這是精選路線：每段的彎道和坡度取自實際道路，段與段之間省略、用隧道相接，海拔落差也因此縮小；部分隧道、燕子口和九曲洞的半山洞是遊戲設計，天峰塔的位置往路邊移了約 150 公尺，路面加寬
 - 板橋、台北、東京、巴黎、舊金山的道路與建築位置、賽車場周邊建築：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權
 - 賽車場線形：[bacinger/f1-circuits](https://github.com/bacinger/f1-circuits)（MIT 授權，見 `tracks/LICENSE-circuits.txt`）
 - 高程：Mapzen Terrain Tiles（AWS Open Data）
