@@ -153,6 +153,8 @@ G.makeCars = async (n, types) => { const uniq = [...new Set(types)], got = await
   // a single extra rival of any kind (blacklist drivers); hide() empties a slot until it is placed again
   const extra = {}; C.rival = async t => extra[t.id] ||= await (async () => { const d = await G.carLoad(t.id + '-lo'), g = shell(d.g[0]), A = inst(g, 1), b = im(g, d.mat, 1), w = whiten(im(d.g[1], d.mat, 4)), p = im(d.g[2], proxM, 1); b.castShadow = false; const q = { t, b, w, p, A, k: 1, lamps: d.lamps, bm: [] }; kinds.push(q); q.b.setMatrixAt(0, z); return [q, 0]; })();
   C.hide = i => { const [q, k] = C.riv[i - 1]; q.b.setMatrixAt(k, z); q.p.setMatrixAt(k, z); for (let j = 0; j < 4; j++) q.w.setMatrixAt(k * 4 + j, z); C.blob.setMatrixAt(i, z); };
+  // models nobody drives at the moment (a blacklist driver's car after the duel) must not stay where they were last drawn
+  C.tidy = () => { for (const q of kinds) for (let k = 0; k < q.b.count; k++) { if (C.riv.some(r => r[0] == q && r[1] == k)) continue; q.b.setMatrixAt(k, z); q.p.setMatrixAt(k, z); for (let j = 0; j < 4; j++) q.w.setMatrixAt(k * 4 + j, z); if (q.bm[k]) q.bm[k].copy(z); } };
   C.color = (i, hex) => { col.set(hex); if (!i) { C.heroHex = hex; if (!C.hero) return; } const [m, k] = i ? [C.riv[i - 1][0].b, C.riv[i - 1][1]] : [C.hero.b, 0]; m.setColorAt(k, col); m.instanceColor.needsUpdate = true; };
   const slot = i => i ? [C.riv[i - 1][0].A, C.riv[i - 1][1]] : [C.hero.A, 0];
   // bonnet: 0 shut, 1 gone or swung open (drawn by its own mesh with matrix C.lidM, null = lost); crush: how far the nose is pushed in, sign = side
