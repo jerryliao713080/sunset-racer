@@ -144,6 +144,7 @@ for (const [id, km, note] of [['akina', 10.1, '下山再上山，回程會和對
   // the car park at the finish is a dark-sky park: a sky full of stars, with the Milky Way across it
   if (id == 'wuling') { N.skyline = A.skyline + `if(d.y>.02){vec3 q=normalize(d);float v=smoothstep(.02,.28,q.y),st=0.;vec3 tn=vec3(0.);for(int i=0;i<2;i++){vec3 p=q*(i==0?64.:118.),id=floor(p),f=fract(p)-.5;vec3 h=fract(sin(vec3(dot(id,vec3(12.99,78.23,37.72)),dot(id,vec3(39.35,11.14,83.16)),dot(id,vec3(73.16,52.24,9.15))))*43758.5453);float l=length(f-(h.yzx-.5)*.6),on=step(i==0?.86:.80,h.x);st=on*smoothstep(.17,.02,l)*(.25+1.6*h.y*h.y);tn+=st*mix(vec3(.72,.84,1.),vec3(1.,.86,.66),h.z);}
       float b=dot(q,normalize(vec3(.62,.30,-.72))),w=exp(-b*b*26.);vec2 u=vec2(atan(q.x,q.z)*.8,q.y);float n=texture2D(uNoise,u*.55).r*.6+texture2D(uNoise,u*1.7+.3).g*.4,dk=smoothstep(.50,.66,texture2D(uNoise,u*.9+.7).b)*exp(-b*b*150.);c+=v*(tn*(1.+1.4*w)*1.15+w*(.25+1.3*n*n)*(1.-.75*dk)*vec3(.115,.120,.165));}`; N.light = ['#a9bcff', .50]; }
+  if (id == 'cross') { N.gorgeA = [1.5, 1.3, 1.1]; N.under = .55; }
   three(N); A.night2 = N; three(A); for (const k in A.rts) A.rts[k].night2 = N; }
 G.trackById = id => { let t = G.TRACKS.find(t => t.id == id) || (/^banqiao/.test(id) && G.TRACKS.find(t => t.id == 'banqiao')) || G.TRACKS[0]; if (t.night2 && G.S && G.S.tod == 'night') t = t.night2; return t.rts ? t.rts[G.S && G.S.rt] || t : t; };
 // every course a record can belong to: each time of day and way of running it is one of its own
