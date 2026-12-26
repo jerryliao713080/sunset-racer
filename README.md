@@ -141,6 +141,7 @@ python3 -m http.server 8000
 - `tracks/lm-paris.js`：巴黎的凱旋門、大小皇宮、榮軍院與亞歷山大三世橋
 - `tracks/lm-taipei.js`：國父紀念館、臺北大巨蛋、南山廣場
 - `tracks/lm-tokyo.js`：增上寺大殿
+- `tracks/lm-sf.js`：柯伊特塔、渡輪大廈、恩典座堂、老聖瑪麗教堂、金字塔大樓與碼頭門面
 - `tracks/`：各賽道的線形、建築資料、場景、天空圖和縮圖，選到才會下載
 - `modes.js`：各種玩法、測速照相、甩尾區、短爆氮氣、黑名單、幽靈車和挑戰連結
 - `profile.js`：車手檔案和成績榜
