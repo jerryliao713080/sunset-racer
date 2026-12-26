@@ -2,6 +2,8 @@
 /* Scenery kit shared by every track: trees, grass, rails, signs, start gantry, stands, crowd, flags. A scene file decides where they go. */
 G.scenes = {};
 (() => {
+// glass that shows the sky it faces
+G.skyGlass = (o = {}) => G.lambert({ vertexColors: true, side: G.THREE.DoubleSide }, { amb: .7, fn: s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{vec3 wn=inverseTransformDirection(normalize(normal),viewMatrix),wv=normalize(vFogW);vec2 jt=texture2D(uNoise,(vFogW.xz+cameraPosition.xz)*.021+vFogW.y*.01).rg-.5;vec3 rr=reflect(wv,wn);rr.xz+=jt*.10;float up=smoothstep(-.03,.05,rr.y);rr.y=abs(rr.y)+.03;float f=${(o.f0 || .12).toFixed(2)}+.50*pow(1.-max(dot(-wv,wn),0.),3.);vec3 rf=mix(vec3(.050,.058,.056)*(.25+.75*uDay),skyA(normalize(rr))*mix(.18,.70,smoothstep(.02,.50,rr.y)),up);outgoingLight=mix(outgoingLight,rf,clamp(f,0.,.92));}\n#include <opaque_fragment>`); } });
 G.kit = D => {
 const THREE = G.THREE, T = G.T, V3 = THREE.Vector3, { clamp, lerp, ss } = G, M = G.M, r = G.rng(D.seed || 77), rr = (a, b) => a + (b - a) * r(), box = G.box, cyl = G.cyl;
 const L = T.len, N = T.n, Col = (h, v = .12) => { const c = new THREE.Color(h), k = 1 + (r() - .5) * 2 * v; return c.multiplyScalar(k); };

@@ -137,6 +137,7 @@ python3 -m http.server 8000
 - `tracks/street-tw.js`：板橋和台北的街景：騎樓招牌、機車、計程車、公車、路牌、路面標字、市民廣場
 - `tracks/landmarks-tw.js`、`tracks/metro-tw.js`、`tracks/wenhua-tw.js`、`tracks/fuzhong-tw.js`、`tracks/guanqian-tw.js`：板橋的地標、捷運環狀線、文化路、府中和館前路
 - `tracks/landmarks.js`：台北、東京、巴黎、舊金山的地標建築
+- `tracks/lm-kit.js`、`tracks/lm-paris.js`：地標共用零件（列柱、玻璃拱頂、圓頂、雕像），巴黎的凱旋門、大小皇宮、榮軍院與亞歷山大三世橋
 - `tracks/`：各賽道的線形、建築資料、場景、天空圖和縮圖，選到才會下載
 - `modes.js`：各種玩法、測速照相、甩尾區、短爆氮氣、黑名單、幽靈車和挑戰連結
 - `profile.js`：車手檔案和成績榜
