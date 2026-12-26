@@ -60,7 +60,7 @@ P.step = (c, q, dt) => { const o = c.spec, p = c.pf || G.perf(o), oDirt = o.dirt
   // Steering and a touch of the brake, in either order, starts a slide; only a brake that was already well down before the turn is
   // ordinary braking into a bend. The brake may then be let go. Letting go of the steering straightens the path at once, but the slide
   // itself hangs on for half a second, so it can be steered with taps. Steering the other way ends it (with the brake: swings it over).
-  c.turnT = q.st ? (c.turnT || 0) + dt : 0; c.brSt = q.br ? (c.brSt || 0) + dt : 0;
+  c.turnT = q.st ? (c.turnT || 0) + dt : 0; c.brSt = q.br ? (c.brSt || 0) + dt : 0; c.ped = q.br ? 1 : 0; // foot on the brake: the lamps follow the pedal, also in a slide
   if (q.br && q.st && (c.brSt < .32 || c.brOk === q.st) && c.u > 12 && !c.air) { if (c.drift !== q.st) c.ds = 0; c.drift = q.st; c.dl = HANG; c.brOk = q.st; } if (!q.br) c.brOk = 0;
   if (c.drift) { if (q.st === c.drift || q.br && !q.st) c.dl = HANG; else c.dl -= dt; if (c.dl <= 0 || q.st === -c.drift || c.u < 9) c.drift = 0; }
   c.wet += (pud - c.wet) * Math.min(1, dt * 14);
