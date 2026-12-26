@@ -145,6 +145,12 @@ python3 -m http.server 8000
 - `game.js`：駕駛、對手、鏡頭、車庫、循環賽和計分
 - `three.module.min.js`：[Three.js](https://threejs.org/) r170（MIT 授權），外部下載失敗時的備援
 
+## 授權
+
+**禁止商業使用。** 本遊戲依 [PolyForm Noncommercial License 1.0.0](LICENSE.md) 授權：可以免費遊玩、學習、修改和分享，但不可以用於商業用途；分享時要保留授權條款和 [NOTICE.md](NOTICE.md) 的著作權標示。
+
+車模、音樂、地圖資料等第三方素材沿用原作者各自的授權，範圍列在 [NOTICE.md](NOTICE.md)。
+
 ## 資料來源
 
 - 天空與材質（`tracks/sky-*.js`、`tex/`）：[Poly Haven](https://polyhaven.com/) 的實拍天空和掃描材質，CC0 公眾領域；每個檔案開頭寫有原始頁面。本遊戲重新壓縮並調整過
