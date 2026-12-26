@@ -12,21 +12,22 @@ P.k = s => lerpA(T.K, s); P.kv = s => lerpA(T.KV, s); P.slope = s => lerpA(T.TY,
 // ---------- grip ----------
 // Rubber gives less the faster it runs over the road, much less when it has to push water away, and next to nothing on top of a puddle.
 // gf(u): share of the dry grip at road speed u. puddle(s, x): 0..1, read from the same picture the road is painted with.
-const WX = D.wx || 'dry', GF = WX == 'rain' ? [.90, .69, 16, 74] : WX == 'snow' ? [.72, .60, 14, 70] : [1, .93, 38, 92];
-P.gf = u => lerp(GF[0], GF[1], ss(GF[2], GF[3], u));
+const WX = D.wx || 'dry', GS = { dry: [1, .93, 38, 92], rain: [.90, .69, 16, 74], snow: [.72, .60, 14, 70] }, gz = (q, u) => lerp(q[0], q[1], ss(q[2], q[3], u)), GF = GS[WX], SN = T.SN, WT = T.WT;
+// on a pass the answer also depends on where: snow, melt water and dry road each have their share at course position s
+P.gf = SN ? (u, s) => { const i = T.i(s), a = SN[i], b = WT[i]; return (1 - a - b) * gz(GS.dry, u) + a * gz(GS.snow, u) + b * gz(GS.rain, u); } : u => gz(GF, u);
 { const w = D.road && D.road.wet, w0 = w ? +w[0] : 9, w1 = w ? +w[1] : 10, q = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
-  P.puddle = (s, x) => { if (WX != 'rain') return 0; const ao = Math.abs(x); if (ao > 7.5) return 0; T.at(s, x, V); const v = G.nz(V.x / 61, V.z / 61, 0) * .75 + G.nz(V.x / 9, V.z / 9, 0) * .33 + .06 * ss(4, 7, ao); return ss(.82, 1, ss(w0, w1, v)); }; }
+  P.puddle = (s, x) => { const wt = WT ? WT[T.i(s)] : WX == 'rain' ? 1 : 0; if (wt < .05) return 0; const ao = Math.abs(x); if (ao > 7.5) return 0; T.at(s, x, V); const v = G.nz(V.x / 61, V.z / 61, 0) * .75 + G.nz(V.x / 9, V.z / 9, 0) * .33 + .06 * ss(4, 7, ao); return wt * ss(.82, 1, ss(w0, w1, v)); }; }
 
 // ---------- how fast can each metre of road be taken? (used by rivals, brake assist and the corner sign) ----------
 { const n = T.n, C = P.CORNER = new Float32Array(n), V = P.PLAN = new Float32Array(n), MAX = 92;
-  for (let i = 0; i < n; i++) { const k = Math.abs(T.K[i]), bk = Math.sin(T.bank(k)); let v = 42; for (let q = 0; q < 4; q++) { const mu = P.MU * .90 * P.gf(v), den = k - mu * (P.AERO + Math.min(T.KC[i], 0) * Math.min(1, .2 + k * 90)); v = (v + Math.min(MAX, den > 1e-4 ? Math.sqrt((mu * g + g * bk) / den) : MAX)) / 2; } C[i] = v; }
-  V.set(C); for (let i = 2 * n - 1; i >= 0; i--) { const a = i % n, b = (a + 1) % n, v = V[b], dec = 11.5 * Math.min(1, P.MU / 1.9) * P.gf(v) + P.MU * P.gf(v) * .45 * P.AERO * v * v + P.DRAG * v * v + g * T.TY[a]; V[a] = Math.min(V[a], Math.sqrt(v * v + 2 * dec * T.ds)); } }
+  for (let i = 0; i < n; i++) { const k = Math.abs(T.K[i]), bk = Math.sin(T.bank(k)); let v = 42; for (let q = 0; q < 4; q++) { const mu = P.MU * .90 * P.gf(v, i * T.ds), den = k - mu * (P.AERO + Math.min(T.KC[i], 0) * Math.min(1, .2 + k * 90)); v = (v + Math.min(MAX, den > 1e-4 ? Math.sqrt((mu * g + g * bk) / den) : MAX)) / 2; } C[i] = v; }
+  V.set(C); for (let i = 2 * n - 1; i >= 0; i--) { const a = i % n, b = (a + 1) % n, v = V[b], dec = 11.5 * Math.min(1, P.MU / 1.9) * P.gf(v, a * T.ds) + P.MU * P.gf(v, a * T.ds) * .45 * P.AERO * v * v + P.DRAG * v * v + g * T.TY[a]; V[a] = Math.min(V[a], Math.sqrt(v * v + 2 * dec * T.ds)); } }
 P.plan = s => lerpA(P.PLAN, s);
 // The brake helper has its own table: the pace the player's car can really carry, taking the bend a little wide-tight-wide
 // (curvature averaged over the few metres a driver uses to open it up), and the point where it has to start slowing for it.
-{ const n = T.n, C = P.HC = new Float32Array(n), V = P.HV = new Float32Array(n), W = Math.round(13 / T.ds), gr = Math.min(1, P.MU / 1.9); P.HD = u => 12.5 * gr * P.gf(u);
-  for (let i = 0; i < n; i++) { let k = 0; for (let j = -W; j <= W; j++) k += Math.abs(T.K[(i + j + n) % n]); k /= 2 * W + 1; const bk = Math.sin(T.bank(k)), U = v => { const mu = P.MU * 1.04 * P.gf(v), den = k - mu * (P.AERO + Math.min(T.KC[i], 0) * Math.min(1, .2 + k * 90)); return (v + Math.min(92, den > 1e-4 ? Math.sqrt((mu * g + g * bk) / den) : 92)) / 2; }; C[i] = U(U(U(U(U(42))))); }
-  V.set(C); for (let i = 2 * n - 1; i >= 0; i--) { const a = i % n, v = V[(a + 1) % n]; V[a] = Math.min(V[a], Math.sqrt(v * v + 2 * (P.HD(v) + P.DRAG * v * v + g * T.TY[a]) * T.ds)); } }
+{ const n = T.n, C = P.HC = new Float32Array(n), V = P.HV = new Float32Array(n), W = Math.round(13 / T.ds), gr = Math.min(1, P.MU / 1.9); P.HD = (u, s) => 12.5 * gr * P.gf(u, s);
+  for (let i = 0; i < n; i++) { let k = 0; for (let j = -W; j <= W; j++) k += Math.abs(T.K[(i + j + n) % n]); k /= 2 * W + 1; const bk = Math.sin(T.bank(k)), U = v => { const mu = P.MU * 1.04 * P.gf(v, i * T.ds), den = k - mu * (P.AERO + Math.min(T.KC[i], 0) * Math.min(1, .2 + k * 90)); return (v + Math.min(92, den > 1e-4 ? Math.sqrt((mu * g + g * bk) / den) : 92)) / 2; }; C[i] = U(U(U(U(U(42))))); }
+  V.set(C); for (let i = 2 * n - 1; i >= 0; i--) { const a = i % n, v = V[(a + 1) % n]; V[a] = Math.min(V[a], Math.sqrt(v * v + 2 * (P.HD(v, a * T.ds) + P.DRAG * v * v + g * T.TY[a]) * T.ds)); } }
 // where the bend is about to open up it already answers with the pace of the way out, so the car is let go before the exit, not after it
 P.help = (s, u, c) => Math.max(lerpA(P.HV, s + u * .05), lerpA(P.HV, s + u * .34)) * (P.hx || 1.04) * Math.sqrt(c && c.pf ? c.pf.mu : 1);
 
@@ -64,10 +65,10 @@ P.step = (c, q, dt) => { const o = c.spec, p = c.pf || G.perf(o), oDirt = o.dirt
   if (c.drift) { if (q.st === c.drift || q.br && !q.st) c.dl = HANG; else c.dl -= dt; if (c.dl <= 0 || q.st === -c.drift || c.u < 9) c.drift = 0; }
   c.wet += (pud - c.wet) * Math.min(1, dt * 14);
   for (let i = 0; i < n; i++) { const k = P.k(c.s), slope = P.slope(c.s), gb = c.air ? 0 : g * Math.sin(T.bank(k)), u = c.u, uu = Math.max(u, 4.5), aero = P.AERO * u * u;
-    P.body(c, u, c.ax, c.ay, h); const N = c.N, off = Math.abs(c.x) > 8.5, gf = P.gf(u) * (1 - .34 * c.wet * ss(17, 48, u)), gut = c.gut = D.gut && !c.air && Math.abs(c.x) > 6.3 && Math.abs(c.x) < 7.9 && k * c.x > .05 && u > 12 ? 1 : 0, mu = P.MU * p.mu * (q.auto ? 1 : sG) * (off ? 1 - .34 * oDirt : gf) * (1 + .11 * gut), Gx = mu * N + 1e-6, beta = Math.atan2(c.w, uu);
+    P.body(c, u, c.ax, c.ay, h); const N = c.N, off = Math.abs(c.x) > 8.5, gf = P.gf(u, c.s) * (1 - .34 * c.wet * ss(17, 48, u)), gut = c.gut = D.gut && !c.air && Math.abs(c.x) > 6.3 && Math.abs(c.x) < 7.9 && k * c.x > .05 && u > 12 ? 1 : 0, mu = P.MU * p.mu * (q.auto ? 1 : sG) * (off ? 1 - .34 * oDirt : gf) * (1 + .11 * gut), Gx = mu * N + 1e-6, beta = Math.atan2(c.w, uu);
     // pedals: automatic throttle, optional brake helper
     let thr = 1, bk = q.br && !c.drift ? 1 : q.br ? .10 : 0; if (c.drift) c.ds += clamp((q.st === c.drift ? 1 : 0) - c.ds, -h / .13, h / .09); if (q.auto) { const tg = Math.min(27, P.plan(c.s) * .9); thr = u < tg ? .35 : 0; if (u > tg + 3) bk = clamp((u - tg) * .1, .4, .9); } else if (q.assist && !c.drift) { // helper: only what the bend needs, and off the brake the moment the speed fits. 1 = light, 2 = careful
-      const x = u / (P.help(c.s, u, c) * (q.assist === 2 ? .91 : 1)); thr *= 1 - ss(.985, 1.01, x); bk = Math.max(bk, clamp((x - .995) / .03, 0, 1.25) * P.HD(u) / (Gx * .90)); } else if (q.assist && c.drift) { const x = u / (P.help(c.s, u, c) * 1.03); thr *= 1 - ss(1, 1.08, x); bk = Math.max(bk, clamp((x - 1.02) / .12, 0, .42)); } // sliding too fast for the bend: a little less, never a stab
+      const x = u / (P.help(c.s, u, c) * (q.assist === 2 ? .91 : 1)); thr *= 1 - ss(.985, 1.01, x); bk = Math.max(bk, clamp((x - .995) / .03, 0, 1.25) * P.HD(u, c.s) / (Gx * .90)); } else if (q.assist && c.drift) { const x = u / (P.help(c.s, u, c) * 1.03); thr *= 1 - ss(1, 1.08, x); bk = Math.max(bk, clamp((x - 1.02) / .12, 0, .42)); } // sliding too fast for the bend: a little less, never a stab
     bk = Math.min(bk, 1.15); // light over a crest there is nothing to brake with
     if (bk > .02) thr *= c.drift ? .5 : 0;
     if (c.hurt > 0) { c.hurt -= h; thr *= .12; } c.jolt *= 1 - 3 * h;

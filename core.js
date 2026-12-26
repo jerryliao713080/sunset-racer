@@ -20,17 +20,17 @@ G.init = THREE => {
   const v3 = (a, b, c) => new THREE.Vector3(a, b, c), blk = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blk.needsUpdate = true;
   G.sun = v3(0, 1, 0); G.world = new THREE.Group(); G.scene.add(G.world); G.blk = blk;
   G.U = { uShK: { value: 0 }, uTime: { value: 0 }, uSun: { value: G.sun }, uSunAz: { value: 0 }, uHT: { value: blk }, uNoise: { value: null }, uSky: { value: null }, uSZ: { value: 1536 }, uSkyK: { value: 4 }, uFog: { value: .00068 }, uFogS: { value: v3(1, .5, .2) }, uAmb0: { value: v3(.2, .17, .15) }, uAmb1: { value: v3(.4, .5, .72) },
-    uDisc: { value: v3(34, 24, 13) }, uDay: { value: 1 }, uBS: { value: 0 }, uEm: { value: 1 }, uGrey: { value: 0 }, uClr: { value: 0 }, uSnow: { value: 0 }, uLM: { value: blk }, uLS: { value: blk }, uRM: { value: blk }, uHead: { value: new THREE.Vector4() }, uHeadD: { value: v3(0, 0, 1) },
+    uDisc: { value: v3(34, 24, 13) }, uDay: { value: 1 }, uBS: { value: 0 }, uEm: { value: 1 }, uGrey: { value: 0 }, uClr: { value: 0 }, uSnow: { value: 0 }, uHB: { value: 0 }, uSL: { value: new THREE.Vector4() }, uLM: { value: blk }, uLS: { value: blk }, uRM: { value: blk }, uHead: { value: new THREE.Vector4() }, uHeadD: { value: v3(0, 0, 1) },
     uSH: { value: Array.from({ length: 9 }, () => v3(0, 0, 0)) }, uBn: { value: v3(0, 0, 0) }, uSunR: { value: new THREE.Vector2(1, 0) }, uFS: { value: null }, uFM: { value: new THREE.Matrix4() }, uFQ: { value: new THREE.Vector4(0, 0, 0, 0) }, uNS: { value: new THREE.Vector4() }, uLX: { value: v3(1, 0, 0) }, uLY: { value: v3(0, 0, 1) },
     uTA: { value: null }, uTN: { value: null }, uLi: { value: new Float32Array(15) }, uTD: { value: 62 }, uPr: { value: null }, uPK: { value: 0 } };
   // look of one track: sun, sky exposure, haze, ambient light
-  G.setLook = D => { const U = G.U, el = D.sun[1] * Math.PI / 180; G.sunAz = D.sun[0]; G.sun.set(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el)); G.SZ = D.SZ; U.uShK.value = D.night ? 0 : G.ss(1.4, 3.8, D.light[1]); U.uSunAz.value = G.sunAz; U.uSZ.value = D.SZ; const SK = window.SKY[D.sky], sg = D.skyG || 1, amb = D.night || D.grey ? 1 : .80; U.uSkyK.value = SK.k * sg; SK.sh.forEach((c, i) => U.uSH.value[i].set(...c).multiplyScalar(sg * amb)); U.uBn.value.set(...D.bounce.match(/[\d.]+/g).slice(1).map(Number)); U.uSunR.value.set(Math.cos(G.sunAz), Math.sin(G.sunAz)); U.uFQ.value.set(0, 0, 0, 0); U.uFog.value = D.fog; U.uFogS.value.set(...D.fogS); U.uAmb0.value.set(...D.amb0); U.uAmb1.value.set(...D.amb1); U.uDisc.value.set(...D.disc); U.uDay.value = D.night ? 0 : 1; U.uBS.value = 0; U.uEm.value = D.em ?? 1; U.uGrey.value = D.grey || 0; U.uClr.value = D.night || D.wx ? 0 : D.clr ?? 1; U.uSnow.value = D.snowy || 0; U.uLM.value = U.uLS.value = U.uRM.value = blk; G.light.color.set(D.light[0]); G.light.intensity = D.light[1] * (D.night || D.grey ? 1 : 1.32); G.light.castShadow = !D.night; };
+  G.setLook = D => { const U = G.U, el = D.sun[1] * Math.PI / 180; G.sunAz = D.sun[0]; G.sun.set(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el)); G.SZ = D.SZ; U.uShK.value = D.night ? 0 : G.ss(1.4, 3.8, D.light[1]); U.uSunAz.value = G.sunAz; U.uSZ.value = D.SZ; const SK = window.SKY[D.sky], sg = D.skyG || 1, amb = D.night || D.grey ? 1 : .80; U.uSkyK.value = SK.k * sg; SK.sh.forEach((c, i) => U.uSH.value[i].set(...c).multiplyScalar(sg * amb)); U.uBn.value.set(...D.bounce.match(/[\d.]+/g).slice(1).map(Number)); U.uSunR.value.set(Math.cos(G.sunAz), Math.sin(G.sunAz)); U.uFQ.value.set(0, 0, 0, 0); U.uFog.value = D.fog; U.uFogS.value.set(...D.fogS); U.uAmb0.value.set(...D.amb0); U.uAmb1.value.set(...D.amb1); U.uDisc.value.set(...D.disc); U.uDay.value = D.night ? 0 : 1; U.uBS.value = 0; U.uEm.value = D.em ?? 1; U.uGrey.value = D.grey || 0; U.uClr.value = D.night || D.wx ? 0 : D.clr ?? 1; U.uSnow.value = D.snowy || 0; U.uHB.value = D.hb || 0; { const a = D.alp || [0, 0, 0, 0]; U.uSL.value.set(a[0], a[1], D.wx ? -9e3 : a[2], D.wx ? -8e3 : a[3]); } U.uLM.value = U.uLS.value = U.uRM.value = blk; G.light.color.set(D.light[0]); G.light.intensity = D.light[1] * (D.night || D.grey ? 1 : 1.32); G.light.castShadow = !D.night; };
   // throw away everything that belongs to the current track
   G.clear = () => { const seen = new Set(), drop = o => { if (o && !seen.has(o)) { seen.add(o); o.dispose?.(); } }; G.world.traverse(o => { if (o.geometry) drop(o.geometry); for (const m of [o.material].flat()) if (m) { if (m.map) drop(m.map); if (m.emissiveMap) drop(m.emissiveMap); drop(m); } if (o.isInstancedMesh) drop(o); }); G.world.clear(); G.trash.splice(0).forEach(drop); G.lawn = null; G.lod.length = 0; G.anim.length = 0; };
 
   const C = THREE.ShaderChunk; C.map_fragment = C.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -.6 )'); // the frames are gathered into a larger picture, so pictures may be read a little sharper
   G.GLSL = `
-  uniform float uShK,uTime,uSunAz,uSZ,uSkyK,uFog,uDay,uBS,uEm,uGrey,uSnow,uClr;uniform vec3 uSun,uFogS,uAmb0,uAmb1,uDisc,uHeadD;uniform vec4 uHead,uFQ,uNS;uniform sampler2D uHT,uNoise,uSky,uLM,uLS,uRM;uniform vec3 uSH[9],uBn,uLX,uLY;uniform vec2 uSunR;uniform mat4 uFM;uniform highp sampler2DShadow uFS;uniform highp sampler2DArray uTA,uTN;uniform float uLi[15];
+  uniform float uShK,uTime,uSunAz,uSZ,uSkyK,uFog,uDay,uBS,uEm,uGrey,uSnow,uClr,uHB;uniform vec4 uSL;uniform vec3 uSun,uFogS,uAmb0,uAmb1,uDisc,uHeadD;uniform vec4 uHead,uFQ,uNS;uniform sampler2D uHT,uNoise,uSky,uLM,uLS,uRM;uniform vec3 uSH[9],uBn,uLX,uLY;uniform vec2 uSunR;uniform mat4 uFM;uniform highp sampler2DShadow uFS;uniform highp sampler2DArray uTA,uTN;uniform float uLi[15];
   // light arriving from the whole photographed sky for a surface facing n, plus what the ground throws back
   vec3 skyA(vec3 w){vec3 n=vec3(w.x*uSunR.x-w.z*uSunR.y,w.y,w.z*uSunR.x+w.x*uSunR.y);return max(uSH[0]*.282095+(uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x)*.488603+(uSH[4]*n.x*n.y+uSH[5]*n.y*n.z+uSH[7]*n.x*n.z)*1.092548+uSH[6]*.315392*(3.*n.z*n.z-1.)+uSH[8]*.546274*(n.x*n.x-n.y*n.y),vec3(0.))+uBn*(.5-.5*n.y);}
   // scanned materials: colour detail around 1, tangent normal + roughness
@@ -58,19 +58,22 @@ G.init = THREE => {
     if(uClr>0.){float l=dot(c,vec3(.2126,.7152,.0722)),m=clamp((c.b-c.r)/max(c.b,.001)*1.5,0.,1.)*uClr;c=max(mix(vec3(l),c,1.+.45*m),0.)*mix(vec3(1.),vec3(.60,.80,.98),m);
       l=dot(c,vec3(.2126,.7152,.0722));c=mix(c,l*vec3(.60,.92,1.42),uClr*.62*exp(-e*7.)*(1.-smoothstep(2.2,5.,l)));}return c;}
   vec3 skyTex(vec3 d){return skyL(d,0.);}
+  // high mountains: how much snow lies at a point (uSL.xy: from no snow to full snow, by height) and how much melt water runs below it (uSL.zw)
+  float snowAt(vec3 w,float a){if(uSL.y<=0.)return uSnow;float n=texture2D(uNoise,w.xz/150.).r*.62+texture2D(uNoise,w.xz/19.).g*.38;return max(uSnow,smoothstep(uSL.x,uSL.y,w.y+(n-.5)*a));}
+  float meltAt(vec3 w){return uSL.y<=0.?1.:smoothstep(uSL.z,uSL.w,w.y);}
   float gSV=1.;vec3 gAmb=vec3(1.); // shade also loses the bright sky around the sun
-  float sunVis(vec3 w){vec2 u=w.xz/uSZ+.5;float s=texture2D(uHT,u).g;float v=smoothstep(-4.,4.,w.y-s+1.);if(max(abs(u.x-.5),abs(u.y-.5))>.499)v=1.;else
+  float sunVis(vec3 w){vec2 u=w.xz/uSZ+.5;float s=texture2D(uHT,u).g+uHB;float v=smoothstep(-4.,4.,w.y-s+1.);if(max(abs(u.x-.5),abs(u.y-.5))>.499)v=1.;else
 {float nw=nearW(w);if(nw<.999)v*=mix(farS(w),1.,nw);}
     float cl=texture2D(uNoise,w.xz/1500.+uTime*.0025).r;return v*mix(.72,1.,smoothstep(.36,.46,cl));}
   // how much sky a point between buildings can see
-  vec3 skyO(vec3 w){if(uBS<.5)return vec3(1.);vec2 u=w.xz/uSZ+.5;float k=min(1.,texture2D(uLS,u).g*2.3)*exp(-max(w.y-texture2D(uHT,u).r,0.)/26.);if(max(abs(u.x-.5),abs(u.y-.5))>.499)k=.4;return 1.10-k*vec3(.52,.60,.70);}
+  vec3 skyO(vec3 w){if(uBS<.5)return vec3(1.);vec2 u=w.xz/uSZ+.5;float k=min(1.,texture2D(uLS,u).g*2.3)*exp(-max(w.y-uHB-texture2D(uHT,u).r,0.)/26.);if(max(abs(u.x-.5),abs(u.y-.5))>.499)k=.4;return 1.10-k*vec3(.52,.60,.70);}
   vec3 fogMix(vec3 c,vec3 w){float d=length(w);vec3 v=w/max(d,.001);float f=1.-exp(-pow(d*uFog,1.35));
     float s=max(dot(v,uSun),0.);vec3 fc=skyL(vec3(v.x,.035,v.z),5.5)*.92+uFogS*pow(s,10.)*.35;return mix(c,fc,f);}
   // night: street light and shop light from a baked map, plus the player's headlamps
-  vec3 lampL(vec3 w,vec3 n){if(uDay>.5)return vec3(0.);vec2 u=w.xz/uSZ+.5;vec3 c=texture2D(uLM,u).rgb;c*=c*8.5;float h=max(w.y-texture2D(uHT,u).r-.6,0.);c*=exp(-h*.115)*(.40+.60*clamp(n.y*.7+.4,0.,1.));
+  vec3 lampL(vec3 w,vec3 n){if(uDay>.5)return vec3(0.);vec2 u=w.xz/uSZ+.5;vec3 c=texture2D(uLM,u).rgb;c*=c*8.5;float h=max(w.y-uHB-texture2D(uHT,u).r-.6,0.);c*=exp(-h*.115)*(.40+.60*clamp(n.y*.7+.4,0.,1.));
     vec3 d=w-uHead.xyz;float l=max(length(d),.6);d/=l;float k=dot(d,uHeadD);c+=uHead.w*vec3(1.,.95,.84)*(smoothstep(.900,.997,k)+.30*smoothstep(.70,.95,k))*(max(dot(n,-d),0.)*1.6+.10+.34*step(1.5,uHead.w)*max(n.y,0.))*46./(l+7.)*smoothstep(75.,20.,l);return c;}
   // what a glossy surface sees when its reflection reaches lamp height
-  vec3 lampR(vec3 w,vec3 r){if(uDay>.5||r.y<.05)return vec3(0.);float t=(8.6-(w.y-texture2D(uHT,w.xz/uSZ+.5).r))/r.y;if(t<0.||t>85.)return vec3(0.);vec3 c=texture2D(uLS,(w.xz+r.xz*t)/uSZ+.5).rgb;return c*c*(1.-t/85.);}
+  vec3 lampR(vec3 w,vec3 r){if(uDay>.5||r.y<.05)return vec3(0.);float t=(8.6-(w.y-uHB-texture2D(uHT,w.xz/uSZ+.5).r))/r.y;if(t<0.||t>85.)return vec3(0.);vec3 c=texture2D(uLS,(w.xz+r.xz*t)/uSZ+.5).rgb;return c*c*(1.-t/85.);}
   `;
   C.fog_pars_vertex = `#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif`;
   C.fog_vertex = `#ifdef USE_FOG\nvFogW=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif`;
@@ -88,7 +91,7 @@ G.init = THREE => {
   #ifndef SNOWK
   #define SNOWK 1.
   #endif
-  if(uSnow>0.){vec3 sN=inverseTransformDirection(normal,viewMatrix),sW=vFogW+cameraPosition;float sn=texture2D(uNoise,sW.xz/23.).g*.6+texture2D(uNoise,sW.xz/3.7).g*.4;float sk=clamp((SNOWK)*uSnow*smoothstep(.30,.72,sN.y+(sn-.5)*.5),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88)*(.84+.3*sn),sk);}
+  {vec3 sW=vFogW+cameraPosition;float sA=snowAt(sW,46.);if(sA>.003){vec3 sN=inverseTransformDirection(normal,viewMatrix);float sn=texture2D(uNoise,sW.xz/23.).g*.6+texture2D(uNoise,sW.xz/3.7).g*.4;float sk=clamp((SNOWK)*sA*smoothstep(.30,.72,sN.y+(sn-.5)*.5),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88)*(.84+.3*sn),sk);}}
   #endif
 ` + C[k];
 

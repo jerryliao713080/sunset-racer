@@ -2,7 +2,7 @@
 /* Seasons: the cups, their stops, points and results, and the world map that shows how far the season has come.
    Also hands the map to the story (G.worldMap). */
 // where each circuit is on the map picture (1000 wide, cut from Spain eastward to the American west) and which country it is in
-G.AT = { island: [514, 233, '台灣・離島'], banqiao: [513, 225, '台灣・新北'], taipei: [515, 224, '台灣・台北'], tokyo: [577, 184, '日本・東京'], akina: [574, 180, '日本・群馬'], sepang: [445.5, 303, '馬來西亞'], barcelona: [101, 160, '西班牙'], mugello: [133, 150, '義大利・托斯卡尼'], monza: [125.5, 143, '義大利・倫巴底'], paris: [101.4, 129, '法國'], spa: [114, 122, '比利時'], sf: [915.5, 175.5, '美國・加州'], canyon: [955, 180, '美國・亞利桑那'] };
+G.AT = { island: [514, 233, '台灣・離島'], banqiao: [513, 225, '台灣・新北'], taipei: [515, 224, '台灣・台北'], tokyo: [577, 184, '日本・東京'], akina: [574, 180, '日本・群馬'], wuling: [512.5, 228, '台灣・南投'], sepang: [445.5, 303, '馬來西亞'], barcelona: [101, 160, '西班牙'], mugello: [133, 150, '義大利・托斯卡尼'], monza: [125.5, 143, '義大利・倫巴底'], paris: [101.4, 129, '法國'], spa: [114, 122, '比利時'], sf: [915.5, 175.5, '美國・加州'], canyon: [955, 180, '美國・亞利桑那'] };
 G.shortName = t => t.name.replace(/.*・/, '');
 G.trackArt = t => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${t.path}"/></svg>`;
 
@@ -30,8 +30,8 @@ G.worldMap = (el, X = {}) => {
 
 /* The cups. A stop is a circuit, with its own weather or time of day after the colon. */
 G.CUPS = [
-  { id: 'world', n: '世界大賽', s: '世界', r: ['island', 'taipei:rain', 'sepang', 'barcelona', 'mugello', 'monza', 'spa:rain', 'paris:snow', 'tokyo', 'akina:night', 'sf', 'canyon', 'banqiao:night'] },
-  { id: 'tw', n: '台灣盃', s: '台灣', r: ['island', 'banqiao', 'taipei'] }, { id: 'city', n: '世界城市盃', s: '城市', r: ['taipei', 'tokyo', 'paris', 'sf'] },
+  { id: 'world', n: '世界大賽', s: '世界', r: ['island', 'taipei:rain', 'sepang', 'barcelona', 'mugello', 'monza', 'spa:rain', 'paris:snow', 'tokyo', 'akina:night', 'sf', 'canyon', 'wuling', 'banqiao:night'] },
+  { id: 'tw', n: '台灣盃', s: '台灣', r: ['island', 'banqiao', 'taipei', 'wuling'] }, { id: 'city', n: '世界城市盃', s: '城市', r: ['taipei', 'tokyo', 'paris', 'sf'] },
   { id: 'circ', n: '國際賽車場盃', s: '賽車場', r: ['monza', 'sepang', 'mugello', 'barcelona', 'spa'] }, { id: 'mix', n: '綜合盃', s: '綜合', r: ['island', 'monza', 'sepang', 'banqiao'] }];
 G.PTS = [25, 18, 15, 12, 10, 8, 6, 4];
 G.makeSeason = X => {

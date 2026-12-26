@@ -41,7 +41,9 @@ T.at = (s, o, pos, tan, right, up) => { o *= W; const f0 = s / T.ds, a0 = Math.f
 const _p = new V3(), _t = new V3(), _r = new V3(), _u = new V3(), _l = new V3();
 T.frame = (s, o, dy = 0, yaw = 0, level) => { T.at(s, o, _p, _t, _r, _u); if (level) { _u.set(0, 1, 0); _t.y = 0; _t.normalize(); } _l.crossVectors(_u, _t).normalize(); const m = new THREE.Matrix4().makeBasis(_l, _u, _t).setPosition(_p.x + _u.x * dy, _p.y + _u.y * dy, _p.z + _u.z * dy); if (yaw) m.multiply(G.M(0, 0, 0, 0, yaw)); return m; };
 const IX = T.lots ? Int32Array.from({ length: Math.ceil((T.lots[0][1] - T.lots[1][0] + T.len) / T.ds / NS) }, (_, q) => ((Math.round((T.lots[1][0] - T.len) / T.ds) + q * NS) % N + N) % N) : Int32Array.from({ length: Math.ceil(N / NS) }, (_, q) => q * NS); // one half and both turning places are enough
-T.near = (x, z) => { let bi = 0, bd = 1e12; for (const i of IX) { const d = (T.X[i] - x) ** 2 + (T.Z[i] - z) ** 2; if (d < bd) { bd = d; bi = i; } }
+const GC = 48, GW = Math.ceil(G.SZ / GC), GX = new Array(GW * GW), nearList = (x, z) => { const a = Math.floor((x + G.SZ / 2) / GC), b = Math.floor((z + G.SZ / 2) / GC); if (a < 0 || b < 0 || a >= GW || b >= GW) return IX; const k = b * GW + a; if (GX[k]) return GX[k];
+  const cx = (a + .5) * GC - G.SZ / 2, cz = (b + .5) * GC - G.SZ / 2, D = Float32Array.from(IX, i => Math.hypot(T.X[i] - cx, T.Z[i] - cz)); let m = 1e9; for (const v of D) m = Math.min(m, v); return GX[k] = IX.filter((_, q) => D[q] <= m + GC * 1.4143 + 26); }; // 26 m more, so that cut() below finds the second nearest leg in the same list
+T.near = (x, z) => { let bi = 0, bd = 1e12; for (const i of nearList(x, z)) { const d = (T.X[i] - x) ** 2 + (T.Z[i] - z) ** 2; if (d < bd) { bd = d; bi = i; } }
   let c = bi; for (let j = -NS; j <= NS; j++) { const i = (bi + j + N) % N, d = (T.X[i] - x) ** 2 + (T.Z[i] - z) ** 2; if (d < bd) { bd = d; c = i; } }
   return { i: c, o: (x - T.X[c]) * -T.TZ[c] + (z - T.Z[c]) * T.TX[c], d: Math.sqrt(bd) }; };
 const sOf = T.sOf = (x, z) => T.near(x, z).i * T.ds, none = [-1e9, -1e9];
@@ -57,8 +59,16 @@ T.inR = (s, r, pad = 0) => s > r[0] - pad && s < r[1] + pad;
   for (let i = 0; i < N; i++) TY[i] = (Y[(i + 1) % N] - Y[(i - 1 + N) % N]) / (2 * T.ds); for (let i = 0; i < N; i++) { const a = (i + 3) % N, b = (i - 3 + N) % N; KV[i] = (TY[a] - TY[b]) / (6 * T.ds); }
   T.KC = KV; if (T.jumps.length) { T.KC = KV.slice(); for (const j of T.jumps) for (let i = 0; i < N; i++) { let d = i * T.ds - j; d -= Math.round(d / L) * L; if (d > -70 && d < 150) T.KC[i] = 0; } } } // what drivers slow down for: nobody lifts for a ramp
 
+// ---------- what lies on the road ----------
+// D.alp: a pass with snow on top, melt water below it and dry road further down, told apart by height. Weather chosen by the player comes on top.
+{ const a = D.alp; if (a && D.wx != 'snow') { T.SN = Float32Array.from(T.Y, y => .92 * ss(a[0], a[1], y)); T.WT = Float32Array.from(T.Y, (y, i) => (1 - T.SN[i]) * (D.wx ? 1 : ss(a[2], a[3], y))); } T.sfc = s => { if (!T.SN) return D.wx || ''; const i = T.i(s); return T.SN[i] > .45 ? 'snow' : T.WT[i] > .45 ? 'rain' : ''; };
+  // how much slower the course is than a dry one for the drivers in the other cars
+  const m = A => A.reduce((p, q) => p + q, 0) / N; T.wk = T.SN ? m(T.SN) * .035 + m(T.WT) * .065 : D.wx == 'rain' ? .065 : D.wx == 'snow' ? .035 : 0;
+  // real height above the sea, for the read-out: every 50 m of road, the same on both halves
+  if (DT.alt) { const q = DT.alt, A = new Float32Array(N); for (let m = 0; m <= T.road; m += T.ds / 2) { const u = Math.min(m / 50, q.length - 1.001), k = u | 0, a = lerp(q[k], q[k + 1], u - k), s = T.bs(m); A[T.i(s)] = A[T.i(T.mir(s, 0))] = a; } for (let k = 0, v = q[0]; k < N * 2; k++) { if (A[k % N]) v = A[k % N]; else if (k >= N) A[k % N] = v; } T.alt = s => A[T.i(s)]; } }
+
 // ---------- terrain ----------
-const SZ = G.SZ, GN = 384, CS = SZ / GN, H = new Float32Array((GN + 1) ** 2);
+const SZ = G.SZ, GN = D.gn || 384, CS = SZ / GN, H = new Float32Array((GN + 1) ** 2);
 const island = (x, z) => { const q = T.near(x, z), i = q.i, ry = T.Y[i], s = i * T.ds, ad = q.d, inside = q.o > 0, bk = -clamp(q.o, -10, 10) * Math.tan(T.bank(T.K[i]));
   const n1 = fbm(x * .006 + 9, z * .006 + 4, 5), n2 = fbm(x * .03 + 3, z * .03, 3); let h;
   if (inside) { const r = ss(14, 150, ad), ridge = 1 - Math.abs(fbm(x * .0052 + 40, z * .0052 + 17, 5) * 2 - 1); const base = lerp(ry, 24, ss(10, 110, ad));
@@ -78,8 +88,10 @@ T.pads = (T.lots || []).map(([a, b]) => { let x = 0, z = 0, n = 0; for (let s = 
 const inLot = i => T.lots.some(([a, b]) => { let d = i * T.ds - (a + b) / 2; d -= Math.round(d / T.len) * T.len; return Math.abs(d) < (b - a) / 2; });
 // the survey is coarse: put back the cut bank above the road and the drop below it, fading out half-way to the next leg of a hairpin
 const CR = D.hill && Float32Array.from({ length: N }, (_, i) => { const e = (o) => land(T.X[i] - T.TZ[i] * o, T.Z[i] + T.TX[i] * o); return clamp((e(26) - e(-26)) / 52, -.42, .42); }); if (CR) { const b = CR.slice(); for (let i = 0; i < N; i++) { let s = 0; for (let j = -12; j <= 12; j++) s += b[(i + j + N) % N]; CR[i] = s / 25; } }
-const cut = (x, z, q) => { let e = 1e9; for (const i of IX) { let j = Math.abs(i - q.i); j = Math.min(j, N - j); if (j > 34 && j < N - 34) e = Math.min(e, (T.X[i] - x) ** 2 + (T.Z[i] - z) ** 2); } const w = ss(0, 11, (Math.sqrt(e) - q.d) / 2); return Math.sign(q.o) * CR[q.i] * 25 * w * ss(EDGE + .4, EDGE + 7, q.d) * (1 - ss(26, 78, q.d)); };
-const hill = D.hill && ((x, z) => { const q = T.near(x, z), d = q.d, ry = T.Y[q.i], bk = -clamp(q.o, -EDGE, EDGE) * Math.tan(T.bank(T.KB[q.i])), n = fbm(x * .016 + 5, z * .016 + 8, 4) - .5, m = fbm(x * .06 + 15, z * .06 + 3, 3) - .5; let h = lerp(ry + bk - (inLot(q.i) ? .04 : .75), land(x, z) + ss(EDGE + 6, 70, d) * n * D.hills + ss(EDGE + 3, 34, d) * m * 3, ss(EDGE - 1, EDGE + 10, d)) + (inLot(q.i) ? 0 : cut(x, z, q)); for (const p of T.pads) { const w = 1 - ss(p.r, p.r + 14, Math.hypot(x - p.x, z - p.z)); if (w > 0) h = lerp(h, p.y - .04, w); } return h; });
+const cut = (x, z, q) => { if (q.d > 78 || q.d < EDGE + .4) return 0; let e = 1e9; for (const i of nearList(x, z)) { let j = Math.abs(i - q.i); j = Math.min(j, N - j); if (j > 34 && j < N - 34) e = Math.min(e, (T.X[i] - x) ** 2 + (T.Z[i] - z) ** 2); } const w = ss(0, 11, (Math.sqrt(e) - q.d) / 2); return Math.sign(q.o) * CR[q.i] * 25 * w * ss(EDGE + .4, EDGE + 7, q.d) * (1 - ss(26, 78, q.d)); };
+const hill = D.hill && ((x, z) => { const q = T.near(x, z), d = q.d, ry = T.Y[q.i], bk = -clamp(q.o, -EDGE, EDGE) * Math.tan(T.bank(T.KB[q.i])), n = fbm(x * .016 + 5, z * .016 + 8, 4) - .5, m = fbm(x * .06 + 15, z * .06 + 3, 3) - .5; let h = lerp(ry + bk - (inLot(q.i) ? .04 : .75), land(x, z) + ss(EDGE + 6, 70, d) * n * D.hills + ss(EDGE + 3, 34, d) * m * 3, ss(EDGE - 1, EDGE + 10, d)) + (inLot(q.i) ? 0 : cut(x, z, q)); for (const p of T.pads) { const w = 1 - ss(p.r, p.r + 14, Math.hypot(x - p.x, z - p.z)); if (w > 0) h = lerp(h, p.y - .04, w); }
+  // a pond: level ground around it, a basin inside; the road and the car parks come first
+  for (const p of D.ponds || []) { const l = Math.hypot(x - p.x, z - p.z); if (l > p.r + p.b + 34) continue; const a = Math.atan2(z - p.z, x - p.x), r = p.r * (1 + .13 * Math.sin(2 * a + 1) + .07 * Math.sin(3 * a)), w = (1 - ss(r + p.b, r + p.b + 34, l)) * ss(EDGE + 3, EDGE + 16, d) * Math.min(1, ...T.pads.map(q => ss(q.r + 1, q.r + 15, Math.hypot(x - q.x, z - q.z)))); h = lerp(h, p.y + lerp(-3.2, .55, ss(r - 9, r + 1.5, l)), w); } return h; });
 // red-rock desert: flat sand, mesas with stepped cliffs, walls close to the road (D.slots) and dry ravines under the big jumps (D.ravines)
 const canyon = D.desert && (() => { const SL = D.slots || [], RV = (D.ravines || []).map(([s, w, dp]) => { const p = new V3(), t = new V3(), r = new V3(), u = new V3(); T.at(s, 0, p, t, r, u); return { x: p.x, z: p.z, tx: T.TX[T.i(s)], tz: T.TZ[T.i(s)], w, dp, y: T.Y[T.i(s)] }; });
   const step = t => { const n = 4, f = t * n, i = Math.floor(f); return clamp((i + ss(.0, .34, f - i)) / n, 0, 1); };
@@ -94,12 +106,17 @@ const canyon = D.desert && (() => { const SL = D.slots || [], RV = (D.ravines ||
 T.wet = null; if (DT.lev != null) { const n = 1536, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d', { willReadFrequently: true }), q = G.i16(DT.water), u = v => (v / SZ + .5) * n; c.fillStyle = '#f00'; for (let i = 0; i < q.length;) { const m = q[i++]; c.beginPath(); for (let k = 0; k < m; k++, i += 2) c.lineTo(u(q[i] / 10), u(q[i + 1] / 10)); c.fill(); } const d = c.getImageData(0, 0, n, n).data; T.wet = (x, z) => { const X = u(x) | 0, Z = u(z) | 0; return X >= 0 && Z >= 0 && X < n && Z < n && d[(Z * n + X) * 4] > 127; }; }
 const city = (x, z) => { const q = T.near(x, z); if (T.wet && q.d > 14.5 && T.wet(x, z)) return DT.lev - 6; return lerp(T.Y[q.i] - .45, field(x, z), ss(11, 19, q.d)); };
 const height = canyon || hill || (kind == 'park' ? park : kind == 'city' ? city : island), OUT = SZ / 2 - 68;
-for (let j = 0, i = 0; j <= GN; j++) for (let k = 0; k <= GN; k++, i++) { const x = -SZ / 2 + k * CS, z = -SZ / 2 + j * CS; H[i] = kind == 'island' && (Math.abs(x) > 700 || Math.abs(z) > 690) ? -16 : height(x, z); }
+// a large survey: full detail within reach of the road, every fourth point beyond it with straight lines between
+const BIG = GN > 600, FAR = 150; if (BIG) { const S = 4, m = GN / S, W1 = GN + 1, nd = new Float32Array((m + 1) ** 2); for (let j = 0, q = 0; j <= m; j++) for (let k = 0; k <= m; k++, q++) { const x = -SZ / 2 + k * S * CS, z = -SZ / 2 + j * S * CS; H[j * S * W1 + k * S] = height(x, z); nd[q] = T.near(x, z).d; }
+  for (let j = 0; j < m; j++) for (let k = 0; k < m; k++) { const q = j * (m + 1) + k, far = Math.min(nd[q], nd[q + 1], nd[q + m + 1], nd[q + m + 2]) > FAR, o = j * S * W1 + k * S, a = H[o], b = H[o + S], c = H[o + S * W1], d = H[o + S * W1 + S], J = j == m - 1 ? S : S - 1, K = k == m - 1 ? S : S - 1; for (let v = 0; v <= J; v++) for (let u = 0; u <= K; u++) { if (!(u % S) && !(v % S)) continue; const e = u / S, f = v / S; H[o + v * W1 + u] = far ? (a * (1 - e) + b * e) * (1 - f) + (c * (1 - e) + d * e) * f : height(-SZ / 2 + (k * S + u) * CS, -SZ / 2 + (j * S + v) * CS); } } }
+else for (let j = 0, i = 0; j <= GN; j++) for (let k = 0; k <= GN; k++, i++) { const x = -SZ / 2 + k * CS, z = -SZ / 2 + j * CS; H[i] = kind == 'island' && (Math.abs(x) > 700 || Math.abs(z) > 690) ? -16 : height(x, z); }
 G.hAt = (x, z) => { const fx = clamp((x + SZ / 2) / CS, 0, GN - .001), fz = clamp((z + SZ / 2) / CS, 0, GN - .001), X = fx | 0, Z = fz | 0, a = fx - X, b = fz - Z, i = Z * (GN + 1) + X; return (H[i] * (1 - a) + H[i + 1] * a) * (1 - b) + (H[i + GN + 1] * (1 - a) + H[i + GN + 2] * a) * b; };
 // height + "sun shadow height" map used by every material
-{ const D = new Uint16Array(GN * GN * 4), hf = THREE.DataUtils.toHalfFloat, sx = G.sun.x, sy = G.sun.y, sz = G.sun.z, l = Math.hypot(sx, sz), te = sy / l;
-  for (let j = 0, i = 0; j < GN; j++) for (let k = 0; k < GN; k++, i++) { const x = -SZ / 2 + (k + .5) * CS, z = -SZ / 2 + (j + .5) * CS; let m = -99; if (!D.night) for (let t = 14; t < 420; t += 9 + t * .02) m = Math.max(m, G.hAt(x + sx / l * t, z + sz / l * t) - t * te);
-    D[i * 4] = hf(G.hAt(x, z)); D[i * 4 + 1] = hf(m); D[i * 4 + 3] = hf(1); }
+{ const D = new Uint16Array(GN * GN * 4), hf = THREE.DataUtils.toHalfFloat, sx = G.sun.x, sy = G.sun.y, sz = G.sun.z, l = Math.hypot(sx, sz), te = sy / l, HB = G.U.uHB.value, shade = (x, z) => { let m = -999; for (let t = 14; t < 420; t += 9 + t * .02) m = Math.max(m, G.hAt(x + sx / l * t, z + sz / l * t) - t * te); return m; };
+  // a large map works this out at every second point and draws straight lines between
+  const HG = GN / 2, MS = BIG && new Float32Array(HG * HG).fill(-999); if (BIG && !D.night) for (let j = 0; j < HG; j++) for (let k = 0; k < HG; k++) MS[j * HG + k] = shade(-SZ / 2 + (2 * k + .5) * CS, -SZ / 2 + (2 * j + .5) * CS);
+  for (let j = 0, i = 0; j < GN; j++) for (let k = 0; k < GN; k++, i++) { const x = -SZ / 2 + (k + .5) * CS, z = -SZ / 2 + (j + .5) * CS; let m = -999; if (BIG) { const a = j / 2, b = k / 2, J = a | 0, K = b | 0, u = Math.min(K + 1, HG - 1), v = Math.min(J + 1, HG - 1), e = b - K, f = a - J; m = (MS[J * HG + K] * (1 - e) + MS[J * HG + u] * e) * (1 - f) + (MS[v * HG + K] * (1 - e) + MS[v * HG + u] * e) * f; } else if (!D.night) m = shade(x, z);
+    D[i * 4] = hf(G.hAt(x, z) - HB); D[i * 4 + 1] = hf(m - HB); D[i * 4 + 3] = hf(1); }
   const t = new THREE.DataTexture(D, GN, GN, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; G.U.uHT.value = G.keep(t); }
 
 // shared ground colouring (terrain + road shoulders)
@@ -112,6 +129,7 @@ ${G.GRASSC}
 float hs(vec2 p){return fract(sin(dot(p,vec2(41.31,17.77)))*4375.85);}
 vec3 gNr;                                    // tangent-space normal + roughness of the last ground() call
 vec3 des(vec3 c,float k){return mix(vec3(dot(c,vec3(.3,.6,.1))),c,k);}`;
+const LT = D.litter || ['vec3(.165,.085,.030)', 'vec3(.255,.150,.045)', 'vec3(.300,.095,.030)']; // what lies between the grass of a wooded hill
 const GROUNDS = { island: NZ + `
 vec4 ground(vec3 w,vec3 n){vec3 a=ng(w,1./210.),b=ng(w,1./37.),c=ng(w,1./7.3);float up=n.y;vec3 tc,tn;
   float rockA=1.-smoothstep(.70,.84,up+(b.g-.5)*.22);float sand=1.-smoothstep(1.7,3.4,w.y+(b.r-.5)*2.);
@@ -150,8 +168,8 @@ vec4 ground(vec3 w,vec3 n){vec3 a=ng(w,1./190.),b=ng(w,1./31.),c=ng(w,1./6.1);fl
   float rockA=1.-smoothstep(.66,.80,up+(b.g-.5)*.22);
   if(rockA>gZ){bool sx=abs(n.x)*mix(.62,1.62,fract(gZ*7.31))>abs(n.z);vec2 rk=sx?w.zy:w.xy,ra=(sx?gX.zy:gX.xy),rb=(sx?gY.zy:gY.xy);vec2 k2=vec2(1.,1.7)/11.;vec3 r2=textureGrad(uNoise,rk*k2,ra*k2,rb*k2).rgb;
     vec3 ro=mix(vec3(.115,.082,.056),vec3(.235,.205,.172),smoothstep(.35,.68,r2.r*.6+b.b*.4))*(.70+.55*r2.g);vec2 ru=rk/6.;ra/=6.;rb/=6.;txG(6,ru,ra,rb,tc,tn);gNr=tn;return vec4(ro*tc*1.1,1.);}
-  vec3 le=mix(vec3(.165,.085,.030),vec3(.255,.150,.045),smoothstep(.30,.70,b.r*.5+c.g*.5));le=mix(le,vec3(.300,.095,.030),smoothstep(.58,.76,a.g*.5+c.r*.5)*.7);
-  vec3 gr=grassN(a,b,c);float g0=smoothstep(.44,.60,b.b*.5+a.r*.2+c.b*.3);vec3 co=mix(le*(.62+.60*c.b),gr,g0*.75);
+  vec3 le=mix(${LT[0]},${LT[1]},smoothstep(.30,.70,b.r*.5+c.g*.5));le=mix(le,${LT[2]},smoothstep(.58,.76,a.g*.5+c.r*.5)*.7);
+  vec3 gr=grassN(a,b,c);${D.mead ? `float md=1.-smoothstep(${(D.mead - 12).toFixed(1)},${(D.mead + 26).toFixed(1)},w.y+(a.r-.5)*40.);` : ''}float g0=smoothstep(.44,.60,b.b*.5+a.r*.2+c.b*.3${D.mead ? '+md*.36' : ''});${D.mead ? 'gr=mix(gr,mix(' + (D.meadC || ['vec3(.105,.190,.030)', 'vec3(.200,.270,.052)']) + ',smoothstep(.3,.7,b.r*.6+a.b*.4))*(.80+.4*c.g),md);' : ''}vec3 co=mix(le*(.62+.60*c.b),gr,g0*${D.mead ? 'mix(.75,.97,md)' : '.75'});
   if(g0>gZ)tx1(4,w,1./2.4,tc,tn);else tx1(7,w,1./2.1,tc,tn);gNr=tn;return vec4(des(co,.92)*tc,0.);}
 `,
 // pavement tiles, the real side streets (uRM.r), lawns (uRM.g) and arcades
@@ -165,7 +183,7 @@ vec4 ground(vec3 w,vec3 n){vec3 b=ng(w,1./23.),c=ng(w,1./3.1),tc,tn;vec2 rm=text
   vec2 gq=w.xz/.9;float gu=hs(floor(gq)+3.);pv*=1.-.45*(1.-smoothstep(.03,.05,length(fract(gq)-vec2(.2+.6*gu,.2+.6*hs(floor(gq))))))*step(gu,.35)*far;gNr=tn;return vec4(pv,0.);}
 ` }, GROUND = GROUNDS[D.desert ? 'canyon' : D.hill ? 'hill' : kind], rocky = kind == 'island' || D.desert || D.hill;
 const NG = [];
-{ const n = kind == 'city' ? (G.low ? 1024 : 2048) : 1024, u = v => (v / SZ + .5) * n; if (kind != 'island') G.U.uRM.value = G.keep(G.tex(n, n, c => { c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#f00';
+{ const n = kind == 'city' ? (G.low ? 1024 : 2048) : BIG ? 1536 : 1024, u = v => (v / SZ + .5) * n; if (kind != 'island') G.U.uRM.value = G.keep(G.tex(n, n, c => { c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#f00';
     if (kind == 'city') { if (DT.park) { const q = G.i16(DT.park); c.fillStyle = '#0f0'; for (let i = 0; i < q.length;) { const m = q[i++]; c.beginPath(); for (let k = 0; k < m; k++, i += 2) c.lineTo(u(q[i] / 10), u(q[i + 1] / 10)); c.fill(); } } const q = G.i16(DT.st); for (let i = 0; i < q.length;) { const w = q[i++] / 10, m = q[i++]; c.lineWidth = Math.max(1, w * 2 / SZ * n); c.beginPath(); for (let k = 0; k < m; k++, i += 2) c.lineTo(u(q[i] / 10), u(q[i + 1] / 10)); c.stroke(); } }
     else { c.fillStyle = '#f00'; const p = new V3(); if (T.lots) { c.fillStyle = c.strokeStyle = '#0f0'; c.lineWidth = 17 / SZ * n; T.lots.forEach(([a, b], k) => { c.beginPath(); for (let s = a; s <= b; s += 2) { T.at(s, 0, p); c.lineTo(u(p.x), u(p.z)); } c.fill(); c.stroke(); const q = T.pads[k]; c.beginPath(); c.arc(u(q.x), u(q.z), (q.r - 2) / SZ * n, 0, 7); c.fill(); }); c.fillStyle = '#f00'; } if (D.pit) { const [a, b, sd, o0, o1] = D.pit; c.fillStyle = '#0f0'; for (let s = a; s < b; s += 2) for (let o = o0; o < o1; o += 1.5) { T.at(((s % T.len) + T.len) % T.len, sd * o, p); c.beginPath(); c.arc(u(p.x), u(p.z), 1.9 / SZ * n, 0, 7); c.fill(); } c.fillStyle = '#f00'; } for (let i = 0; i < N; i += 2) { const k = T.K[i]; if (Math.abs(k) < .010) continue; for (let b = -4; b <= 26; b += 6) { const s = (i + b) * T.ds, sd = k > 0 ? -1 : 1; NG[T.i(s)] = sd; for (let o = 13.5; o < LIM + 1; o += 2.2) { T.at(s, sd * o, p); if (T.near(p.x, p.z).d < 12.4) continue; c.beginPath(); c.arc(u(p.x), u(p.z), 2.1 / SZ * n, 0, 7); c.fill(); } } } } }, { colorSpace: THREE.NoColorSpace, minFilter: THREE.LinearFilter, generateMipmaps: false, flipY: false })); }
 T.gravel = NG;
@@ -179,23 +197,24 @@ T.groundM = tMat; { const B = 48; G.tiles = []; for (let cj = 0; cj < GN / B; cj
     for (let j = 0; j <= B; j++) for (let k = 0; k <= B; k++) { const X = ci * B + k, Z = cj * B + j, i = Z * (GN + 1) + X, h = H[i]; mx = Math.max(mx, h); pos.push(-SZ / 2 + X * CS, h, -SZ / 2 + Z * CS);
       const a = H[Z * (GN + 1) + Math.max(X - 1, 0)], b = H[Z * (GN + 1) + Math.min(X + 1, GN)], c = H[Math.max(Z - 1, 0) * (GN + 1) + X], d = H[Math.min(Z + 1, GN) * (GN + 1) + X], n = new V3(a - b, 2 * CS, c - d).normalize(); nor.push(n.x, n.y, n.z);
     }
-    if (mx < -8) continue;
-    for (let j = 0; j < B; j++) for (let k = 0; k < B; k++) { const o = j * (B + 1) + k; idx.push(o, o + B + 1, o + 1, o + 1, o + B + 1, o + B + 2); }
+    if (mx < (D.hill ? -170 : -8)) continue;
+    const away = BIG && T.near(-SZ / 2 + (ci + .5) * B * CS, -SZ / 2 + (cj + .5) * B * CS).d > 420; // no car and no camera ever comes close to this one: the coarse tile will do
+    if (!away) for (let j = 0; j < B; j++) for (let k = 0; k < B; k++) { const o = j * (B + 1) + k; idx.push(o, o + B + 1, o + 1, o + 1, o + B + 1, o + B + 2); }
     // the same tile with a sixteenth of the triangles for when it is far off: it sits on the lowest point nearby, so it can never rise above the road, and has a hem against gaps
     const st = 4, C = B / st, p2 = [], n2 = [], i2 = [], low = (x, z) => { let h = 1e9; for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) h = Math.min(h, H[clamp(cj * B + z + j, 0, GN) * (GN + 1) + clamp(ci * B + x + k, 0, GN)]); return h; };
     const put = (x, z, dy) => { const p = (z * (B + 1) + x) * 3; p2.push(pos[p], low(x, z) - dy, pos[p + 2]); n2.push(nor[p], nor[p + 1], nor[p + 2]); return p2.length / 3 - 1; };
     for (let j = 0; j <= C; j++) for (let k = 0; k <= C; k++) { put(k * st, j * st, 0); if (j < C && k < C) { const o = j * (C + 1) + k; i2.push(o, o + C + 1, o + 1, o + 1, o + C + 1, o + C + 2); } }
     for (const [x0, z0, dx, dz] of [[0, 0, 0, 1], [C, C, 0, -1], [C, 0, -1, 0], [0, C, 1, 0]]) for (let q = 0, pv = -1; q <= C; q++) { const x = x0 + dx * q, z = z0 + dz * q, t = z * (C + 1) + x, d = put(x * st, z * st, 6); if (pv >= 0) i2.push(t - dz * (C + 1) - dx, pv, t, t, pv, d); pv = d; }
-    const add = (g) => { const m = new THREE.Mesh(g, tMat); m.receiveShadow = true; m.renderOrder = 4; g.computeBoundingSphere(); G.world.add(m); return m; }, a = add(G.geo({ position: [pos, 3], normal: [nor, 3] }, idx)), f = add(G.geo({ position: [p2, 3], normal: [n2, 3] }, i2)); f.visible = false; G.tiles.push([a, f, a.geometry.boundingSphere]); } }
+    const add = (g) => { const m = new THREE.Mesh(g, tMat); m.receiveShadow = true; m.renderOrder = 4; g.computeBoundingSphere(); G.world.add(m); return m; }, a = !away && add(G.geo({ position: [pos, 3], normal: [nor, 3] }, idx)), f = add(G.geo({ position: [p2, 3], normal: [n2, 3] }, i2)); if (a) { f.visible = false; G.tiles.push([a, f, a.geometry.boundingSphere]); } } }
 
 // ---------- road ----------
 const wide = kind != 'island', EN = EDGE / W, e1 = wide ? EN - 1.6 : 0, gt = D.gut ? -.07 : .07, OFF = [-EN, ...(wide ? [-e1] : []), -8.9, -8.55, -8.1, -7.5, -2.6, 2.6, 7.5, 8.1, 8.55, 8.9, ...(wide ? [e1] : []), EN], ey = kind == 'island' ? -1.15 : kind == 'city' ? -.02 : -.55, DY = [ey, ...(wide ? [-.02] : []), -.02, .0, gt, 0, 0, 0, 0, gt, 0, -.02, ...(wide ? [-.02] : []), ey], J0 = wide ? 4 : 3, RD = D.road, wet = RD.wet;
 const rMat0 = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, envMapIntensity: 1.2 }); rMat0.defines = { ...rMat0.defines, SNOWK: 'rSn' }; const rMat = G.mat(rMat0, s => {
   s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.a=1.-rRfl*exp(-length(vFogW)*uFog);');
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR;varying vec4 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=aR;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vR;').replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + GROUND + 'float rRough,rWet,rPv,rSn,rRfl;vec3 gW,gN;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vR;').replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + GROUND + 'float rRough,rWet,rPv,rSn,rRfl,sG;vec3 gW,gN;')
     .replace('#include <map_fragment>', `gW=vFogW+cameraPosition;gN=inverseTransformDirection(normalize(vNormal),viewMatrix);
-      float o=vR.x,sd=vR.y,ao=abs(o),aa=fwidth(o)*.75+.002,as=fwidth(sd)*.75+.002;vec3 a=nz(gW.xz/61.),b=nz(gW.xz/9.),c=nz(gW.xz/1.7);
+      sG=snowAt(gW,20.);float o=vR.x,sd=vR.y,ao=abs(o),aa=fwidth(o)*.75+.002,as=fwidth(sd)*.75+.002;vec3 a=nz(gW.xz/61.),b=nz(gW.xz/9.),c=nz(gW.xz/1.7);
       float gn=texture2D(uNoise,gW.xz*.9).a;
       vec2 ru=vec2(o,sd);vec3 d0,n0;gI(gW);tx1(0,gW,1./1.55,d0,n0);vec3 mc=txC(1,ru/${kind == 'city' ? '9.' : '13.'});float grime=nz(vec2(o*.16,sd*.006)).g;vec3 as1=${kind == 'city' && !D.night ? 'vec3(.122,.120,.117)' : kind == 'park' ? 'vec3(.088,.087,.088)' : 'vec3(.078,.077,.079)'}*(.78+.44*b.g)*(.84+.32*grime)*mix(vec3(1.),d0,.85)*mix(vec3(1.),mc,.75);
       float line=exp(-pow((ao-2.1)/1.1,2.)),stk=nz(vec2(o*.55,sd*.0035)).g;as1*=1.-(.16+.34*smoothstep(.42,.62,stk))*line*(.6+.6*b.r);                       // rubbered-in lines
@@ -208,7 +227,7 @@ const rMat0 = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, envM
         mhM=(1.-smoothstep(.36,.385+as,mr))*mo;float pt=step(.5,fract((md.x+md.y)*7.))*step(.5,fract((md.x-md.y)*7.));vec3 iron=vec3(.105,.098,.090)*(.72+.5*mix(.25,pt,ns))*(.8+.4*c.g);as1=mix(as1,iron,mhM);as1*=1.-.62*mo*(1.-smoothstep(.02,.045+as,abs(mr-.375)));
         float oil=exp(-pow((ao-4.75)/.62,2.))+exp(-pow((ao-.9)/.5,2.))*.5;as1*=1.-.30*oil*smoothstep(.50,.72,c.g*.5+nz(vec2(o*.3,sd*.021)).g*.6);
         gut=(1.-smoothstep(.15,.95,abs(ao-7.55)))*(.35+.65*smoothstep(.35,.7,nz(vec2(ao*.12,sd*.045)).g));as1=mix(as1,vec3(.066,.060,.052)*(.8+.5*c.g),gut*.50);}` : ''}
-      rWet=smoothstep(${wet[0]},${wet[1]},a.r*.75+b.r*.33+.06*smoothstep(4.,7.,ao))*(1.-smoothstep(7.3,7.6,ao))*${wet[2]};
+      rWet=smoothstep(${wet[0]},${wet[1]},a.r*.75+b.r*.33+.06*smoothstep(4.,7.,ao))*(1.-smoothstep(7.3,7.6,ao))*${wet[2]}${D.alp ? '*meltAt(gW)*(1.-.85*sG)' : ''};${D.alp ? 'as1*=mix(1.,.66,meltAt(gW)*(1.-.5*sG));' : ''}
       rRough=mix(clamp(n0.z*.55+.36-.16*line,.42,1.),.05+.05*b.g,rWet);gNr=n0;as1*=mix(1.,.42,rWet);
       float wear=${kind == 'city' ? 'mix(.30,1.,smoothstep(.27,.52,c.g*.5+b.g*.5))*(1.-.38*line*smoothstep(.40,.62,stk))*(1.-.35*gut)*(1.-mhM)' : 'smoothstep(.18,.42,c.g*.55+b.g*.45)'};
       float ln=(1.-smoothstep(.09,.09+aa,abs(ao-7.1)));${RD.lanes}
@@ -217,9 +236,9 @@ const rMat0 = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, envM
       float kb=smoothstep(7.5-aa,7.5+aa,ao)*(1.-smoothstep(8.55-aa,8.55+aa,ao));float kz=smoothstep(.0045,.0058,abs(vR.z));
       float kp=smoothstep(.5-as*.5,.5+as*.5,abs(fract(sd/4.)-.5)*2.);${RD.tw ? 'vec3 kc=vec3(0.);kz=0.;' : RD.kerb}kc*=.72+.35*b.g;
       vec2 kx=dFdx(ru)/2.1,ky=dFdy(ru)/2.1;vec3 cg=vec3(.30,.285,.265)*(.75+.4*b.g);if(kb>0.){vec3 q=textureGrad(uTA,vec3(ru/2.1,uLi[2]),kx,ky).rgb;cg*=4.*q*q;}${RD.tw ? `{float yk=step(.62,fract(sin(floor(sd/73.)*12.9898)*43758.5453));vec3 pn=mix(vec3(.62,.05,.035),vec3(.80,.55,.05),yk);cg=mix(as1*1.12,vec3(.44,.43,.41)*(.7+.5*b.g),smoothstep(8.18-aa,8.18+aa,ao));cg=mix(cg,pn,(1.-smoothstep(.07,.07+aa,abs(ao-7.72)))*wear*.92);}` : ''}col=mix(col,mix(cg,kc,kz),kb);rRough=mix(rRough,.55,kb);
-      gNr.xy*=1.-kb*.7;float od=smoothstep(8.55-aa,8.55+aa,ao);if(od>.001){vec3 rNr=gNr;vec4 g=ground(gW,vec3(0.,1.,0.));gNr=mix(rNr,gNr,od);vec3 dirt=${kind == 'city' ? 'g.rgb*step(8.9,ao)+vec3(.30,.29,.28)*(.7+.5*b.g)*step(ao,8.9)' : 'mix(' + RD.dirt + '*(.6+.8*c.g),g.rgb,smoothstep(8.9,9.9,ao+(b.g-.5)*1.4))'};col=mix(col,dirt,od);rRough=mix(rRough,${kind == 'city' ? '.62' : '.95'},od);}rPv=od;diffuseColor.rgb=col;rSn=max(smoothstep(5.2,7.6,ao+(b.g-.5)*2.6)*.96,(.50+.55*(c.g*.6+b.g*.4))*(1.-.80*exp(-pow((ao-2.1)/.95,2.)))-.16);rRough=mix(rRough,max(rRough,.55),uSnow*clamp(rSn,0.,1.));`)
+      gNr.xy*=1.-kb*.7;float od=smoothstep(8.55-aa,8.55+aa,ao);if(od>.001){vec3 rNr=gNr;vec4 g=ground(gW,vec3(0.,1.,0.));gNr=mix(rNr,gNr,od);vec3 dirt=${kind == 'city' ? 'g.rgb*step(8.9,ao)+vec3(.30,.29,.28)*(.7+.5*b.g)*step(ao,8.9)' : 'mix(' + RD.dirt + '*(.6+.8*c.g),g.rgb,smoothstep(8.9,9.9,ao+(b.g-.5)*1.4))'};col=mix(col,dirt,od);rRough=mix(rRough,${kind == 'city' ? '.62' : '.95'},od);}rPv=od;diffuseColor.rgb=col;rSn=max(smoothstep(5.2,7.6,ao+(b.g-.5)*2.6)*.96,(.50+.55*(c.g*.6+b.g*.4))*(1.-.80*exp(-pow((ao-2.1)/.95,2.)))-.16);rRough=mix(rRough,max(rRough,.55),sG*clamp(rSn,0.,1.));`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rRough;')
-    .replace('#include <normal_fragment_maps>', `{float k=(1.-rWet*.96)*(1.-smoothstep(25.,110.,length(vFogW)));vec3 wn=normalize(gN+vec3(gNr.x,0.,gNr.y)*k);normal=normalize((viewMatrix*vec4(wn,0.)).xyz);float cv=max(dot(-normalize(vFogW),gN),0.),F=.02+.98*pow(1.-cv,5.);rRfl=clamp(max(F*rWet*1.15,.42*F*smoothstep(.9,.45,rRough)*(1.-rPv)),0.,.92)*(1.-uSnow*.8);}`)
+    .replace('#include <normal_fragment_maps>', `{float k=(1.-rWet*.96)*(1.-smoothstep(25.,110.,length(vFogW)));vec3 wn=normalize(gN+vec3(gNr.x,0.,gNr.y)*k);normal=normalize((viewMatrix*vec4(wn,0.)).xyz);float cv=max(dot(-normalize(vFogW),gN),0.),F=.02+.98*pow(1.-cv,5.);rRfl=clamp(max(F*rWet*1.15,.42*F*smoothstep(.9,.45,rRough)*(1.-rPv)),0.,.92)*(1.-sG*.8);}`)
     // wet city street: lamps and signs smear into long vertical reflections
     .replace('#include <emissivemap_fragment>', D.night ? `{vec3 v=normalize(vFogW);float rp=(nz(gW.xz/2.9).g-.5)+(nz(gW.xz/.7).g-.5)*.6;vec3 r=normalize(reflect(v,normalize(gN+vec3(rp*.045,0.,(nz(gW.zx/2.3).g-.5)*.045))));vec3 e=vec3(0.);float w=0.;for(int i=0;i<6;i++){float k=.42+float(i)*.27;float q=1.-abs(float(i)-2.2)*.22;vec3 rr=vec3(r.x,max(r.y,.03)*k,r.z);float t=8.6/rr.y;if(t<140.){vec3 c=texture2D(uLS,(gW.xz+rr.xz*t)/uSZ+.5).rgb;e+=c*c*q*(1.-t/140.);}w+=q;}
       float F=.045+.80*pow(1.-max(dot(-v,gN),0.),4.);totalEmissiveRadiance+=e/w*F*(.16+1.25*rWet)*(1.-rPv*.72)*15.;}` : ''); });
@@ -245,7 +264,7 @@ const LEV = kind == 'island' ? 0 : DT.lev; if (LEV != null) { const m = new THRE
     fragmentShader: `varying vec3 vW;${G.GLSL}
     float wv(vec2 p){float t=uTime;return texture2D(uNoise,p/47.+vec2(t*.010,t*.006)).g*1.0+texture2D(uNoise,p/19.+vec2(-t*.018,t*.013)).g*.5+texture2D(uNoise,p/6.5+vec2(t*.03,-t*.036)).g*.17;}
     void main(){vec3 d=vW-cameraPosition;float L=length(d);vec3 v=d/L;vec2 p=vW.xz;
-      vec2 hu=p/${SZ.toFixed(1)}+.5;float th=(hu.x>0.&&hu.x<1.&&hu.y>0.&&hu.y<1.)?texture2D(uHT,hu).r:-16.;float dep=max(${LEV.toFixed(2)}-th,${kind == 'island' ? '0.' : '3.6'});
+      vec2 hu=p/${SZ.toFixed(1)}+.5;float th=(hu.x>0.&&hu.x<1.&&hu.y>0.&&hu.y<1.)?texture2D(uHT,hu).r+uHB:-16.;float dep=max(${LEV.toFixed(2)}-th,${kind == 'island' ? '0.' : '3.6'});
       float e=.5+L*.004;float h=wv(p);vec3 n=vec3(h-wv(p+vec2(e,0.)),0.,h-wv(p+vec2(0.,e)))/e;float fl=1./(1.+L*.0045);n=normalize(vec3(n.x*1.7*fl,1.,n.z*1.7*fl));
       vec3 r=reflect(v,n);r.y=abs(r.y)+.015;r=normalize(r);float F=.02+.98*pow(1.-max(dot(-v,n),0.),5.);F=min(F,${kind == 'island' ? '.72' : '.42'});
       float sv=sunVis(vW+vec3(0.,2.,0.));
