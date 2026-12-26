@@ -264,30 +264,30 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
   <section id="chal" class="sheet pop" hidden><div id="chP"></div><h2 id="chT" class="sh"></h2><p id="chQ"></p><p id="chM"></p><div class="row"><button class="go" id="chgo"><span>接受挑戰</span></button><button class="alt" id="chx">先不要</button></div></section>
   <section id="pz" class="sheet" hidden><h1 class="sh">暫停</h1><button class="go" id="resume"><span>繼續比賽</span></button><div class="row"><button class="alt" id="redo">重跑這場</button><button class="alt" id="land2" hidden></button><button class="alt" id="set2">遊戲設定</button><button class="alt" id="vol2">聲音設定</button><button class="alt" id="home2">回到主畫面</button></div></section>
   <section id="vol" class="sheet pop" hidden><h2 class="sh">聲音設定</h2><label class="sl"><span>音樂<b class="n" id="vmn"></b></span><input type="range" id="vm" min="0" max="10" step="1"></label><label class="sl"><span>引擎與音效<b class="n" id="ven"></b></span><input type="range" id="ve" min="0" max="10" step="1"></label><div class="row"><button class="alt" id="mute"></button><button class="alt" id="skip"></button></div><button class="go" id="volx"><span>完成</span></button></section>
-  <section id="set" class="page" hidden><header><button class="x" id="setx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.500 3.500 6 10l6.500 6.500"/></svg></button><h2>遊戲設定</h2></header><div class="scr"><div class="og"><div><h3>難度</h3><div id="df" class="seg" role="group" aria-label="難度"></div><p id="dft"></p><h3>操作與畫質</h3><button type="button" class="opt" data-c><span><strong>轉向</strong><small>越靈敏，按下去轉得越快</small></span><em id="sens"></em></button><button type="button" class="opt" data-c><span><strong>煞車輔助</strong><small>彎太急時幫你減速，不會幫你轉彎</small></span><em id="asst"></em></button><button type="button" class="opt" data-c><span><strong>畫質</strong><small>會卡的話選省電</small></span><em id="qual"></em></button></div><div><h3>路上發生的事</h3><button type="button" class="opt" role="switch" id="sw_tf" aria-checked="true"><span><strong>街頭車流</strong><small>路上有一般車、計程車、公車和貨車</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_cp" aria-checked="true"><span><strong>警察</strong><small>超速被拍或撞車逃走，警車會追上來</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_dm" aria-checked="true"><span><strong>碰撞破壞</strong><small>車身會凹、玻璃會裂、零件會飛</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_off" aria-checked="false"><span><strong>衝出賽道</strong><small>打開後撞護欄會翻出去，懸崖會掉下去；市區街道除外</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_rk" aria-checked="true"><span><strong>落石</strong><small>中橫、太魯閣峽谷和清水斷崖會有地震和落石</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_sm" aria-checked="true"><span><strong>慢動作</strong><small>大撞擊時放慢鏡頭</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_sk" aria-checked="true"><span><strong>煙霧</strong><small>輪胎煙、撞擊煙和引擎冒煙</small></span><i class="tg"></i></button></div></div></div><footer><button class="go" id="setok"><span>完成</span></button></footer></section>
+  <section id="set" class="page" hidden><header><button class="x" id="setx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.500 3.500 6 10l6.500 6.500"/></svg></button><h2>遊戲設定</h2></header><div class="scr"><div class="og"><div><h3>難度</h3><div id="df" class="seg" role="group" aria-label="難度"></div><p id="dft"></p><h3>操作與畫質</h3><button type="button" class="opt" data-c><span><strong>轉向</strong><small>越靈敏，按下去轉得越快</small></span><em id="sens"></em></button><button type="button" class="opt" data-c><span><strong>煞車輔助</strong><small>彎太急時幫你減速，不會幫你轉彎</small></span><em id="asst"></em></button><button type="button" class="opt" data-c><span><strong>畫質</strong><small>會卡的話選省電</small></span><em id="qual"></em></button></div><div><h3>路上發生的事</h3><button type="button" class="opt" role="switch" id="sw_tf" aria-checked="true"><span><strong>街頭車流</strong><small>路上有一般車、計程車、公車和貨車</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_cp" aria-checked="true"><span><strong>警察</strong><small>超速被拍或撞車逃走，警車會追上來</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_dm" aria-checked="true"><span><strong>碰撞破壞</strong><small>車身會凹、玻璃會裂、零件會飛</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_off" aria-checked="false"><span><strong>衝出賽道</strong><small>打開後，重重撞上護欄會翻出去，懸崖會掉下去；輕擦不會。市區街道除外</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_rk" aria-checked="true"><span><strong>落石</strong><small>中橫、太魯閣峽谷和清水斷崖會有地震和落石</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_sm" aria-checked="true"><span><strong>慢動作</strong><small>大撞擊時放慢鏡頭</small></span><i class="tg"></i></button><button type="button" class="opt" role="switch" id="sw_sk" aria-checked="true"><span><strong>煙霧</strong><small>輪胎煙、撞擊煙和引擎冒煙</small></span><i class="tg"></i></button></div></div></div><footer><button class="go" id="setok"><span>完成</span></button></footer></section>
   <section id="prof" class="page" hidden><header><button class="x" id="pfx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2>車手檔案</h2></header><div class="scr"><div class="pfg"><div class="pfa"><div class="pfr"><div id="pfH"></div><div class="pff"><label>名字<input id="pfn" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="例如：阿明"></label><label class="s">車號<input id="pfu" inputmode="numeric" maxlength="2" autocomplete="off" enterkeyhint="done"></label></div></div><div id="pfC" role="group" aria-label="安全帽顏色"></div><div class="pff"><label>賽前一句話<input id="pfs" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="例如：追得上再說"></label><label class="p">車牌<input id="pfp" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="ABC-1234"></label></div><p class="nt">資料只存在這支手機。你把挑戰連結傳給朋友時，才會帶上名字、車號、顏色和這句話。</p><div id="pfS"></div></div><div class="pfb"><div class="pfq"><h3>成績榜</h3><select id="pft" aria-label="賽道"></select><div class="seg" id="pfw" role="group" aria-label="天氣"><button type="button" data-w="dry">原本</button><button type="button" data-w="rain">下雨</button><button type="button" data-w="snow">下雪</button></div></div><ol id="pfL"></ol><p id="pfN"></p></div></div></div><footer><button class="go" id="pfok"><span>完成</span></button></footer></section>
   <section id="ctx" class="sheet" style="justify-content:center;background:rgba(8,24,30,.85)" hidden><p>顯示晶片暫時中斷了，請重新整理頁面。</p></section>
   <div id="load"><div id="art"></div><svg id="mark" viewBox="0 0 716 162" role="img" aria-label="SUNSET RACER"><use href="#i-logo"/></svg><div id="low"><h2 id="ln"></h2><p id="lt" role="status">正在打造賽道</p><p id="ltip"></p><b id="lpc" aria-hidden="true">0</b><div id="bar"><i id="bi"></i></div><button class="alt" id="lback" hidden>返回</button></div></div>
 </div>
-<script src="core.js?v=50"></script>
-<script src="track.js?v=50"></script>
-<script src="post.js?v=50"></script>
-<script src="trees.js?v=50"></script>
-<script src="crowd.js?v=50"></script>
-<script src="kit.js?v=50"></script>
-<script src="engine.js?v=50"></script>
-<script src="sound.js?v=50"></script><script src="music.js?v=50"></script>
-<script src="cars.js?v=50"></script>
-<script src="car.js?v=50"></script>
-<script src="cockpit.js?v=50"></script>
-<script src="physics.js?v=50"></script>
-<script src="weather.js?v=50"></script>
-<script src="tracks.js?v=50"></script>
-<script src="modes.js?v=50"></script>
-<script src="street.js?v=50"></script>
-<script src="quake.js?v=50"></script><script src="crash.js?v=50"></script>
-<script src="profile.js?v=50"></script><script src="star.js?v=50"></script><script src="season.js?v=50"></script><script src="script.js?v=50"></script><script src="story.js?v=50"></script>
-<script src="game.js?v=50"></script>
+<script src="core.js?v=51"></script>
+<script src="track.js?v=51"></script>
+<script src="post.js?v=51"></script>
+<script src="trees.js?v=51"></script>
+<script src="crowd.js?v=51"></script>
+<script src="kit.js?v=51"></script>
+<script src="engine.js?v=51"></script>
+<script src="sound.js?v=51"></script><script src="music.js?v=51"></script>
+<script src="cars.js?v=51"></script>
+<script src="car.js?v=51"></script>
+<script src="cockpit.js?v=51"></script>
+<script src="physics.js?v=51"></script>
+<script src="weather.js?v=51"></script>
+<script src="tracks.js?v=51"></script>
+<script src="modes.js?v=51"></script>
+<script src="street.js?v=51"></script>
+<script src="quake.js?v=51"></script><script src="crash.js?v=51"></script>
+<script src="profile.js?v=51"></script><script src="star.js?v=51"></script><script src="season.js?v=51"></script><script src="script.js?v=51"></script><script src="story.js?v=51"></script>
+<script src="game.js?v=51"></script>
 <script>
 {
 const $ = i => document.getElementById(i), TIPS = ['按住方向，再點一下煞車，就能甩尾。', '甩尾時按住方向會甩更緊，放開就拉直，反打能把路線打開。', '跟在前車後面或貼身超車，都能集短爆氮氣。', '下雨路滑，煞車要早一點。', '氮氣按一下就會噴到用完，留到直線再用。', '超速經過測速照相，警車會追上來。', '左上角可以換鏡頭：車尾、車頭、駕駛座。', '草地和水漥抓地力都差，盡量留在乾的路面。'];

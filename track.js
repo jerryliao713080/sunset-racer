@@ -236,7 +236,7 @@ const tMat = G.mat(new THREE.MeshStandardMaterial({ roughness: .96, metalness: 0
     .replace('#include <normal_fragment_maps>', `{float far=1.-smoothstep(90.,260.,length(vFogW));vec3 ta=vec3(1.,0.,0.),tb=vec3(0.,0.,1.);if(gRock>.01){ta=mix(ta,abs(gN.x)>abs(gN.z)?vec3(0.,0.,1.):vec3(1.,0.,0.),gRock);tb=mix(tb,vec3(0.,1.,0.),gRock);}
       vec3 wn=normalize(gN+(ta*gNr.x+tb*gNr.y)*mix(${kind == 'city' ? '.8' : '1.1'},1.5,gRock)*far);normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`); });
 const HOLE = new Set(); if (D.gorge) { T.mouths = []; const p = new V3(), t = new V3(), r = new V3(), u = new V3(); for (const [a, b] of DT.tn) for (const [m, e] of [[a, 1], [b, -1]]) { const s = T.bs(m); T.at(s, 0, p, t, r, u); T.mouths.push({ m, e, s }); const tx = t.x * e, tz = t.z * e, X0 = Math.round((p.x + SZ / 2) / CS), Z0 = Math.round((p.z + SZ / 2) / CS); for (let j = -5; j <= 5; j++) for (let k = -5; k <= 5; k++) { const x = (X0 + k + .5) * CS - SZ / 2 - p.x, z = (Z0 + j + .5) * CS - SZ / 2 - p.z, al = x * tx + z * tz, la = Math.abs(x * -tz + z * tx); if (al > -5.4 && al < 9 && la < LIM * W + 2.9) HOLE.add((Z0 + j) * GN + X0 + k); } } }
-T.groundM = tMat; { const B = 48; G.tiles = []; for (let cj = 0; cj < GN / B; cj++) for (let ci = 0; ci < GN / B; ci++) { const pos = [], nor = [], idx = []; let mx = -99;
+tMat.defines = { ...tMat.defines, NOGAP: '' }; T.groundM = tMat; { const B = 48; G.tiles = []; for (let cj = 0; cj < GN / B; cj++) for (let ci = 0; ci < GN / B; ci++) { const pos = [], nor = [], idx = []; let mx = -99;
     for (let j = 0; j <= B; j++) for (let k = 0; k <= B; k++) { const X = ci * B + k, Z = cj * B + j, i = Z * (GN + 1) + X, h = H[i]; mx = Math.max(mx, h); pos.push(-SZ / 2 + X * CS, h, -SZ / 2 + Z * CS);
       const a = H[Z * (GN + 1) + Math.max(X - 1, 0)], b = H[Z * (GN + 1) + Math.min(X + 1, GN)], c = H[Math.max(Z - 1, 0) * (GN + 1) + X], d = H[Math.min(Z + 1, GN) * (GN + 1) + X], n = new V3(a - b, 2 * CS, c - d).normalize(); nor.push(n.x, n.y, n.z);
     }
@@ -252,7 +252,7 @@ T.groundM = tMat; { const B = 48; G.tiles = []; for (let cj = 0; cj < GN / B; cj
 
 // ---------- road ----------
 const wide = kind != 'island', EN = EDGE / W, e1 = wide ? EN - 1.6 : 0, gt = D.gut ? -.07 : .07, OFF = [-EN, ...(wide ? [-e1] : []), -8.9, -8.55, -8.1, -7.5, -2.6, 2.6, 7.5, 8.1, 8.55, 8.9, ...(wide ? [e1] : []), EN], ey = kind == 'island' ? -1.15 : kind == 'city' ? -.02 : -.55, DY = [ey, ...(wide ? [-.02] : []), -.02, .0, gt, 0, 0, 0, 0, gt, 0, -.02, ...(wide ? [-.02] : []), ey], J0 = wide ? 4 : 3, RD = D.road, wet = RD.wet;
-const rMat0 = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, envMapIntensity: 1.2 }); rMat0.defines = { ...rMat0.defines, SNOWK: 'rSn' }; const rMat = G.mat(rMat0, s => {
+const rMat0 = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, envMapIntensity: 1.2 }); rMat0.defines = { ...rMat0.defines, SNOWK: 'rSn', NOGAP: '' }; const rMat = G.mat(rMat0, s => {
   s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.a=1.-rRfl*exp(-length(vFogW)*uFog);');
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR;varying vec4 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=aR;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vR;').replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + GROUND + 'float rRough,rWet,rPv,rSn,rRfl,sG;vec3 gW,gN;')

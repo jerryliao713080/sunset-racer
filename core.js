@@ -20,7 +20,7 @@ G.init = THREE => {
   const v3 = (a, b, c) => new THREE.Vector3(a, b, c), blk = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blk.needsUpdate = true;
   G.sun = v3(0, 1, 0); G.world = new THREE.Group(); G.scene.add(G.world); G.blk = blk;
   G.U = { uShK: { value: 0 }, uTime: { value: 0 }, uSun: { value: G.sun }, uSunAz: { value: 0 }, uHT: { value: blk }, uNoise: { value: null }, uSky: { value: null }, uSZ: { value: 1536 }, uSkyK: { value: 4 }, uFog: { value: .00068 }, uFogS: { value: v3(1, .5, .2) }, uAmb0: { value: v3(.2, .17, .15) }, uAmb1: { value: v3(.4, .5, .72) },
-    uDisc: { value: v3(34, 24, 13) }, uDay: { value: 1 }, uBS: { value: 0 }, uEm: { value: 1 }, uGrey: { value: 0 }, uClr: { value: 0 }, uSnow: { value: 0 }, uHB: { value: 0 }, uUG: { value: 0 }, uTNL: { value: v3(0, 0, 0) }, uCut: { value: 0 }, uGA: { value: v3(1, 1, 1) }, uSL: { value: new THREE.Vector4() }, uLM: { value: blk }, uLS: { value: blk }, uRM: { value: blk }, uHead: { value: new THREE.Vector4() }, uHeadD: { value: v3(0, 0, 1) },
+    uDisc: { value: v3(34, 24, 13) }, uDay: { value: 1 }, uBS: { value: 0 }, uEm: { value: 1 }, uGrey: { value: 0 }, uGap: { value: new THREE.Vector4() }, uGapD: { value: new THREE.Vector3() }, uClr: { value: 0 }, uSnow: { value: 0 }, uHB: { value: 0 }, uUG: { value: 0 }, uTNL: { value: v3(0, 0, 0) }, uCut: { value: 0 }, uGA: { value: v3(1, 1, 1) }, uSL: { value: new THREE.Vector4() }, uLM: { value: blk }, uLS: { value: blk }, uRM: { value: blk }, uHead: { value: new THREE.Vector4() }, uHeadD: { value: v3(0, 0, 1) },
     uSH: { value: Array.from({ length: 9 }, () => v3(0, 0, 0)) }, uBn: { value: v3(0, 0, 0) }, uSunR: { value: new THREE.Vector2(1, 0) }, uFS: { value: null }, uFM: { value: new THREE.Matrix4() }, uFQ: { value: new THREE.Vector4(0, 0, 0, 0) }, uNS: { value: new THREE.Vector4() }, uLX: { value: v3(1, 0, 0) }, uLY: { value: v3(0, 0, 1) },
     uTA: { value: null }, uTN: { value: null }, uLi: { value: new Float32Array(15) }, uTD: { value: 62 }, uPr: { value: null }, uPK: { value: 0 } };
   // look of one track: sun, sky exposure, haze, ambient light
@@ -80,8 +80,13 @@ G.init = THREE => {
   // what a glossy surface sees when its reflection reaches lamp height
   vec3 lampR(vec3 w,vec3 r){if(uDay>.5||r.y<.05)return vec3(0.);float t=(8.6-(w.y-uHB-texture2D(uHT,w.xz/uSZ+.5).r))/r.y;if(t<0.||t>85.)return vec3(0.);vec3 c=texture2D(uLS,(w.xz+r.xz*t)/uSZ+.5).rgb;return c*c*(1.-t/85.);}
   `;
-  C.fog_pars_vertex = `#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif`;
-  C.fog_vertex = `#ifdef USE_FOG\nvFogW=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif`;
+  C.fog_pars_vertex = `#ifdef USE_FOG\nvarying vec3 vFogW;\n#ifndef NOGAP\nuniform vec4 uGap;uniform vec3 uGapD;\n#endif\n#endif`;
+  // where a car has gone through the barrier (uGap: place and how far, uGapD: road direction and side) the rail and its posts are bent out and down
+  C.fog_vertex = `#ifdef USE_FOG\nvFogW=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;
+#ifndef NOGAP
+  if(uGap.w>0.){vec3 q=vFogW+cameraPosition-uGap.xyz;vec2 o=vec2(-uGapD.y,uGapD.x)*uGapD.z;float al=abs(dot(q.xz,uGapD.xy)),ac=dot(q.xz,o);
+  if(al<7.&&abs(ac)<1.1&&q.y>-.2&&q.y<1.5){float h=clamp((q.y+.1)*1.3,0.,1.),k=uGap.w*h*(1.-smoothstep(1.6,6.6,al));vec3 d=vec3(o.x*1.15*k,-.45*k*q.y,o.y*1.15*k);vFogW+=d;mvPosition.xyz+=(viewMatrix*vec4(d,0.)).xyz;gl_Position=projectionMatrix*mvPosition;}}
+#endif\n#endif`;
   C.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vFogW;\n${G.GLSL}\n#endif`;
   C.fog_fragment = `#ifdef USE_FOG\ngl_FragColor.rgb=fogMix(gl_FragColor.rgb,vFogW);\n#endif`;
   C.lights_fragment_begin = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',

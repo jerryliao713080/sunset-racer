@@ -1,7 +1,7 @@
 'use strict';
 /* Cars: ready-made models (cars/*.js, credits in README) unpacked, shaded by one car-paint material and placed as instances */
 G.parts.push(() => {
-const THREE = G.THREE, cmat = (m, fn) => { m.defines = { ...m.defines, SNOWK: '0.' }; return G.mat(m, fn); }; // cars stay clear of snow
+const THREE = G.THREE, cmat = (m, fn) => { m.defines = { ...m.defines, SNOWK: '0.', NOGAP: '' }; return G.mat(m, fn); }; // cars stay clear of snow
 const raw = {}, ready = {}; G.carData = (id, meta, b64, img) => { raw[id] = { meta, b64, img }; };
 
 // ---------- unpack ----------
