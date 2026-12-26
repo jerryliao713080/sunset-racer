@@ -20,6 +20,7 @@
 | 秋名山 | 4.7 公里（往復 10.1 公里） | 單程 | 依群馬縣榛名山山路的實際走向與高度重建，落差 258 公尺、五連髮夾彎；可選下坡、上坡或往復殊死戰，也能切換白天或夜晚 |
 | 武嶺 | 7.2 公里（往復 14.8 公里） | 單程 | 台14甲線真實全程：武嶺停車場（標高 3275 公尺）經昆陽到鳶峰停車場（標高 2756 公尺），中間不剪接、不縮短；山頂雪地、中段融雪濕地、下段乾地，抓地力跟著路面變；可選下坡、上坡或往復，也能切換白天或夜晚 |
 | 中橫景觀線 | 13.2 公里（往復 26.4 公里） | 單程 | 精選地標，非全程：合歡山小風口到太魯閣牌樓，十一段真實道路的彎道與坡度，用隧道相接；沿途有大禹嶺、關原加油站與雲海、碧綠神木、天祥、慈母橋、九曲洞與燕子口的半山洞、錐麓吊橋、山月吊橋、長春祠；峽谷段會有地震和落石；可選下坡、上坡或往復，也能切換白天或夜晚 |
+| 太魯閣峽谷 | 10.7 公里（往復 21.4 公里） | 單程 | 真實全程，不縮短、不拼接：天祥一路開到山月吊橋入口；九曲洞和燕子口走峭壁上的舊路（現在的步道），做成 2024 年地震前的樣子；沿途有稚暉橋、普渡橋與天峰塔、綠水、岳王亭、慈母橋、九曲洞、流芳橋、燕子口、靳珩橋與酋長岩、錐麓吊橋；有落石；可選下坡、上坡、往復，白天和夜晚 |
 | 板橋 | 4.9 公里 | 2 | 板信雙子星、新北市政府、民權路、館前路、府中、文化路、捷運環狀線高架與列車；選賽道時可切換白天或夜晚；縣民大道兩處測速照相依公開的設置地點擺放 |
 | 台北信義 | 3.9 公里 | 3 | 台北 101、市政府、國父紀念館、大巨蛋 |
 | 東京夜跑 | 5.0 公里 | 2 | 東京鐵塔、增上寺、虎之門高樓群 |
@@ -45,7 +46,7 @@
   - 警察：一般比賽中連續被測速照相拍到，或撞車逃走，警車會追上來。
   - 碰撞破壞：車身會凹、玻璃會裂、零件會飛，只影響外觀，不影響性能。
   - 衝出賽道（預設關）：用力撞護欄會翻出去，懸崖會一路滾到谷底，海邊會落水，幾秒後拖回原地。市區街道、隧道、山壁和有人的地方不會衝出去。
-  - 落石：中橫景觀線的峽谷段會有石頭從山壁掉下來，每場比賽會有一次地震。畫面會提示靠哪一邊，另外半邊路一定是空的。計時賽不會有落石，成績才公平。
+  - 落石：中橫景觀線的峽谷段和太魯閣峽谷會有石頭從山壁掉下來，每場比賽會有一次地震。畫面會提示靠哪一邊，另外半邊路一定是空的。計時賽不會有落石，成績才公平。
 - **路面抓地力**：車速越快抓地力越低；雨天路滑，壓到積水會打滑；雪地最滑；開上草地會減速。
 - **測速照相和甩尾區**：每條賽道都有，依車速或甩尾分數拿 1 到 3 顆星。
 - **短爆氮氣**：甩尾或跟在別人車後會集氣，集滿一格就能馬上小噴一段，和氮氣瓶分開計算。
@@ -164,6 +165,7 @@ python3 -m http.server 8000
 - 秋名山的道路走向：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權；山形高度：[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（Mapzen／AWS 開放資料，含 NASA SRTM 與日本國土地理院資料）。路寬、路邊景物和停車場是遊戲設計，和實地不同
 - 武嶺（台14甲線）的道路走向、停車場範圍、觀景台、公路里程樁和主峰通訊塔位置：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權；山形高度：[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)。起點到終點 7.24 公里與實際里程一致，海拔依測量資料；路面加寬，幾處髮夾彎的半徑略為放大（最多偏離約 13 公尺）；電線桿的位置是推估的，樹木、建築和其他路邊景物是遊戲設計，不是實景測繪
 - 中橫景觀線（台8線、台14甲線）的道路走向、河道、橋樑、隧道與地標位置：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權；山形高度：[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)。這是精選路線：每段的彎道和坡度取自實際道路，段與段之間省略、用隧道相接，海拔落差也因此縮小；部分隧道、燕子口和九曲洞的半山洞是遊戲設計，天峰塔的位置往路邊移了約 150 公尺，路面加寬
+- 太魯閣峽谷（台8線天祥到山月吊橋入口）的道路、舊路與步道、河道、橋樑、隧道、里程樁與房屋位置：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權；山形高度：[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)。九曲洞約 550 公尺的舊路在地圖上沒有記錄，是沿著河岸峭壁推測接起來的；路面有加寬，急彎略為放大（離真實位置最多 2.9 公尺）；部分舊隧道改成一側打開的半山洞；房屋外觀、里程數字和電線桿間距是遊戲設計
 - 板橋、台北、東京、巴黎、舊金山的道路與建築位置、賽車場周邊建築：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者、[Overture Maps Foundation](https://overturemaps.org/)，依 [ODbL](https://opendatacommons.org/licenses/odbl/) 授權
 - 賽車場線形：[bacinger/f1-circuits](https://github.com/bacinger/f1-circuits)（MIT 授權，見 `tracks/LICENSE-circuits.txt`）
 - 高程：Mapzen Terrain Tiles（AWS Open Data）
