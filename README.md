@@ -43,7 +43,7 @@
 - **黑名單**：十位虛構對手，一對一單挑，贏了才能挑戰下一位，還會拿到新車漆。
 - **難度**：輕鬆、普通、困難、職業四級，對手的車速、失誤和用氮氣的時機都不同。
 - **遊戲設定**：街頭車流、警察、碰撞破壞、衝出賽道、落石、慢動作、煙霧各有獨立開關，主選單和暫停時都能改。
-  - 街頭車流：路上有轎車、休旅車、計程車、小貨車和公車，會煞車、閃避和按喇叭，擦車而過能集氮氣。賽車場只有同向車輛。甩尾賽、收費站和計時沒有車流。
+  - 街頭車流：路上有轎車、休旅車、計程車、小貨車和公車，會煞車、閃避和按喇叭，擦車而過能集氮氣。清水斷崖還有 35 噸的砂石車，直撞會被擋下來，不會穿過去；公車也一樣。賽車場只有同向車輛。甩尾賽、收費站和計時沒有車流。
   - 警察：一般比賽中連續被測速照相拍到，或撞車逃走，警車會追上來。
   - 碰撞破壞：車身會凹、玻璃會裂、零件會飛，只影響外觀，不影響性能。
   - 衝出賽道（預設關）：以大角度高速撞上護欄才會翻出去（約時速 100 公里、27 度以上），輕擦和小角度只會刮傷減速。懸崖會一路滾到谷底，海邊會落水，幾秒後拖回原地。市區街道、隧道、山壁、石牆和有人的地方不會衝出去，飛出去的車撞到建築或岩壁也會停下來。
@@ -198,6 +198,7 @@ python3 -m http.server 8000
   | `hatch-lo`、`minivan-lo` | [Generic passenger car pack](https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5) | comrade1280 | CC BY 4.0 |
   | `l300-lo` | [L300 pickup](https://sketchfab.com/3d-models/24e13a998f2b4944aa2d9a680c837981) | Han66st | CC BY 4.0 |
   | `bus-lo` | [City Bus - rigged \| РоАЗ-5236](https://sketchfab.com/3d-models/36646fcf41da498ca24a02f4b6fb1d95) | Yo.Ri | CC BY 4.0 |
+  | `gravel-lo` | 砂石車，為這個遊戲自行製作，車行名稱與車號是虛構的 | – | – |
 
   授權全文：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)、[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。`cars/` 內標示 CC BY-SA 的檔案（含 `-lo` 版）以相同授權釋出，其餘檔案沿用原作者的 CC BY
 - 背景音樂（`music/`）："Rollin at 5"、"Club Diver"、"Rocket"、"Electro Cabello"、"Latin Industries"、"Ouroboros"、"MTA"、"Pinball Spring 160"、"Show Your Moves"、"Volatile Reaction"，作者 Kevin MacLeod（[incompetech.com](https://incompetech.com/)），Licensed under Creative Commons: By Attribution 3.0，https://creativecommons.org/licenses/by/3.0/ ；本遊戲重新壓縮並統一音量
