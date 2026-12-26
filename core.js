@@ -140,9 +140,9 @@ G.init = THREE => {
   const V = THREE.Vector3;
   // merge [{g,c:[r,g,b]|fn(p,n),m:Matrix4,e:emit}] into one non-indexed geometry with position/normal/color/emit(/uv)
   G.merge = (list, uv) => { const pos = [], nor = [], col = [], em = [], uvs = [], v = new V(), n = new V(), nm = new THREE.Matrix3(), c = new THREE.Color();
-    for (const it of list) { const g = it.g.index ? it.g.toNonIndexed() : it.g, p = g.attributes.position, q = g.attributes.normal, u = g.attributes.uv, m = it.m || new THREE.Matrix4(); nm.getNormalMatrix(m);
+    for (const it of list) { const g = it.g.index ? it.g.toNonIndexed() : it.g, p = g.attributes.position, q = g.attributes.normal, u = g.attributes.uv, m = it.m || new THREE.Matrix4(); nm.getNormalMatrix(m); const mir = m.determinant() < 0; // a mirrored matrix turns the faces inside out: wind them the other way
       if (typeof it.c === 'string') { c.set(it.c); it.c = [c.r, c.g, c.b]; }
-      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); n.fromBufferAttribute(q, i).applyMatrix3(nm).normalize(); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z);
+      for (let i0 = 0; i0 < p.count; i0++) { const i = mir ? i0 - i0 % 3 + 2 - i0 % 3 : i0; v.fromBufferAttribute(p, i).applyMatrix4(m); n.fromBufferAttribute(q, i).applyMatrix3(nm).normalize(); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z);
         const k = typeof it.c === 'function' ? it.c(v, n) : it.c || [1, 1, 1]; col.push(k[0], k[1], k[2]); em.push(it.e || 0); if (uv) uvs.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0); } }
     return G.geo({ position: [pos, 3], normal: [nor, 3], color: [col, 3], emit: [em, 1], ...(uv ? { uv: [uvs, 2] } : {}) }); };
   G.geo = (a, idx) => { const g = new THREE.BufferGeometry(); for (const k in a) g.setAttribute(k, new THREE.Float32BufferAttribute(a[k][0], a[k][1])); if (idx) g.setIndex(idx); return g; };
