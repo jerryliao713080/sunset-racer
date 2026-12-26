@@ -152,7 +152,7 @@ python3 -m http.server 8000
 
 ## 授權
 
-**禁止商業使用。** 本遊戲依 [PolyForm Noncommercial License 1.0.0](LICENSE.md) 授權：可以免費遊玩、學習、修改和分享，但不可以用於商業用途；分享時要保留授權條款和 [NOTICE.md](NOTICE.md) 的著作權標示。
+**可以玩，可以分享網址給別人玩；不能修改，不能複製到別處公開，不能販售或用於商業用途。** 本遊戲依 [PolyForm Strict License 1.0.0](LICENSE.md) 授權，著作權標示見 [NOTICE.md](NOTICE.md)。要修改、轉載或商用，請先取得作者同意。
 
 車模、音樂、地圖資料等第三方素材沿用原作者各自的授權，範圍列在 [NOTICE.md](NOTICE.md)。
 
