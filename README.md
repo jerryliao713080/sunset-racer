@@ -147,6 +147,7 @@ python3 -m http.server 8000
 - `tracks/`：各賽道的線形、建築資料、場景、天空圖和縮圖，選到才會下載
 - `modes.js`：各種玩法、測速照相、甩尾區、短爆氮氣、黑名單、幽靈車和挑戰連結
 - `profile.js`：車手檔案和成績榜
+- `star.js`：給星按鈕與 GitHub 星數
 - `season.js`、`map.js`：循環賽積分、賽程和世界地圖
 - `story.js`、`script.js`、`story/`：故事模式的流程、劇本和人物圖，人物圖用到才會下載
 - `game.js`：駕駛、對手、鏡頭、車庫、循環賽和計分
