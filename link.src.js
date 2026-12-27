@@ -4,7 +4,7 @@
    Guests only ever connect to the host, so nobody but the host learns their address. */
 import * as secp from '@noble/secp256k1';
 const te = new TextEncoder(), td = new TextDecoder(), KIND = 28531, APP = 'sunset-racer:1:';
-const RELAYS = ['yabu.me', 'relay.primal.net', 'relay.snort.social', 'nostr-pub.wellorder.net', 'relay.nostr.net', 'nostr.data.haus', 'relay.angor.io', 'relay.fundstr.me', 'nostr.sathoarder.com', 'relay.mostro.network', 'nostrelay.circum.space', 'bucket.coracle.social'].map(h => 'wss://' + h);
+const RELAYS = ['yabu.me', 'relay.primal.net', 'relay.snort.social', 'relay.nostr.net', 'nostr.data.haus', 'relay.angor.io', 'relay.fundstr.me', 'nostr.sathoarder.com', 'relay.mostro.network', 'nostrelay.circum.space', 'bucket.coracle.social'].map(h => 'wss://' + h);
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
 const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join(''), unhex = s => Uint8Array.from(s.match(/../g) || [], h => parseInt(h, 16));
 const b64 = b => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); }, unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
