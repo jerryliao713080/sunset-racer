@@ -18,7 +18,7 @@ const dust = (s, o, h, n, k, al = .5) => { if (!S.sk) return; T.at(s, o / T.W, P
 
 // one fall: a big one or a few middling ones on the wall's half of the road, and a handful of gravel
 K.fall = (s0, more) => { let s = s0; for (let i = 0; i < 14 && !ok(s); i++) s += 5; if (!ok(s)) return 0; const sd = wall(s), o0 = sd * (RM() + 1.2), h = rr(16, 24), one = S.run != 'drift' && rnd() < (more ? .75 : .55); if (one) drop(s, o0, h, rr(.72, 1.12), -sd * rr(1.4, 3.2)); const n = one ? 1 + (rnd() * 2 | 0) : 2 + (rnd() * 3 | 0); for (let i = 0; i < n; i++) drop(s + rr(-8, 8), o0, h + rr(-3, 6), rr(.34, .58), -sd * rr(1.4, 4)); for (let i = 0; i < 9; i++) drop(s + rr(-9, 9), o0 + sd * rr(-.6, 1), h + rr(-6, 9), rr(.09, .22), -sd * rr(.6, 5)); dust(s, o0, h, 7, 1.5); K.n++; K.last = [s, sd]; const d = clamp(1 - (s - me.s) / 220, .25, 1); snd.rocks(d, sd * .5); return sd; };
-K.quake = () => { qt = 0; const s = me.s + clamp(me.v * 3.1, 70, 165); qs = [[.3, s], [1.3, s + 55], [2.4, s + 120], [3.3, s + 190]]; toast('地震！小心落石', 1); snd.quake(4.4); };
+K.quake = () => { qt = 0; const s = me.s + clamp(me.v * 3.1, 70, 165); qs = [[.3, s], [1.3, s + 55], [2.4, s + 120], [3.3, s + 190]]; toast($t('地震！小心落石'), 1); snd.quake(4.4); };
 
 const clear = K.clear = () => { K.list.length = 0; K.big = []; im.count = 0; im.visible = false; qt = -1; };
 K.begin = () => { clear(); K.on = !!(G.D.gorge && S.rk && S.run != 'tt'); K.n = K.hits = 0; cnt = 0; qn = 1 + (rnd() * 4 | 0); next = 0; };
@@ -41,7 +41,7 @@ const meet = (c, k) => { const mine = c == me, W1 = T.W, dx = k.o - c.x * W1, dz
   if (!top) { const heavy = M > 900; k.vs += dv * (heavy ? .85 : mid ? .62 : .5); k.vo += sg * dv * rr(.05, .22); k.vh = heavy ? 0 : Math.min(dv, 9) * rr(.12, .32); k.dn = 1; } else k.vh *= -.3; };
 
 K.step = dt => { if (!K.on) return; const race = S.mode == 'race', R = RM();
-  if (race && T.rm(me.s) > T.gm0 - 40) { if (!next) next = me.s + rr(120, 260); if (me.s > next && qt < 0) { if (me.v > 9) { const s = me.s + clamp(me.v * 3.3, 60, 175); if (cnt == qn && ok(s)) { K.quake(); cnt++; next = me.s + 620; } else { const sd = K.fall(s); if (sd) { cnt++; toast(`落石！靠${sd > 0 ? '左' : '右'}邊`, 1); next = me.s + rr(330, 620); } else next = me.s + 40; } } else next = me.s + 20; } } else if (T.rm(me.s) < T.gm0 - 60) next = 0;
+  if (race && T.rm(me.s) > T.gm0 - 40) { if (!next) next = me.s + rr(120, 260); if (me.s > next && qt < 0) { if (me.v > 9) { const s = me.s + clamp(me.v * 3.3, 60, 175); if (cnt == qn && ok(s)) { K.quake(); cnt++; next = me.s + 620; } else { const sd = K.fall(s); if (sd) { cnt++; toast($t`落石！靠${sd > 0 ? $t('左') : $t('右')}邊`, 1); next = me.s + rr(330, 620); } else next = me.s + 40; } } else next = me.s + 20; } } else if (T.rm(me.s) < T.gm0 - 60) next = 0;
   if (qt >= 0) { qt += dt; const e = ss(0, .5, qt) * (1 - ss(3.2, 4.4, qt)); if (!calm) me.shake = Math.max(me.shake, .62 * e); while (qs.length && qt > qs[0][0]) K.fall(Math.max(qs.shift()[1], me.s + me.v * 3), 1); if (rnd() < dt * 9 * e) { const s = me.s + rr(25, 150); if (T.tun(s) < -4) dust(s, wall(s) * (R + 1), rr(3, 16), 2, 1.5, .4); } if (qt > 4.4) qt = -1; }
   if (!K.list.length) return; K.big.length = 0; let gone = 0;
   for (const k of K.list) { k.t += dt; if (k.cd > 0) k.cd -= dt; if (k.ft > 0) k.ft -= dt; const n = Math.ceil(dt / .02), h = dt / n; for (let i = 0; i < n; i++) { const fl = k.r * .62, sd = k.sd, air = k.h > fl + .02 || k.vh > .1; if (air) k.vh -= 13 * h; k.h += k.vh * h; k.s += k.vs * h; k.o += k.vo * h;

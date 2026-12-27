@@ -2,7 +2,7 @@
 /* Weather: turns any track into a rainy or snowy version (light, haze, grip, puddles, snow cover) and draws the falling drops and flakes */
 {
 const G = window.G, made = {};
-G.WX = [['dry', '原本'], ['rain', '下雨'], ['snow', '下雪']];
+G.WX = [['dry', $t('原本')], ['rain', $t('下雨')], ['snow', $t('下雪')]];
 G.wxKey = (id, w) => id + (w && w != 'dry' ? ':' + w : '');
 G.weather = (D, w) => { if (!w || w == 'dry') return D; const k = G.wxKey(D.rec || D.id, w); if (made[k]) return made[k]; const N = D.night, R = w == 'rain', mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   return made[k] = { ...D, wx: w, key: k, ...(N ? {} : { sky: 'grey', files: [...D.files.filter(f => !f.includes('/sky-')), 'tracks/sky-grey.js'], bounce: R ? 'vec3(.060,.064,.068)' : 'vec3(.36,.39,.43)' }), skyG: N ? (R ? .9 : 1.5) : R ? .60 : .95, grey: N ? .30 : 0, snowy: R ? 0 : 1, em: N ? D.em : Math.max(D.em ?? 1, .5),
