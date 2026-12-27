@@ -89,7 +89,7 @@ P.step = (c, q, dt) => { const o = c.eq || c.spec, p = c.pf || G.perf(o), oDirt 
     // engine: the pull comes from the torque curve in this gear; a gap while it changes up; a turbo takes a moment to breathe again
     { const tp = p.tops, last = tp.length - 1; if (c.gear > last) c.gear = last; if (c.sh > 0) c.sh -= h; else if (c.gear < last && u > tp[c.gear] * .985 && thr > .2) { c.gear++; c.sh = p.qs; c.up = 1; } else if (c.gear > 0 && u < tp[c.gear - 1] * (thr > .3 ? .80 : .70)) { c.gear--; c.sh = .06; c.up = 0; } c.tb += ((thr > .4 ? 1 : .15) - c.tb) * Math.min(1, h * (thr > .4 ? 2.6 : 5)); c.rpm = u / tp[c.gear]; }
     const pull = (c.sh > 0 && c.up ? .12 : 1) * G.pull(p, u, c.gear) * (1 - p.lag * (1 - c.tb) * (1 - Math.min(1, q.bo))) * (1 + .58 * q.bo), drive = pull * thr, room = Gx * .60 * p.trac * Math.sqrt(Math.max(c.drift ? .20 : .05, 1 - (aLat / Gx) ** 2));
-    const Xb = u < .3 ? 0 : bk * Gx * .90, scrub = (u > 3 ? Math.abs(aLat) * (c.drift ? .16 : .045) : 0) + (c.wall > 0 && u > .5 ? 11 * ss(.04, .35, c.psi * Math.sign(c.x)) : 0);
+    const Xb = u < .3 ? 0 : bk * Gx * .90, scrub = (u > 3 ? Math.abs(aLat) * (c.drift ? .16 : .045 * (p.scr || 1)) : 0) + (c.wall > 0 && u > .5 ? 11 * ss(.04, .35, c.psi * Math.sign(c.x)) : 0);
     // a held slide keeps most of its pace: the engine pulls the car round instead of letting the angle eat the speed
     const hold = c.drift && !c.air ? Math.abs(aLat * Math.sin(beta)) * .74 : 0;
     const ax = Math.min(drive, room) + hold - Xb - scrub - p.drag * u * u * (q.draft || c.air ? .72 : 1) - 3.2 * c.wet * ss(12, 45, u) - (u > .2 ? .12 + (off && !c.air ? (1.4 + (4.1 + (Math.abs(c.x) - 8.5) * .5) * ss(8, 30, u)) * oDirt : 0) : 0) - (c.air ? 0 : g * slope);

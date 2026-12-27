@@ -44,6 +44,49 @@ G.perf = c => { if (c.perf) return c.perf; const top = c.top / 3.6, n = c.ng, t0
 // the same car, brought most of the way to another car's pace (rivals drive in the player's class)
 G.perfNear = (c, to, k) => { const a = G.perf(c), b = to; return { ...a, cap: lerp(a.cap, b.cap, k) * 1, drag: lerp(a.drag, b.drag, k), mu: lerp(a.mu, b.mu, k), tops: b.tops, c: b.c, top: lerp(a.top, b.top, k) }; };
 G.CARS.forEach(c => { const p = G.perf(c); c.st = [clamp(Math.round((c.top - 222) / 22) + 1, 1, 5), clamp(Math.round((3.4 - p.s100) / .27 + .6), 1, 5), clamp(Math.round((c.mu - .985) / .0165) + 1, 1, 5) - (c.kg > 1500 && c.mu < 1.02 ? 0 : 0), clamp(Math.round((c.dr - .88) / .07) + 1, 1, 5)]; });
+/* Types for a fair race: every car starts from the same data sheet, and each type gives something up for what it is good at.
+   t gearing and top speed, c engine pull, tr launch traction, mu grip, rs time to turn the wheel, rm turning circle,
+   sc speed lost in bends, ng nitro refill, nk nitro burn. BOP (balance of performance) is a last trim of the engine, in thousandths,
+   for each road and weather, worked out by letting the same drivers race every type until they all needed the same time. */
+G.TUNES = [
+  { id: 'even', n: $t('均衡'), up: $t('沒有弱點，什麼路都好開'), dn: $t('也沒有特別強的地方'), x: {} },
+  { id: 'launch', n: $t('起步'), up: $t('起步和出彎衝得快'), dn: $t('極速比較低'), x: { t: .93, c: 1.07, tr: 1.08 } },
+  { id: 'top', n: $t('極速'), up: $t('直線尾速最高'), dn: $t('起步慢，出彎要等'), x: { t: 1.07, c: .93, tr: .91 } },
+  { id: 'grip', n: $t('抓地'), up: $t('彎道黏，煞車短'), dn: $t('轉向慢，過彎掉速多'), x: { mu: 1.04, rs: 1.15, rm: 1.08, sc: 1.6, c: .97 } },
+  { id: 'agile', n: $t('靈活'), up: $t('轉向快、迴轉小，過彎少掉速'), dn: $t('抓地少，進彎要早點減速'), x: { mu: .965, rs: .80, rm: .85, sc: .40, c: 1.03 } },
+  { id: 'nitro', n: $t('氮氣'), up: $t('氮氣回得快一倍，噴得更久'), dn: $t('沒噴的時候引擎比較弱'), x: { ng: 2, nk: .86, c: .96 } },
+];
+const BOP = {
+  'akina:down': [5, 33, -52, 88, -46, 5, 33, -88, 127, -46, 55, 33, -64, 233, -5],
+  'akina:up': [-4, 21, -56, 58, -62, -4, 21, -84, 90, -25, -4, 21, -56, 137, -30],
+  banqiao: [70, -38, -10, 9, -23, 70, -38, -34, 29, -23, 131, -67, -30, 39, -30],
+  barcelona: [56, -12, -34, 74, 5, 56, -12, -74, 175, 30, 105, -31, -44, 157, -8],
+  canyon: [130, -82, 0, -4, -49, 139, -82, -25, 36, -8, 154, -108, -18, 15, -27],
+  'cross:down': [40, -5, -68, 76, -20, 33, -5, -106, 125, -48, 78, -5, -53, 106, -20],
+  'cross:up': [50, -4, -46, 70, -9, 21, 8, -84, 130, -9, 50, -16, -46, 90, -9],
+  island: [117, -81, -8, 18, -33, 114, -78, -58, 67, -48, 180, -96, -24, 48, -48],
+  monza: [95, -46, -7, 8, -30, 82, -41, -27, 32, -29, 120, -64, -20, 38, -29],
+  mugello: [63, -5, -31, 91, -18, 33, -5, -58, 108, -37, 85, -22, -43, 121, -9],
+  paris: [74, -41, -22, 18, -1, 74, -35, -49, 55, -20, 103, -50, -22, 38, -29],
+  qingshui: [111, -67, -20, 18, -52, 111, -67, -41, 52, -58, 157, -88, -29, 48, -32],
+  sepang: [43, -9, -57, 41, -47, 43, 9, -76, 109, -34, 43, -9, -57, 131, -42],
+  sf: [115, -76, -13, 2, -31, 115, -68, -34, 43, -31, 146, -92, -28, 32, -31],
+  spa: [94, -27, -17, 42, -59, 62, -27, -61, 55, -59, 94, -48, -30, 61, -12],
+  taipei: [42, -7, -13, 10, -40, 42, -15, -37, 38, 4, 81, -28, -20, 40, 13],
+  'taroko:down': [45, -27, -42, 64, -21, 45, -19, -81, 117, -21, 56, -27, -42, 94, -33],
+  'taroko:up': [42, -21, -40, 57, -18, 33, -10, -81, 99, -24, 59, -21, -40, 76, -18],
+  tokyo: [48, -9, -32, 36, 0, 48, -9, -52, 72, 0, 74, -35, -42, 66, -39],
+  'wuling:down': [13, 30, -106, 201, -33, 13, 30, -129, 277, -33, 61, 17, -85, 151, -33],
+  'wuling:up': [0, 27, -87, 126, -18, 0, 27, -98, 145, -18, 9, -2, -75, 156, -18],
+  'akina:rt': [0, 27, -54, 73, -54, 0, 27, -86, 108, -36, 26, 27, -60, 185, -18],
+  'wuling:rt': [6, 28, -96, 164, -26, 6, 28, -114, 211, -26, 35, 8, -80, 154, -26],
+  'cross:rt': [45, -4, -57, 73, -14, 27, 2, -95, 128, -28, 64, -10, -50, 98, -14],
+  'taroko:rt': [44, -24, -41, 60, -20, 39, -14, -81, 108, -22, 58, -24, -41, 85, -26],
+};
+G.tuneById = id => G.TUNES.find(t => t.id == id) || G.TUNES[0];
+G.tuned = (p, id, road, wx) => { const T = G.tuneById(id), x = { t: 1, c: 1, tr: 1, mu: 1, rs: 1, rm: 1, sc: 1, ng: 1, nk: 1, ...T.x }, i = G.TUNES.indexOf(T); if (!i) return p; if (wx == 'snow') { x.tr = (1 + x.tr) / 2; x.mu = (1 + x.mu) / 2; } // on snow there is little grip to trade, so half the difference
+  const k = 1 + ((BOP[road] || [])[{ dry: 0, rain: 1, snow: 2 }[wx || 'dry'] * 5 + i - 1] || 0) / 1000, q = { ...p, top: p.top * x.t, tops: p.tops.map(v => v * x.t), cap: p.cap * x.c, trac: p.trac * x.tr, room: p.room * x.tr * x.mu, mu: p.mu * x.mu, resp: p.resp * x.rs, rmin: p.rmin * x.rm, scr: x.sc, ng: x.ng, nk: x.nk };
+  q.drag = (G.pull(q, q.top) - .12) / (q.top * q.top); q.cap *= k; return q; };
 const WAS = { lieyang: 'gallardo', canglang: 'veneno', haiyan: 'p930', yecha: 'r34', xuanren: 'fd', xuesun: 'gc8', shanmao: 'ae86', e46: 'e30', gt3: 'p930', huracan: 'gallardo', aventador: 'veneno' }; // ids in older saves
 G.carById = id => G.CARS.find(c => c.id == (WAS[id] || id)) || G.CARS[0];
 }
