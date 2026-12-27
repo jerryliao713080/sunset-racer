@@ -14,7 +14,8 @@ Plain JavaScript, no build step. Everything hangs on one object, `window.G`. Com
 - `tracks.js`: the list of tracks, their light and difficulty, and switching between them
 - `track.js`: builds road, terrain, sea and sky from a track's data
 - `kit.js`: trees, stands, barriers, flags and start gantries shared by all tracks
-- `trees.js`, `tex/`: trees and scanned surfaces (asphalt, grass, rock, tiles, plaster), downloaded when a track needs them
+- `trees.js`, `tex/`: trees and scanned surfaces (asphalt, grass, rock, tiles, plaster), downloaded when a track needs them. Half-size pictures come first (`tex/s/`, `tex/tr-*.js`); the full ones (`tex/*.js`, `tex/h/`) replace them while the menu is open
+- `sw.js`: keeps downloaded files on the device, so later starts need almost no data. `files.js` holds a mark of each file's content (made by a script), so a new version only downloads what changed
 - `crowd.js`, `people.js`: spectators. Near ones are 3D people, far ones are pictures of the same people
 - `weather.js`: light, grip, snow cover and falling rain or snow
 - `quake.js`: rockfall and earthquakes

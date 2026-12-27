@@ -26,8 +26,12 @@ const shoot = () => { const THREE = G.THREE, R = G.renderer, rt = new THREE.WebG
   const old = R.getRenderTarget(), cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(), ac = R.autoClear, sh = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; R.setRenderTarget(rt); R.setClearColor(0x1c1712, 0); R.autoClear = true; R.clear(); R.render(sc, cam); R.setRenderTarget(old); R.setClearColor(cc, ca); R.autoClear = ac; R.shadowMap.autoUpdate = sh; kill.forEach(m => m.dispose()); base.dispose(); B.imp = rt.texture; };
 
 // list: { m: matrix, c: colour }; cold: only people dressed for it
-G.makePeople = (list, r, cold) => { if (!B || !list.length) return false; const THREE = G.THREE; if (!B.imp) shoot(); const N = list.length, nv = B.v.length, P = new Float32Array(N * 12), vr = new Uint8Array(N), PC = { value: new THREE.Vector4() };
-  let last = -1; list.forEach((q, i) => { const e = q.m.elements; let v; do v = cold ? WARM[r() * WARM.length | 0] : r() * nv | 0; while (v == last); last = v; vr[i] = v; const sc = Math.hypot(e[4], e[5], e[6]) * (.96 + r() * .07); P.set([e[12], e[13], e[14], Math.atan2(e[8], e[10]), sc, r(), v, SPD[B.v[v].pose] * (.9 + r() * .2), q.c.r, q.c.g, q.c.b, r() < .30 ? 0 : 1], i * 12); });
+// Their file is large, so the track does not wait for it: the dice are thrown now (the scenery after them must come out the same) and the people stand there once it has arrived.
+const KINDS = 11; G.makePeople = (list, r, cold) => { if (!list.length) return; let last = -1; const dice = list.map(() => { let v; do v = cold ? WARM[r() * WARM.length | 0] : r() * KINDS | 0; while (v == last); last = v; return [v, r(), r(), r(), r()]; }); G.pend = { list, dice }; };
+// true when there was somebody to place
+G.placePeople = async () => { await G.loadPeople(); const p = G.pend; if (!p || !B) return false; G.pend = null; place(p.list, p.dice); return true; };
+const place = (list, dice) => { const THREE = G.THREE; if (!B.imp) shoot(); const N = list.length, nv = B.v.length, P = new Float32Array(N * 12), vr = new Uint8Array(N), PC = { value: new THREE.Vector4() };
+  list.forEach((q, i) => { const e = q.m.elements, [v, a, b, c, d] = dice[i]; vr[i] = v; const sc = Math.hypot(e[4], e[5], e[6]) * (.96 + a * .07); P.set([e[12], e[13], e[14], Math.atan2(e[8], e[10]), sc, b, v, SPD[B.v[v].pose] * (.9 + c * .2), q.c.r, q.c.g, q.c.b, d < .30 ? 0 : 1], i * 12); });
   // pictures, in cells that the camera can skip
   const quad = { p: new THREE.BufferAttribute(new Float32Array([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0]), 3), n: new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3), i: new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1) }, cells = new Map(), lum = B.v.map(v => v.lum.toFixed(4));
   for (let i = 0; i < N; i++) { const k = Math.floor(P[i * 12] / 64) * 1000 + Math.floor(P[i * 12 + 2] / 64); (cells.get(k) || cells.set(k, []).get(k)).push(i); }
@@ -52,5 +56,5 @@ vec3 transformed=iA.xyz+vec3(rt.x,0.,rt.y)*position.x*${CW.toFixed(2)}*iB.x+vec3
     const k = lq == 2 ? .4 : lq ? .7 : 1, C0 = CAP[0] * k, C1 = CAP[1] * k; let n = 0, r0 = 0, r1 = 0; for (let i = 0; i < R0; i++) { n += hist[i]; if (n > C0 + C1) break; r1 = i + 1; if (n <= C0) r0 = i + 1; } r1 = Math.min(r1, R0); PC.value.set(p.x, p.y, p.z, r1); for (const v of sets) for (const q of v) q.n = 0;
     for (let j = 0; j < pick.length; j += 2) { const d = pick[j + 1]; if (d >= r1) continue; const i = pick[j], q = sets[vr[i]][d < r0 ? 0 : 1]; if (q.n >= q.cap) continue; const o = q.n++ * 12, s = i * 12, A = q.b.array; for (let e = 0; e < 12; e++) A[o + e] = P[s + e]; }
     for (const v of sets) for (const q of v) { q.g.instanceCount = q.n; q.m.visible = q.n > 0; if (q.n) { q.b.clearUpdateRanges(); q.b.addUpdateRange(0, q.n * 12); q.b.needsUpdate = true; } } };
-  G.anim.push(fill); G.peopleN = () => ({ N, r: PC.value.w, near: sets.reduce((a, v) => a + v[0].n, 0), mid: sets.reduce((a, v) => a + v[1].n, 0), cells: cells.size }); return true; };
+  G.anim.push(fill); G.peopleN = () => ({ N, r: PC.value.w, near: sets.reduce((a, v) => a + v[0].n, 0), mid: sets.reduce((a, v) => a + v[1].n, 0), cells: cells.size }); };
 })();

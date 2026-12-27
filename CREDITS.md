@@ -50,7 +50,7 @@ Roads are widened and sharp corners rounded to make them fun to drive, and some 
 ## Sky, surfaces, trees and people
 
 - **Skies and surfaces** (`tracks/sky-*.js`, `tex/`): photographed skies and scanned materials from [Poly Haven](https://polyhaven.com/), CC0. Each file starts with its original page. Compressed and adjusted for the game.
-- **Trees** (`tex/tr-*.js`): made with [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT, see `tex/LICENSE-ez-tree.txt`), then baked for phones.
+- **Trees** (`tex/tr-*.js`, `tex/h/`): made with [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT, see `tex/LICENSE-ez-tree.txt`), then baked for phones.
 - **Spectators** (`people.js`): 11 people from the [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) library (MIT, see `tex/LICENSE-rocketbox.txt`), with new poses, fewer polygons and smaller textures. The game varies the colours of their clothes.
 
 ## Pictures

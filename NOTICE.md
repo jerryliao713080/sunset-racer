@@ -19,7 +19,7 @@ The third-party material below keeps its own licence. Authors and links are in [
 | `music/` | CC BY 3.0 |
 | `snd/` | CC BY 4.0 (`snd/LICENSE.txt`) |
 | `people.js` | MIT (`tex/LICENSE-rocketbox.txt`) |
-| `tex/tr-*.js` | MIT (`tex/LICENSE-ez-tree.txt`) |
+| `tex/tr-*.js`, `tex/h/tr-*.js` | MIT (`tex/LICENSE-ez-tree.txt`) |
 | `tracks/sky-*.js`, other textures in `tex/` / `tex/` 其餘材質 | CC0 |
 | road, building and place data in `tracks/` / `tracks/` 內的道路、建築與地標位置資料 | ODbL 1.0, © OpenStreetMap contributors, Overture Maps Foundation |
 | circuit outlines / 賽車場線形 | MIT (`tracks/LICENSE-circuits.txt`) |

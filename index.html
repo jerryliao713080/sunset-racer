@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <title>SUNSET RACER</title>
 <meta name="claude:search" content="手機觸控的即時 3D 賽車遊戲，十七條賽道：夕陽海島、秋名山山路、武嶺下坡（雪地到乾地）、中橫景觀線（小風口到太魯閣牌樓，有落石）、太魯閣峽谷（天祥到山月吊橋真實全程）、清水斷崖（舊蘇花公路繞回蘇花改一圈，有海、山洞和高速長隧道）、會騰空飛躍的沙漠峽谷、板橋街道（白天或夜晚）、台北信義、東京、巴黎、舊金山，以及蒙札、雪邦、穆傑羅、巴塞隆納、斯帕。可以跑單場，也可以跑四種盃賽累積積分搶總冠軍。和七輛對手車搶名次，過彎有離心力和重力，可甩尾集氣、開氮氣加速，還能選車漆顏色。電腦可用鍵盤玩。3D racing game, arcade racer, championship, Three.js, WebGL.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="modulepreload" href="three.module.min.js?v=0.170.0"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Saira+Condensed:ital,wght@1,700;1,900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#fff8ec;--hot:#ff5a1f;--sea:#0b4a50;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
@@ -290,7 +290,7 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
   <section id="ctx" class="sheet" style="justify-content:center;background:rgba(8,24,30,.85)" hidden><p>顯示晶片暫時中斷了，請重新整理頁面。</p></section>
   <div id="load"><div id="art"></div><svg id="mark" viewBox="0 0 716 162" role="img" aria-label="SUNSET RACER"><use href="#i-logo"/></svg><div id="low"><h2 id="ln"></h2><p id="lt" role="status">正在打造賽道</p><p id="ltip"></p><b id="lpc" aria-hidden="true">0</b><div id="bar"><i id="bi"></i></div><button class="alt" id="lback" hidden>返回</button></div></div>
 </div>
-<script src="i18n.js?v=65"></script>
+<script src="files.js?v=65"></script><script src="i18n.js?v=65"></script>
 <script src="core.js?v=65"></script>
 <script src="track.js?v=65"></script>
 <script src="post.js?v=65"></script>
@@ -315,20 +315,23 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
 const $ = i => document.getElementById(i), TIPS = [$t('按住方向，再點一下煞車，就能甩尾。'), $t('甩尾時按住方向會甩更緊，放開就拉直，反打能把路線打開。'), $t('髮夾彎：先煞到時速 70，再按住方向和煞車，車尾就會繞過來。'), $t('繞髮夾彎時，車頭快對準出口就放開煞車，引擎會把車拉出去。'), $t('跟在前車後面或貼身超車，都能集短爆氮氣。'), $t('下雨路滑，煞車要早一點。'), $t('氮氣按一下就會噴到用完，留到直線再用。'), $t('超速經過測速照相，警車會追上來。'), $t('左上角可以換鏡頭：車尾、車頭、駕駛座。'), $t('草地和水漥抓地力都差，盡量留在乾的路面。')];
 G.tip = () => { $('ltip').textContent = TIPS[Math.random() * TIPS.length | 0]; }; G.tip();
 const say = G.say = (t, p) => { $('lt').textContent = t; $('bi').style.width = p + '%'; $('lpc').textContent = Math.round(p); return new Promise(r => setTimeout(r, 30)); };
-const V = '0.170.0', SRC = [`https://cdn.jsdelivr.net/npm/three@${V}/build/three.module.min.js`, `https://unpkg.com/three@${V}/build/three.module.min.js`, new URL('three.module.min.js', document.baseURI).href];
+// our own copy first: it comes over the connection that is already open (inside an artifact there are no ?v= marks, and the public servers come first)
+const V = '0.170.0', own = !!document.querySelector('script[src*="?v="]'), SRC = [`https://cdn.jsdelivr.net/npm/three@${V}/build/three.module.min.js`, `https://unpkg.com/three@${V}/build/three.module.min.js`, new URL('three.module.min.js' + (own ? '?v=' + V : ''), document.baseURI).href]; if (own) SRC.unshift(SRC.pop());
 const boot = async saved => {
   try {
+    // ask for the car and the track right away, while the 3D engine is still on its way
+    try { const d = { ...JSON.parse(localStorage.getItem('sunset3d') || '{}'), ...saved }; G.S = { tod: d.tod, rt: d.rt || 'down' }; G.pre(G.trackById(d.track || 'island')); G.load(`cars/${G.carById(d.car || 'r34').id}.js`).catch(() => 0); } catch (e) {}
+    G.fonts = Promise.race([Promise.all([document.fonts.load("900 80px 'Noto Sans TC'", '落日公路賽海風輪胎雲嶺車燈浪花氣泡水電台一清涼到終點抓住每個彎調頻陪你看蒙札雪邦板橋夜馬來西亞義大利衝第名'), document.fonts.load("italic 900 80px 'Saira Condensed'", '0123456789')]).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
     await say($t('下載 3D 引擎'), 8); let THREE; for (const u of SRC) try { THREE = await import(u); break; } catch (e) {}
     if (!THREE) throw $t.err($t('3D 引擎下載失敗，請檢查網路後重新整理。'));
     const coarse = matchMedia('(pointer: coarse)').matches; const ios = G.ios = /iP(hone|ad|od)/.test(navigator.platform + ' ' + navigator.userAgent) || (navigator.platform == 'MacIntel' && navigator.maxTouchPoints > 1);
     // Safari hides the memory size and always reports few cores, so iPhones are told apart by screen: the small ones with a home button are the old ones
     G.low = coarse && (ios ? Math.max(screen.width, screen.height) <= 736 : (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4);
     let R; try { R = G.renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' }); } catch (e) { throw $t.err($t('這個瀏覽器太舊，跑不動 3D 畫面。請更新瀏覽器或系統（iPhone 需要 iOS 15 以上，安卓請更新 Chrome）。')); }
-    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.info.autoReset = false;
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.info.autoReset = false; R.debug.checkShaderErrors = /^(localhost|127\.)/.test(location.hostname); // asking for errors makes the page wait for each shader in turn
     G.scene = new THREE.Scene(); G.scene.fog = new THREE.Fog(0xffffff, 1, 2); G.cam = new THREE.PerspectiveCamera(60, 1, .3, 5000);
         const L = G.light = new THREE.DirectionalLight(0xffc793, 5.2); L.castShadow = true; L.shadow.mapSize.set(2048, 2048); L.shadow.camera.near = 1; L.shadow.camera.far = 520; L.shadow.bias = -.0004; L.shadow.normalBias = .06; G.scene.add(L, L.target); await say($t('點火'), 24); G.init(THREE);
-    await Promise.race([Promise.all([document.fonts.load("900 80px 'Noto Sans TC'", '落日公路賽海風輪胎雲嶺車燈浪花氣泡水電台一清涼到終點抓住每個彎調頻陪你看蒙札雪邦板橋夜馬來西亞義大利衝第名'), document.fonts.load("italic 900 80px 'Saira Condensed'", '0123456789')]).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
-    for (const f of G.parts) f(); await G.startGame(saved || {}, (t, p) => say(t, 30 + p * .7)); say($t('準備出發'), 100); await new Promise(r => setTimeout(r, 120)); $('load').classList.add('off'); setTimeout(() => { if (!G.loading) $('load').hidden = true; }, 800); window.ready = 1;
+    for (const f of G.parts) f(); await G.startGame(saved || {}, (t, p) => say(t, 30 + p * .7)); say($t('準備出發'), 100); await new Promise(r => setTimeout(r, 120)); $('load').classList.add('off'); setTimeout(() => { if (!G.loading) $('load').hidden = true; }, 800); window.ready = 1; if (own && navigator.serviceWorker && window.isSecureContext) setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active.postMessage({ keep: performance.getEntriesByType('resource').map(q => q.name) }), 6000)).catch(() => 0), 1500);
   } catch (e) { console.error(e); $('bar').hidden = $('lpc').hidden = true; $('ltip').textContent = ''; $('lt').textContent = e.tell ? e.message : $t('載入時出了問題，請重新整理再試一次。'); }
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});

@@ -2,8 +2,10 @@
 /* Track list. Each entry holds what the menu shows plus the look, grip and scenery of one course.
    The heavy files (road, buildings, sky) are only downloaded when that track is chosen. */
 {
-const G = window.G, Q = (document.currentScript.src.split('?')[1] || ''), got = {};
-G.load = f => got[f] ??= new Promise((ok, no) => { const e = document.createElement('script'); e.src = f + (Q ? '?' + Q : ''); e.onload = ok; e.onerror = () => { delete got[f]; e.remove(); no($t.err($t('下載失敗，請檢查網路後再試一次。'))); }; document.head.append(e); });
+const G = window.G, Q = (document.currentScript.src.split('?')[1] || ''), got = {}, HS = window.HASH || {};
+// The address carries a mark of the file's content (files.js), so a new version of the game only downloads the files that changed. A failed download is tried twice more.
+G.url = f => f + (Q ? '?' + (HS[f] ? 'h=' + HS[f] : Q) : '');
+G.load = f => got[f] ??= new Promise((ok, no) => { let n = 0; const go = () => { const e = document.createElement('script'); e.src = G.url(f); e.onload = ok; e.onerror = () => { e.remove(); if (++n < 3) return setTimeout(go, 700 * n); delete got[f]; no($t.err($t('下載失敗，請檢查網路後再試一次。'))); }; document.head.append(e); }; go(); });
 const DASH = 'ln=max(ln,(1.-smoothstep(.075,.075+aa,abs(ao-2.5)))*smoothstep(0.,as,4.-mod(sd,11.))*step(12.,sd));';
 const RED = 'vec3 kc=mix(vec3(.62,.035,.03),vec3(.82,.80,.76),kp);';
 
@@ -176,11 +178,13 @@ G.allTracks = () => G.TRACKS.flatMap(t => [t, ...(t.night2 ? [t.night2] : [])]).
 G.trackByRec = rec => G.allTracks().find(t => (t.rec || t.id) == rec);
 
 // swap the world for another track
+// ask for everything a track needs at once instead of one step after another
+G.pre = D => { for (const f of [...D.files, ...(D.tex || TEXS[D.kind]).map(k => `tex/s/${k}.js`), ...(D.trees || G.FLORA[D.kind]).map(k => `tex/tr-${k}.js`)]) G.load(f).catch(() => 0); };
 G.setTrack = async (id, say = () => 0, wx) => { const D = G.weather(G.trackById(id), wx), THREE = G.THREE; if (G.D == D) return D;
-  await say($t('下載賽道'), 12); await Promise.all(D.files.map(G.load)); await say($t('載入材質'), 18); await Promise.all([G.setTex(D.tex || TEXS[D.kind]), G.loadTrees(D.trees || G.FLORA[D.kind]), G.loadPeople()]); D.data = window.TRACKS[D.dataId || D.id];
+  G.pre(D); await say($t('下載賽道'), 12); await Promise.all(D.files.map(G.load)); await say($t('載入材質'), 18); await Promise.all([G.setTex(D.tex || TEXS[D.kind]), G.loadTrees(D.trees || G.FLORA[D.kind])]); D.data = window.TRACKS[D.dataId || D.id];
   const im = new Image(); im.src = window.SKY[D.sky].img; await im.decode(); const t = new THREE.Texture(im); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   if (D.text) await Promise.race([document.fonts.load("900 80px 'Noto Sans TC'", D.text).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
-  if (G.D) G.clear(); G.D = null; G.U.uSky.value?.dispose(); G.U.uSky.value = t; G.setLook(D); G.post.exp = D.exp * (D.night ? 1.15 : 1.38); G.post.sunK = D.sunK; G.post.sat = D.sat || 1.24; G.post.con = D.con || 1.46;
+  await G.fonts; if (G.D) G.clear(); G.D = null; G.U.uSky.value?.dispose(); G.U.uSky.value = t; G.setLook(D); G.post.exp = D.exp * (D.night ? 1.15 : 1.38); G.post.sunK = D.sunK; G.post.sat = D.sat || 1.24; G.post.con = D.con || 1.46;
   const names = [$t('鋪設路面'), $t('布置場景'), $t('校正避震')]; for (let i = 0; i < G.builds.length; i++) { await say(names[i], 26 + i * 22); G.builds[i](D); }
   G.D = D; await say($t('暖車中'), 90); return D; };
 }

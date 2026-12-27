@@ -1,8 +1,10 @@
 'use strict';
 /* Cars: ready-made models (cars/*.js, credits in README) unpacked, shaded by one car-paint material and placed as instances */
+// a car's file may arrive before the 3D engine does
+G.carRaw = {}; G.carData = (id, meta, b64, img) => { G.carRaw[id] = { meta, b64, img }; };
 G.parts.push(() => {
 const THREE = G.THREE, cmat = (m, fn) => { m.defines = { ...m.defines, SNOWK: '0.', NOGAP: '' }; return G.mat(m, fn); }; // cars stay clear of snow
-const raw = {}, ready = {}; G.carData = (id, meta, b64, img) => { raw[id] = { meta, b64, img }; };
+const raw = G.carRaw, ready = {};
 
 // ---------- unpack ----------
 const PW = 256, PH = 116, plateArt = (c, x, y, text) => { c.fillStyle = '#eceded'; c.fillRect(x, y, PW, PH); c.strokeStyle = '#30353b'; c.lineWidth = 3; c.beginPath(); c.roundRect(x + 5, y + 5, PW - 10, PH - 10, 10); c.stroke(); c.fillStyle = '#15181c'; c.font = "800 74px 'Saira Condensed','Arial Narrow',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x + PW / 2, y + PH / 2 + 5, PW - 34); };
@@ -134,12 +136,17 @@ const lidOf = (h, d, t, group) => { const e = G.cockpit.eyes(h), g = d.g[0], p =
   h.lid = { mesh: lm, bay, A: la, z: zr, y: y1 - .01, len, cz, cy: (y1 + y2) / 2, on: 0, nose: u.uNose.value, max: t.z[1], zf }; return h.lid; }; const lerp3 = (a, b, k) => a + (b - a) * k;
 
 // n cars; slot 0 is the player's (detailed model, fetched when chosen), slot i drives types[i-1]
-G.makeCars = async (n, types) => { const uniq = [...new Set(types)], got = await Promise.all(uniq.map(t => G.carLoad(t.id + '-lo')));
+G.makeCars = (n, types) => { const uniq = [...new Set(types)];
   const im = (g, m, c, parent = G.scene) => { const x = new THREE.InstancedMesh(g, m, c); x.frustumCulled = false; x.castShadow = true; x.receiveShadow = true; parent.add(x); return x; }, white = new THREE.Color(1, 1, 1), whiten = x => { for (let k = 0; k < x.count; k++) x.setColorAt(k, white); return x; };
   const z = new THREE.Matrix4().makeScale(0, 0, 0), col = new THREE.Color(), heroes = {}, group = new THREE.Group(), proxM = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); G.scene.add(group);
   const C = { spec: [null, ...types], blob: im(new THREE.PlaneGeometry(2.64, 5.44).rotateX(-Math.PI / 2), blobM, n), flame: im(G.cyl(.082, .012, .95, 14, true).rotateX(Math.PI / 2).translate(0, 0, -.48), flameM, 4), riv: [] };
   // rivals: one draw per model, so several cars of a kind share it
-  const kinds = uniq.map((t, i) => { const c = types.filter(x => x == t).length, d = got[i], g = shell(d.g[0]), A = inst(g, c), b = im(g, d.mat, c), w = whiten(im(d.g[1], d.mat, c * 4)), p = im(d.g[2], proxM, c); b.castShadow = false; return { t, b, w, p, A, k: 0, lamps: d.lamps, bm: [] }; });
+  // The menu does not wait for them: until C.full() has fetched the models, a single empty triangle holds their place (and their colour, position and dents)
+  const nil = () => { const q = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['aC', 4], ['aD', 4], ['uv', 2]]) q.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * s), s)); q.setIndex([0, 1, 2]); return q; };
+  const fit = (q, d) => { const c = q.n, g = shell(d.g[0]), A = inst(g, c, q.A), b = im(g, d.mat, c), w = whiten(im(d.g[1], d.mat, c * 4)), p = im(d.g[2], proxM, c); b.castShadow = false; if (q.b) for (const [x, y] of [[b, q.b], [w, q.w], [p, q.p]]) { x.instanceMatrix.copy(y.instanceMatrix); x.count = y.count; x.visible = y.visible; if (x == b && y.instanceColor) for (let k = 0; k < c; k++) { y.getColorAt(k, col); x.setColorAt(k, col); } G.scene.remove(y); y.geometry.dispose(); y.dispose(); } return Object.assign(q, { b, w, p, A, lamps: d.lamps }); };
+  const kinds = uniq.map(t => fit({ t, n: types.filter(x => x == t).length, k: 0, bm: [] }, { g: [nil(), nil(), nil()], mat: proxM, lamps: null })), basic = [...kinds];
+  // resolves to true if models have come in
+  C.full = async () => { const L = basic.filter(q => !q.real); await Promise.all(L.map(q => q.wait ||= G.carLoad(q.t.id + '-lo').then(d => { fit(q, d); q.real = 1; }).finally(() => { q.wait = null; }))); return L.length > 0; };
   types.forEach((t, i) => { const q = kinds.find(k => k.t == t); C.riv[i] = [q, q.k++]; });
   C.blob.castShadow = C.blob.receiveShadow = C.flame.castShadow = false; C.blob.renderOrder = 1; C.flame.renderOrder = 20;
   // brake lamps: a red-hot core with a halo, drawn after the tyre smoke. aT = half size of the lens, strength
