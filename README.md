@@ -34,7 +34,7 @@ The mountain roads can be run downhill, uphill, or down and back with oncoming r
 
 ## Ways to play
 
-- **Story**: start with a borrowed AE86. Eight chapters, ten blacklist bosses, three endings. Change cars, earn parts, and race the last four rounds for the world title.
+- **Story**: start with a borrowed AE86. Nine chapters that visit every track, ten blacklist bosses, three endings. Change cars, earn parts, and race a twelve-round world final. Races you have finished can be driven again.
 - **Single race** in seven modes, on every track:
   - Race: eight cars, first over the line wins.
   - Duel: one against one with a blacklist driver.
