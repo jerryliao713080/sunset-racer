@@ -43,7 +43,7 @@ The mountain roads can be run downhill, uphill, or down and back with oncoming r
   - Drift run: score by sliding, with a rising multiplier. Hit a wall and it is gone.
   - Toll run: reach the next toll gate before time runs out.
   - Time trial: race your own ghost, and send friends a link so they can chase it.
-- **Season**: five cups. The World Season visits all 17 tracks, with a world map of stops and results.
+- **Season**: five cups. The World Season visits all 17 tracks, with a world map of stops and results. Weather and time of day are drawn anew every season, and rivals are paced to the car you bring.
 - **Blacklist**: ten invented rivals to beat in order, with new paint as the prize.
 - **Online**: see below.
 

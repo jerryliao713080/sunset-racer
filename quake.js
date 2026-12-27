@@ -21,8 +21,8 @@ K.fall = (s0, more) => { let s = s0; for (let i = 0; i < 14 && !ok(s); i++) s +=
 K.quake = () => { qt = 0; const s = me.s + clamp(me.v * 3.1, 70, 165); qs = [[.3, s], [1.3, s + 55], [2.4, s + 120], [3.3, s + 190]]; toast($t('地震！小心落石'), 1); snd.quake(4.4); };
 
 const clear = K.clear = () => { K.list.length = 0; K.big = []; im.count = 0; im.visible = false; qt = -1; };
-K.begin = () => { clear(); K.on = !!(G.D.gorge && S.rk && S.run != 'tt'); K.n = K.hits = 0; cnt = 0; qn = 1 + (rnd() * 4 | 0); next = 0; };
-K.setup = () => { const on = !!(G.D && G.D.gorge && S.rk && S.run != 'tt'); if (on != !!K.on) { K.on = on; if (!on) clear(); } };
+K.begin = () => { clear(); K.on = !!(G.D.gorge && G.sw('rk') && S.run != 'tt'); K.n = K.hits = 0; cnt = 0; qn = 1 + (rnd() * 4 | 0); next = 0; };
+K.setup = () => { const on = !!(G.D && G.D.gorge && G.sw('rk') && S.run != 'tt'); if (on != !!K.on) { K.on = on; if (!on) clear(); } };
 
 // Stones weigh what marble weighs, 2.7 tonnes a cubic metre: a fist-sized one is kicked along, a boulder of a metre or two is several times as heavy
 // as the car. What each keeps of its speed follows from that, and a boulder is a solid thing: the car stops at it or scrapes past its side.
