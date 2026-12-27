@@ -58,7 +58,7 @@ P.fly = (o, v, dt) => { const kv = P.kv(o.s), a = -g - v * v * kv; if (!o.lz && 
    in: { st: -1|0|1 steer, br: 0|1 brake, bo: 0|1 nitro, auto, assist: brake helper, draft, sens: 0 calm, 1 normal, 2 sharp } */
 const SENS = [[.28, .12, 1.35, 1.06], [.15, .08, 1.12, 1.10], [.09, .055, 1.0, 1.13]]; // seconds to full lock, seconds back to straight, curve, grip
 const DEEP = .46; // the angle a held slide settles at (26 degrees)
-P.step = (c, q, dt) => { const o = c.spec, p = c.pf || G.perf(o), oDirt = o.dirt || 1, dr = o.dr || 1, pud = P.puddle(c.s, c.x), n = Math.max(2, Math.ceil(dt / .0042)), h = dt / n; c.hit = 0; const [tIn, tOut, cv, sG] = SENS[q.sens ?? 1];
+P.step = (c, q, dt) => { const o = c.eq || c.spec, p = c.pf || G.perf(o), oDirt = o.dirt || 1, dr = o.dr || 1, pud = P.puddle(c.s, c.x), n = Math.max(2, Math.ceil(dt / .0042)), h = dt / n; c.hit = 0; const [tIn, tOut, cv, sG] = SENS[q.sens ?? 1];
   // Steering and a touch of the brake, in either order, starts a slide; only a brake that was already well down before the turn is
   // ordinary braking into a bend. The brake may then be let go. Taps on either arrow place the car while it slides; the other arrow
   // with the brake swings it over into a slide to that side.
