@@ -17,7 +17,7 @@ The third-party material below keeps its own licence. Authors and links are in [
 | `cars/evo*`, `cars/gc8*`, `cars/e30*` | CC BY-SA |
 | all other cars in `cars/` / `cars/` 其餘車模 | CC BY |
 | `music/` | CC BY 3.0 |
-| `snd/` | CC BY 4.0 (`snd/LICENSE.txt`) |
+| `snd/` | CC BY 4.0 and CC0, by recording (`snd/LICENSE.txt`) |
 | `people.js` | MIT (`tex/LICENSE-rocketbox.txt`) |
 | `tex/tr-*.js`, `tex/h/tr-*.js` | MIT (`tex/LICENSE-ez-tree.txt`) |
 | `tracks/sky-*.js`, other textures in `tex/` / `tex/` 其餘材質 | CC0 |

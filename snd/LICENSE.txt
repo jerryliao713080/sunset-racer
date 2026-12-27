@@ -1,5 +1,18 @@
 Engine recordings in this folder
-Author: CryHam (Stunt Rally 3), https://github.com/stuntrally/stuntrally3 (data/sounds/engines, notes in data/sounds/_sounds.txt)
-Recorded in engine-sim, https://github.com/ange-yaghi/engine-sim
-License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
-Changes: cut into loops of whole crank cycles, re-equalised, level-matched and re-encoded for this game.
+All of them are recordings of real cars from Freesound (https://freesound.org), made from the preview files of these sounds.
+
+Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+  "FR-S BRZ GT-86 Vortech Supercharged Dyno Run" by dezoris, https://freesound.org/people/dezoris/sounds/191194/  (b4s, bx)
+  "BMWM3_02.wav" by ikbenraar, https://freesound.org/people/ikbenraar/sounds/415275/  (i6, v6)
+  "mercedes benz c43 AMG exhaust rev slow rear" by jerry.berumen, https://freesound.org/people/jerry.berumen/sounds/772801/  (v6)
+  "Car Revving (Engine and Exhaust Mix)" by EvanBoyerman, https://freesound.org/people/EvanBoyerman/sounds/755999/  (v6)
+  "Toyota Altezza Lexus IS200 1G-FE from idle to accelerate to idle and turn off" by qopsinonstudios, https://freesound.org/people/qopsinonstudios/sounds/768641/  (i6)
+  "4A-GE Engine Starting and Loop" by qopsinonstudios, https://freesound.org/people/qopsinonstudios/sounds/509628/  (b4n, b4s)
+
+Creative Commons Zero 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  "DynoJet Scion FR-S" by dezoris, https://freesound.org/people/dezoris/sounds/183654/  (b4n)
+  "WRX - Exhaust sounds" by ulose2piranha, https://freesound.org/people/ulose2piranha/sounds/273334/  (bx)
+  "Acceleration of a Sports Car Engine like Ferrari or Lamborghini or Porsche" by florianreichelt, https://freesound.org/people/florianreichelt/sounds/457560/  (v10)
+  "Sound of a Lamborghini Engine Start up and Kick Down" by florianreichelt, https://freesound.org/people/florianreichelt/sounds/457559/  (v10)
+
+Changes: cut into short loops at steady revs, background noise reduced, evened out in tone and loudness, the highest revs extended, and re-encoded for this game.

@@ -40,7 +40,7 @@ Plain JavaScript, no build step. Everything hangs on one object, `window.G`. Com
 
 - `core.js`: shared tools, materials and noise textures
 - `post.js`: ambient occlusion, wet-road reflections, bloom, film colours, and anti-aliasing over several frames
-- `engine.js`, `snd/`: the engine sound player and recordings for each type of engine
+- `engine.js`, `snd/`: the engine sound player and recordings of real cars for each type of engine
 - `sound.js`: gear changes, rivals, wind, tyres and mixing
 - `music.js`, `music/`: background music, downloaded when played
 
