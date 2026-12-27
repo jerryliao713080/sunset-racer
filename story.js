@@ -5,14 +5,18 @@ G.makeStory = X => {
 const { S, $, cars, me, C, M, NC, keep, show, race, toMenu, go, toast, line, fmt, RC, calm, prof, snd, setCar, dif, goal, beep, prep } = X, TL = G.TALE, CH = TL.ch, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), Z = {};
 const UP = [['引擎', '馬力'], ['輪胎', '抓地力'], ['氮氣', '噴更久']], MAXU = 6;
 const FOE = [8, 0, 5, 2, 3, 4, 7], STR = [8, 7, 5, 4, 3, 2, 0]; // the final: which boss sits in car slot 1..7, and their order of strength
-const fresh = () => ({ c: 0, e: 0, car: 'ae86', up: [0, 0, 0], pt: 0, f: 0, iv: 0, pk: -1, seen: '', q: null, own: null, fin: null, done: 0, n: 0, end: 0 });
-const fix = o => { const d = fresh(); if (!o || typeof o != 'object') return d; for (const k in d) if (o[k] !== undefined) d[k] = o[k]; d.c = clamp(d.c | 0, 0, CH.length); d.e = clamp(d.e | 0, 0, d.c < CH.length ? CH[d.c].ev.length - 1 : 0); d.car = G.carById(d.car).id; d.up = [0, 1, 2].map(i => clamp((d.up && d.up[i]) | 0, 0, MAXU)); d.pt = clamp(d.pt | 0, 0, 40); return d; };
+const fresh = () => ({ c: 0, e: 0, car: 'ae86', up: [0, 0, 0], pt: 0, f: 0, iv: 0, pk: -1, seen: '', q: null, own: null, fin: null, done: 0, n: 0, end: 0, k: 0 }); // k counts every step forward, so that of two records the newer one is known
+const fix = o => { const d = fresh(); if (!o || typeof o != 'object') return d; for (const k in d) if (o[k] !== undefined) d[k] = o[k]; d.c = clamp(d.c | 0, 0, CH.length); d.e = clamp(d.e | 0, 0, d.c < CH.length ? CH[d.c].ev.length - 1 : 0); d.car = G.carById(d.car).id; d.up = [0, 1, 2].map(i => clamp((d.up && d.up[i]) | 0, 0, MAXU)); d.pt = clamp(d.pt | 0, 0, 40); d.k = Math.max(0, o.k == null ? d.c * 8 + d.e : o.k | 0); if (d.q && !(Array.isArray(d.q) && CH[d.q[0]] && CH[d.q[0]].ev[d.q[1]])) d.q = null; if (d.fin && !(Array.isArray(d.fin.pts) && d.fin.pts.length == NC && Array.isArray(d.fin.res))) d.fin = null; if (d.end && !d.fin) d.end = 0; return d; };
 let y = S.sy = fix(S.sy), on = 0, cur = null, kept = null, sel = -1, map = null;
 if (y.own) { for (const k of ['car', 'tod', 'rt', 'track']) if (y.own[k]) S[k] = y.own[k]; y.own = null; } // the page was closed in the middle of the story: the player's own garage comes back
 const chap = () => CH[Math.min(y.c, CH.length - 1)], over = () => y.c >= CH.length, bossN = i => TL.who[TL.boss[i]].n, name = () => S.pf.nick || '新人', say = t => t.replace(/\{me\}/g, name());
 const goalT = ev => ({ race: ev.g ? `跑進前 ${ev.g} 名` : '拿積分，第一名 25 分', ko: `留到剩下 ${ev.g} 台`, drift: `甩尾拿到 ${ev.g} 顆星`, toll: '時間歸零前跑完每一站', cop: '跑完全程，不要被抓', duel: `贏過${ev.boss == null ? '' : bossN(ev.boss)}` })[ev.run];
 const where = ev => { const t = G.TRACKS.find(t => t.id == ev.t); return G.shortName(t) + (ev.rt ? { down: '・下坡', up: '・上坡', rt: '・往復' }[ev.rt] : '') + (ev.tod == 'night' ? '・夜晚' : '') + ({ rain: '・下雨', snow: '・下雪' }[ev.wx] || ''); };
 Object.defineProperty(Z, 'on', { get: () => on });
+const mark = () => { y.k++; keep(); };
+// another page, or a progress link, has a record that is further on
+Z.fix = fix; Z.idle = () => !on || !$('sty').hidden; Z.take = o => { const own = on ? y.own : null; y = S.sy = fix(o); y.own = own; if (on) { setCar(y.car).catch(() => 0); proceed(); } };
+Z.tag = (o = y) => o.c >= CH.length ? o.done == 1 ? '世界冠軍' : '頒獎台車手' : o.c || o.e || o.iv ? `第 ${o.c + 1} 章・第 ${o.e + 1} 關` : ''; Z.label = o => { if (!o) return ''; const t = Z.tag(o); return t && '故事' + (o.c < CH.length ? `第 ${o.c + 1} 章「${CH[o.c].n}」第 ${o.e + 1} 關` : '破關，' + t); };
 
 // ---------- pictures ----------
 const tap = () => beep(760, .05, .045, 'sine'), imgs = {}, img = n => imgs[n] ||= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete imgs[n]; no(new Error('圖片下載失敗')); }; i.src = 'story/' + n + '.webp'; });
@@ -59,12 +63,12 @@ addEventListener('keydown', e => { if (dlg.hidden || !T) return; if (e.key == 'E
 // ---------- in and out ----------
 const enter = async () => { if (on) return; on = 1; M.sy = Z; y.own = { car: S.car, tod: S.tod, rt: S.rt, track: S.track }; keep(); await setCar(y.car).catch(() => 0); };
 Z.leave = () => { if (!on) return; M.car('race').catch(() => 0); on = 0; cur = null; M.sy = null; M.sb = null; M.se = 0; undress(); me.nosK = 1; T = null; const o = y.own; y.own = null; if (o) { S.tod = o.tod; S.rt = o.rt; S.car = o.car; setCar(o.car).then(X.garage).catch(() => 0); } keep(); };
-Z.open = async () => { X.audio(); $('stb').disabled = true; try { await enter(); await proceed(); } finally { $('stb').disabled = false; } };
+Z.open = async () => { X.audio(); X.hold(); $('stb').disabled = true; try { await enter(); await proceed(); } finally { $('stb').disabled = false; } };
 // what the player still has to see before the next event: the scene after a race, the start of a chapter, a car to choose
-const proceed = async () => { if (y.q) { const [c, e, r] = y.q, ev = CH[c].ev[e], L = typeof ev.win == 'function' ? ev.win(r) : ev.win; if (L) await talk(L, ev.t, ev.tod, CH[c].final ? 'final' : 'race'); if (!on) return; y.q = null; keep(); if (y.end) return finale(); }
-  if (!over() && y.iv != y.c + 1) { await talk(chap().intro, chap().at, y.c == 6, chap().final ? 'final' : 'c'); if (!on) return; y.iv = y.c + 1; keep(); }
+const proceed = async () => { if (y.q) { const [c, e, r] = y.q, ev = CH[c].ev[e], L = typeof ev.win == 'function' ? ev.win(r) : ev.win; if (L) await talk(L, ev.t, ev.tod, CH[c].final ? 'final' : 'race'); if (!on) return; y.q = null; mark(); if (y.end) return finale(); }
+  if (!over() && y.iv != y.c + 1) { await talk(chap().intro, chap().at, y.c == 6, chap().final ? 'final' : 'c'); if (!on) return; y.iv = y.c + 1; mark(); }
   if (!over() && chap().pick && y.pk != y.c) return pickCar(); sel = -1; show('sty'); draw(); };
-const finale = async () => { const r = y.end, F = y.fin, ord = table(F.pts); y.end = 0; if (r <= 3) { y.done = y.done ? Math.min(y.done, r) : r; y.n++; y.c = CH.length; } else { y.c = CH.length - 1; } y.e = 0; if (r > 3) { y.fin = null; y.f++; } keep();
+const finale = async () => { const r = y.end, F = y.fin, ord = table(F.pts); y.end = 0; if (r <= 3) { y.done = y.done ? Math.min(y.done, r) : r; y.n++; y.c = CH.length; } else { y.c = CH.length - 1; } y.e = 0; if (r > 3) { y.fin = null; y.f++; } mark();
   if (r <= 3) { await podium(ord.slice(0, 3).map(i => ({ n: i ? FOE_NAME(i) : name(), col: i ? SUIT[TL.boss[FOE[i - 1]]] : prof.COL[S.pf.col], me: !i })), r == 1 ? '世界冠軍' : `世界第 ${r} 名`, `四站總積分 ${F.pts[0]} 分`); if (!on) return; }
   await talk(r == 1 ? chap().champ : r <= 3 ? chap().podium : chap().fail, 'banqiao', 1, r <= 3 ? 'f' : 'final'); if (!on) return; sel = -1; show('sty'); draw(); };
 const FOE_NAME = i => bossN(FOE[i - 1]), table = p => p.map((v, i) => i).sort((a, b) => p[b] - p[a] || a - b);
@@ -72,7 +76,7 @@ const FOE_NAME = i => bossN(FOE[i - 1]), table = p => p.map((v, i) => i).sort((a
 // ---------- racing ----------
 // how much slower the others go: a little in the first chapters, and more each time you lose the same event
 const soft = ev => Math.min(5, y.f) * .013 + (ev.se || 0) + (ev.boss == null ? chap().ease : y.c < 3 ? .02 : .01);
-const play = async () => { if (over()) { y.c = CH.length - 1; y.e = 0; y.fin = null; y.f = 0; y.pk = -1; keep(); return proceed(); } const ev = chap().ev[y.e], id = y.c + '.' + y.e; cur = ev; if (ev.pre && y.seen != id) { await talk(ev.pre, ev.t, ev.tod, chap().final ? 'final' : 'race'); if (!on) return; y.seen = id; keep(); }
+const play = async () => { if (over()) { y.c = CH.length - 1; y.e = 0; y.fin = null; y.f = 0; y.pk = -1; mark(); return proceed(); } const ev = chap().ev[y.e], id = y.c + '.' + y.e; cur = ev; if (ev.pre && y.seen != id) { await talk(ev.pre, ev.t, ev.tod, chap().final ? 'final' : 'race'); if (!on) return; y.seen = id; mark(); }
   S.tod = ev.tod || 'day'; S.rt = ev.rt || 'down'; M.sb = ev.boss == null ? null : ev.boss; M.se = soft(ev); radio = 0; for (const k in art) if (!k.startsWith('me')) { delete imgs[k]; delete art[k]; } await race(ev.t, 0, ev.run, ev.wx || 'dry'); };
 // the final: the other seven cars are driven by people you have beaten
 Z.dress = async () => { undress(); if (!on || !cur || !chap().final) return; kept = []; const load = []; for (let i = 1; i < NC; i++) { const b = M.BL[FOE[i - 1]], sp = G.carById(b.car); kept[i] = { r: C.riv[i - 1], spec: cars[i].spec, name: cars[i].name, col: cars[i].col }; load.push(sp == cars[i].spec ? C.riv[i - 1] : C.rival(sp)); } const R = await Promise.all(load); for (let i = 1; i < NC; i++) { const b = M.BL[FOE[i - 1]], sp = G.carById(b.car); C.hide(i); C.riv[i - 1] = R[i - 1]; C.spec[i] = sp; Object.assign(cars[i], { spec: sp, name: b.n, col: b.col }); C.color(i, b.col); } };
@@ -86,7 +90,7 @@ Z.result = big => { const ev = cur, chap0 = chap(), R = M.R, k = ev.run; let win
   if (chap().final) { const F = y.fin ||= { r: 0, pts: new Array(NC).fill(0), res: [] }, ord = cars.slice().sort((a, b) => (a.done || 1e6 - a.s) - (b.done || 1e6 - b.s)); ord.forEach((c, i) => { F.pts[c.i] += G.PTS[i]; }); F.res.push(S.rank); F.r++; y.q = [y.c, y.e, S.rank]; const my = table(F.pts).indexOf(0) + 1; rows.push(['本站積分', '+' + G.PTS[S.rank - 1]], ['總積分', `${F.pts[0]} 分・第 ${my} 名`]); if (F.r >= chap().ev.length) y.end = my; else y.e++; msg = F.r >= chap().ev.length ? '四站跑完，總成績出爐！' : my == 1 ? '目前總積分領先' : `目前總積分第 ${my}`; Z.won = 1; }
   else if (win) { y.f = 0; y.pt++; y.q = [y.c, y.e, S.rank]; rows.push(['拿到零件', '1 個']); msg = ev.boss == null ? '過關！' : `贏過${bossN(ev.boss)}了！`; if (++y.e >= chap().ev.length) { y.c++; y.e = 0; } }
   else { y.f++; const w = ev.boss == null ? 'coach' : TL.boss[ev.boss]; msg = `${TL.who[w].n}：「${ev.lose}」`; if (y.f > 1) rows.push(['對手', '放慢一點']); }
-  keep(); return { big, msg, rows, who: chap0.final ? '' : ev.boss != null ? TL.boss[ev.boss] : win ? '' : 'coach', again: Z.won ? '繼續故事' : '再試一次' }; };
+  mark(); return { big, msg, rows, who: chap0.final ? '' : ev.boss != null ? TL.boss[ev.boss] : win ? '' : 'coach', again: Z.won ? '繼續故事' : '再試一次' }; };
 Z.home = async () => { toMenu('sty'); draw(); await proceed(); };
 Z.after = async () => { if (Z.won) await Z.home(); else { M.se = soft(cur); radio = 0; await prep(); go(); } };
 
@@ -98,16 +102,16 @@ const list = () => { const c = sel < 0 ? Math.min(y.c, CH.length - 1) : sel, q =
 const draw = () => { const end = over(), c = Math.min(y.c, CH.length - 1), car = G.carById(y.car); $('syR').textContent = y.done == 1 ? '世界冠軍' : end ? '頒獎台車手' : chap().title;
   map ||= G.worldMap($('smap'), { pick: i => { sel = i; list(); } }); map.set(CH.map((q, i) => ({ at: G.AT[q.at], name: q.n, st: i < y.c ? 'done' : i == y.c ? 'now' : '', r: 0 }))); map.sel(c);
   $('syc').innerHTML = `<div class="cr"><span><small>${y.done == 1 ? '世界冠軍' : end ? '頒獎台車手' : chap().title}的車</small><strong>${car.name}</strong></span><span class="pt">零件 <b class="n">${y.pt}</b> 個</span></div>` + UP.map(([n, d], i) => `<button type="button" data-u="${i}" ${y.pt && y.up[i] < MAXU ? '' : 'disabled'}><span><strong>${n}</strong><small>${d}</small></span>${pips(y.up[i])}<em>${y.up[i] >= MAXU ? '滿級' : y.pt ? '升級' : ''}</em></button>`).join('');
-  for (const b of $('syc').querySelectorAll('button')) b.onclick = () => { const i = +b.dataset.u; if (!y.pt || y.up[i] >= MAXU) return; y.pt--; y.up[i]++; keep(); beep(660, .1, .1, 'triangle'); setTimeout(() => beep(990, .16, .1, 'triangle'), 90); draw(); $('syc').querySelector(`[data-u="${i}"]`).focus?.({ preventScroll: true }); };
-  list(); const ev = end ? null : chap().ev[y.e]; $('sygo').firstChild.textContent = end ? (y.done == 1 ? '再跑一季' : '再跑一季，爭冠軍') : ev.boss != null ? `挑戰${bossN(ev.boss)}` : `出發：${ev.n.replace(/^.*：/, '')}`; $('synew').hidden = !(y.c || y.e);
+  for (const b of $('syc').querySelectorAll('button')) b.onclick = () => { const i = +b.dataset.u; if (!y.pt || y.up[i] >= MAXU) return; y.pt--; y.up[i]++; mark(); beep(660, .1, .1, 'triangle'); setTimeout(() => beep(990, .16, .1, 'triangle'), 90); draw(); $('syc').querySelector(`[data-u="${i}"]`).focus?.({ preventScroll: true }); };
+  list(); const ev = end ? null : chap().ev[y.e]; $('sygo').firstChild.textContent = end ? (y.done == 1 ? '再跑一季' : '再跑一季，爭冠軍') : ev.boss != null ? `挑戰${bossN(ev.boss)}` : `出發：${ev.n.replace(/^.*：/, '')}`; $('synew').hidden = !(y.c || y.e); $('symv').hidden = !!(y.c || y.e); $('syw').hidden = !X.lost();
   const n = $('sye').querySelector('.now'), box = $('sty').querySelector('.scr'); if (n) box.scrollTop = Math.max(0, n.offsetTop - box.offsetTop + n.offsetHeight + 14 - box.clientHeight); };
-let sure = 0; const unsure = () => { clearTimeout(sure); sure = 0; $('synew').textContent = '從頭開始'; }; $('synew').onclick = async () => { if (!sure) { $('synew').textContent = '再按一次，進度會清掉'; sure = setTimeout(unsure, 3200); return; } unsure(); const o = y.own; y = S.sy = fresh(); y.own = o; keep(); await setCar(y.car).catch(() => 0); proceed(); };
+let sure = 0; const unsure = () => { clearTimeout(sure); sure = 0; $('synew').textContent = '從頭開始'; }; $('synew').onclick = async () => { if (!sure) { $('synew').textContent = '再按一次，進度會清掉'; sure = setTimeout(unsure, 3200); return; } unsure(); const o = y.own; { const k = y.k; y = S.sy = fresh(); y.k = k; } y.own = o; mark(); await setCar(y.car).catch(() => 0); proceed(); };
 $('stb').onclick = Z.open; $('sygo').onclick = play; $('styx').onclick = () => { Z.leave(); show('menu'); };
 
 // ---------- a new car ----------
 let two = [], pi = 0; const pickCar = () => { const c = chap(); two = c.pick.map(id => id || (y.car == 'veneno' ? 'gallardo' : y.car)); pi = 0; $('pkT').textContent = c.final ? '教練把鑰匙放在桌上' : '選一台車'; $('pkS').innerHTML = two.map((id, i) => `<button type="button" data-i="${i}">${G.carById(id).name.replace('Skyline ', '').replace('Lancer Evolution', 'EVO')}</button>`).join(''); for (const b of $('pkS').children) b.onclick = () => { pi = +b.dataset.i; look(); snd.blip(); }; show('pick'); look(); };
 const look = () => { const c = G.carById(two[pi]); for (const b of $('pkS').children) b.setAttribute('aria-pressed', b.dataset.i == pi); $('pkM').textContent = c.mk; $('pkN').textContent = c.name; $('pkD').innerHTML = `${c.eng}<br>${c.note}`; $('pkG').innerHTML = ['極速', '加速', '操控', '甩尾'].map((n, k) => `<div><span>${n}</span><i role="img" aria-label="${c.st[k]}（滿分 5）">${[1, 2, 3, 4, 5].map(q => `<b class="${q <= c.st[k] ? 'f' : ''}"></b>`).join('')}</i></div>`).join(''); setCar(c.id).catch(() => { $('pkD').textContent = '這台車下載失敗，請檢查網路後再試。'; }); };
-$('pkgo').onclick = () => { y.car = two[pi]; y.pk = y.c; keep(); proceed(); };
+$('pkgo').onclick = () => { y.car = two[pi]; y.pk = y.c; mark(); proceed(); };
 
 // ---------- the prize-giving ----------
 // three: [{ n, col, me }] first to third. The photo shows the winner in the middle, second in front, third at the back.
@@ -127,5 +131,5 @@ const podium = Z.podium = async (three, title, sub) => { let P; try { P = await 
     raf = requestAnimationFrame(paint); }; paint(performance.now()); Z.shot = t => { t0 = performance.now() - t * 1000; };
   return new Promise(ok => { $('pdgo').onclick = () => { cancelAnimationFrame(raf); tap(); ok(); }; }); };
 const lerp = (a, b, k) => a + (b - a) * k;
-Object.assign(Z, { talk, proceed, play, draw, figure, state: () => y, set: o => { Object.assign(y, o); keep(); } });
+Object.assign(Z, { talk, proceed, play, draw, figure, state: () => y, set: o => { Object.assign(y, o); mark(); } });
 return Z; };
