@@ -259,7 +259,7 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
   </section>
   <section id="gar" hidden><header><button class="x" id="garx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2 class="sh">車庫</h2><span class="n sh" id="gcnt"></span></header>
     <div class="gi" aria-live="polite"><div class="gt sh"><div class="gb"><span class="gm"><span id="gmk"></span><span id="gcls" class="tag"></span></span><strong id="gname"></strong></div><button class="x ar" id="gp" aria-label="上一台"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><button class="x ar" id="gn" aria-label="下一台"><svg viewBox="0 0 20 20"><path d="M7.5 3.5 14 10l-6.5 6.5"/></svg></button></div><div class="sh ge"><span id="geng"></span><br><span id="gnote"></span></div><div id="gst" class="sh"></div><div id="gsp" class="sh"></div><div id="paints" role="group" aria-label="車漆顏色"></div><div class="row"><button class="alt" id="grev">按住聽聲浪</button><button class="go" id="gok"><span>就開這台</span></button></div></div></section>
-  <section id="sel" class="page" hidden><header><button class="x" id="selx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2>選擇賽道</h2><div id="wx" class="seg" role="group" aria-label="天氣"></div></header><div id="mdb"><div id="md" class="seg" role="group" aria-label="玩法"></div><div id="rt" class="seg" role="group" aria-label="跑法" hidden><button type="button" data-r="down">下坡</button><button type="button" data-r="up">上坡</button><button type="button" data-r="rt">往復殊死戰</button></div><p id="mdt"></p></div><div id="cards" class="scr"></div><footer><div id="tod" class="seg" role="group" aria-label="時間" hidden><button type="button" data-t="day">白天</button><button type="button" data-t="night">夜晚</button></div><button class="alt dfb" type="button"></button><button class="go" id="selgo"><span>出發</span></button></footer></section>
+  <section id="sel" class="page" hidden><header><button class="x" id="selx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2>選擇賽道</h2><div id="wx" class="seg" role="group" aria-label="天氣"></div></header><div id="mdb"><div id="md" class="seg" role="group" aria-label="玩法"></div><div id="rt" class="seg" role="group" aria-label="跑法" hidden><button type="button" data-r="down">下坡</button><button type="button" data-r="up">上坡</button><button type="button" data-r="rt">往復殊死戰</button></div><p id="mdt"></p></div><div id="cards" class="scr"></div><footer><div id="tod" class="seg" role="group" aria-label="時段" hidden><button type="button" data-t="day">白天</button><button type="button" data-t="night">夜晚</button></div><button class="alt dfb" type="button"></button><button class="go" id="selgo"><span>出發</span></button></footer></section>
   <section id="cup" class="page" hidden><header><button class="x" id="cupx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2 id="cupT">循環賽</h2></header><div class="scr"><div class="seg" id="cups" role="group" aria-label="選擇盃賽"></div><div class="cg"><div><div id="wmap" class="wmap"></div><ul id="stops" class="stops"></ul></div><div><div id="stopi"></div><p id="cupS"></p><ol id="tbl" class="ptb"></ol></div></div></div><footer><button class="alt dfb" type="button"></button><button class="go" id="cupgo"><span>出發</span></button><button class="alt" id="cupnew" hidden>重新開始這一季</button></footer></section>
   <section id="sty" class="page" hidden><header><button class="x" id="styx" aria-label="返回"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><h2>故事模式</h2><span class="tag" id="syR"></span></header><div class="scr"><div class="cg"><div><div id="smap" class="wmap"></div><div id="syc"></div><div class="syk"><button class="alt" id="csb" type="button">人物介紹</button><button class="alt" id="synew" type="button" hidden>從頭開始</button><button class="alt" id="symv" type="button" hidden>貼上進度</button></div><p class="nt" id="syw" hidden>這個瀏覽器不讓遊戲存檔（可能是無痕模式），關掉後進度會不見。先到「車手檔案」把進度帶走。</p></div><div><h3 id="syh"></h3><p id="syp"></p><ol id="sye"></ol><ol id="sytb" class="ptb" hidden></ol></div></div></div><footer><button class="alt dfb" type="button"></button><button class="go" id="sygo"><span>出發</span></button></footer></section>
   <section id="dlg" hidden aria-label="劇情對話"><div id="dlbg"></div><div id="dlf" aria-hidden="true"></div><button class="alt" id="dlsk" type="button">跳過</button><div id="dlb" aria-live="polite"><div><strong id="dln"></strong><span id="dla"></span></div><p id="dlt"></p></div></section>
@@ -290,26 +290,26 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin:0;font-size:
   <section id="ctx" class="sheet" style="justify-content:center;background:rgba(8,24,30,.85)" hidden><p>顯示晶片暫時中斷了，請重新整理頁面。</p></section>
   <div id="load"><div id="art"></div><svg id="mark" viewBox="0 0 716 162" role="img" aria-label="SUNSET RACER"><use href="#i-logo"/></svg><div id="low"><h2 id="ln"></h2><p id="lt" role="status">正在打造賽道</p><p id="ltip"></p><b id="lpc" aria-hidden="true">0</b><div id="bar"><i id="bi"></i></div><button class="alt" id="lback" hidden>返回</button></div></div>
 </div>
-<script src="i18n.js?v=58"></script>
-<script src="core.js?v=58"></script>
-<script src="track.js?v=58"></script>
-<script src="post.js?v=58"></script>
-<script src="trees.js?v=58"></script>
-<script src="crowd.js?v=58"></script>
-<script src="kit.js?v=58"></script>
-<script src="engine.js?v=58"></script>
-<script src="sound.js?v=58"></script><script src="music.js?v=58"></script>
-<script src="cars.js?v=58"></script>
-<script src="car.js?v=58"></script>
-<script src="cockpit.js?v=58"></script>
-<script src="physics.js?v=58"></script>
-<script src="weather.js?v=58"></script>
-<script src="tracks.js?v=58"></script>
-<script src="modes.js?v=58"></script>
-<script src="street.js?v=58"></script>
-<script src="quake.js?v=58"></script><script src="crash.js?v=58"></script>
-<script src="save.js?v=58"></script><script src="profile.js?v=58"></script><script src="star.js?v=58"></script><script src="season.js?v=58"></script><script src="script.js?v=58"></script><script src="story.js?v=58"></script>
-<script src="net.js?v=58"></script><script src="game.js?v=58"></script>
+<script src="i18n.js?v=59"></script>
+<script src="core.js?v=59"></script>
+<script src="track.js?v=59"></script>
+<script src="post.js?v=59"></script>
+<script src="trees.js?v=59"></script>
+<script src="crowd.js?v=59"></script>
+<script src="kit.js?v=59"></script>
+<script src="engine.js?v=59"></script>
+<script src="sound.js?v=59"></script><script src="music.js?v=59"></script>
+<script src="cars.js?v=59"></script>
+<script src="car.js?v=59"></script>
+<script src="cockpit.js?v=59"></script>
+<script src="physics.js?v=59"></script>
+<script src="weather.js?v=59"></script>
+<script src="tracks.js?v=59"></script>
+<script src="modes.js?v=59"></script>
+<script src="street.js?v=59"></script>
+<script src="quake.js?v=59"></script><script src="crash.js?v=59"></script>
+<script src="save.js?v=59"></script><script src="profile.js?v=59"></script><script src="star.js?v=59"></script><script src="season.js?v=59"></script><script src="script.js?v=59"></script><script src="story.js?v=59"></script>
+<script src="net.js?v=59"></script><script src="game.js?v=59"></script>
 <script>
 {
 const $ = i => document.getElementById(i), TIPS = [$t('按住方向，再點一下煞車，就能甩尾。'), $t('甩尾時按住方向會甩更緊，放開就拉直，反打能把路線打開。'), $t('跟在前車後面或貼身超車，都能集短爆氮氣。'), $t('下雨路滑，煞車要早一點。'), $t('氮氣按一下就會噴到用完，留到直線再用。'), $t('超速經過測速照相，警車會追上來。'), $t('左上角可以換鏡頭：車尾、車頭、駕駛座。'), $t('草地和水漥抓地力都差，盡量留在乾的路面。')];
