@@ -78,13 +78,14 @@ Acceleration, top speed, grip and turning circle are worked out from factory fig
 | Action | Phone | Computer |
 | --- | --- | --- |
 | Steer | Arrows, bottom left | ← → or A D |
+| Throttle (hold) | Green pedal, bottom right | ↑ or W |
 | Brake; to drift, hold a direction and tap the brake | Brake pedal | ↓ or S |
-| Nitro (one press burns the whole bottle) | Red bottle | Space, ↑ or W |
+| Nitro (one press burns the whole bottle) | Red bottle | Space |
 | Short boost (needs one full bar) | Lightning | Shift or E |
 | Camera: chase, bonnet, cockpit | Camera button, top left | C |
 | Pause | Top right | Esc or P |
 
-The throttle is automatic. The car never steers for you: hold to turn, let go to drive straight. In a slide, keep holding to tighten the line, let go to straighten up, and steer the other way to open the line. For a rally-style hairpin turn, brake in a straight line to about 70 km/h, then hold a direction and the brake together: the tail swings round to about 65 degrees. Let go of the brake just before the nose points at the exit. A quick flick the other way first lets you start it at a higher speed. The brake assist only slows you down, and it can be set to strong or off.
+Hold the throttle to go and let go to slow down. If you would rather not, turn off Throttle button in Game settings: the car then speeds up by itself, and ↑ and W become nitro. The car never steers for you: hold to turn, let go to drive straight. In a slide, keep holding to tighten the line, let go to straighten up, and steer the other way to open the line. For a rally-style hairpin turn, brake in a straight line to about 70 km/h, then hold a direction and the brake together: the tail swings round to about 65 degrees. Let go of the brake just before the nose points at the exit. A quick flick the other way first lets you start it at a higher speed. The brake assist only slows you down, and it can be set to strong or off.
 
 Graphics adapt to the speed of the device, and there is a Minimum setting for old phones (Game settings, Graphics). A browser with WebGL 2 is needed: iOS 15 or later, or a recent Chrome. For full screen on an iPhone, choose Share, then Add to Home Screen.
 
