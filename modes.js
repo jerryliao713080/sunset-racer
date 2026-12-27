@@ -126,7 +126,7 @@ M.begin = () => { lapsFor(G.perf(me.spec)); const k = S.run, L = T.len, tot = X.
   if (k == 'tt') { rec.s = [me.s]; rec.x = [me.x]; }
   if (k == 'race' || S.inCup) R.n = 8; $('rl').textContent = alone(k) ? MODES[k][0] : `名次（共 ${R.n} 台）`; $('rank').hidden = alone(k); M.rank(); };
 M.rank = () => { S.rank = S.mode == 'count' ? M.R.n : S.rank; };
-M.band = gap => { const d = X.dif(), a = S.run == 'ko' ? 1.4 : 1; return S.run == 'duel' ? clamp(gap / 1300, -.045, .05) : clamp(gap / 1500, -d.back * a, d.fwd * a); };
+M.band = gap => { if (S.net) return 0; const d = X.dif(), a = S.run == 'ko' ? 1.4 : 1; return S.run == 'duel' ? clamp(gap / 1300, -.045, .05) : clamp(gap / 1500, -d.back * a, d.fwd * a); };
 const bank = () => { const R = M.R; if (R.ch < 1) return; const m = mult(), p = R.ch * m; R.tot += p; if (p > 150) toast(`+${num(p)}${m > 1 ? `　×${m}` : ''}`, m >= 2); R.ch = R.ct = 0; }, mult = () => Math.min(3, 1 + Math.floor(M.R.ct / 2.2) * .5);
 // how far you flew: shown on landing, pays some short nitro, and the longest of the race goes on the result card
 const soar = () => { const R = M.R; if (me.air) { if (R.f0 == null) { R.f0 = me.s; R.fh = 0; } R.fh = Math.max(R.fh, me.lift); } else if (R.f0 != null) { const d = Math.round(me.s - R.f0); if (d >= 22 && R.fh > .7) { chip(d >= 110 ? '超級飛躍' : '飛躍', d + ' 公尺'); R.fly = Math.max(R.fly | 0, d); burst(Math.min(1, d / 120)); me.nos = Math.min(1, me.nos + d / 700); beep(880, .12, .10, 'triangle'); if (d >= 60) setTimeout(() => beep(1320, .2, .10, 'triangle'), 80); } R.f0 = null; } };
@@ -154,7 +154,7 @@ M.mapDots = (c, mx, mz) => { for (const z of M.zones) if (z.cam) { T.at(z.s, 0, 
 const best = (tag, v, dir) => { const k = tag + '|' + KEY(), b = S.mb[k], r = b == null || (v - b) * dir < 0; if (M.sy) return [r ? v : b, false]; /* story cars are tuned: no records */ if (r) S.mb[k] = v; return [S.mb[k], r]; };
 M.best = (tag, key) => S.mb[tag + '|' + key];
 M.result = () => { const R = M.R, k = S.run, rows = [], neu = r => r ? '（新紀錄）' : ''; let big = ['第', S.rank, '名'], msg = null; chipOff(); $('goal').hidden = true; if (M.gate) M.gate.visible = false; M.shr = null; const win = S.rank == 1;
-  if (k == 'race') { if (win) S.st.wins++; }
+  if (k == 'race') { if (win && !S.net) S.st.wins++; }
   else if (k == 'ko') { const r = S.rank = R.lost || 1; big = ['第', r, '名']; if (r == 1) S.st.ko++; const [b, n] = best('ko', r, 1); msg = r == 1 ? '全部的人都被你淘汰了！' : r < 4 ? '差一點就留到最後' : '這次先被淘汰，下次早點往前衝'; rows.push(['撐了', fmt(S.t)], ['最佳名次', `第 ${b} 名` + neu(n)]); }
   else if (k == 'duel') { const b = BL[bi()]; msg = win ? `${b.n}：「……算你厲害。」` : `${b.n}：「回去再練練吧。」`; rows.push(['總時間', fmt(S.t)], ['最快單圈', fmt(S.bestLap)]); if (win && !M.sy) { S.bl++; rows.push(['拿到車漆', b.p[0]]); if (S.bl == 10) msg = '黑名單第一名，換你當了！'; X.paints(); } R.won = win; }
   else if (k == 'vs') { msg = win ? `${M.foe.n}：「這次算你贏。」` : `${M.foe.n}：「再來一場？」`; rows.push(['總時間', fmt(S.t)], ['最快單圈', fmt(S.bestLap)]); if (win) { const q = 'vs|' + KEY(); S.mb[q] = (S.mb[q] | 0) + 1; } rows.push(['這條賽道贏過', `${S.mb['vs|' + KEY()] | 0} 次`]); }

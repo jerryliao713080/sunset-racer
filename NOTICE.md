@@ -13,6 +13,7 @@ The third-party material below keeps its own licence (authors and links are in t
 | 檔案 / Files | 授權 / Licence |
 | --- | --- |
 | `three.module.min.js` | MIT |
+| `link.js` 內含的 noble-secp256k1（Paul Miller） | MIT（`LICENSE-noble-secp256k1.txt`） |
 | `cars/evo*`, `cars/gc8*`, `cars/e30*` | CC BY-SA |
 | `cars/` 其餘檔案 / all other cars | CC BY |
 | `music/` | CC BY 3.0 |
