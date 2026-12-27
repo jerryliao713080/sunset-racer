@@ -569,6 +569,7 @@ $t.use({
 "可能是複製時少了一段，請朋友再傳一次。":"Part of it may have been lost when copying. Ask your friend to send it again.",
 "{0}向你挑戰":"{0} challenges you",
 "（白天）":" (day)",
+"對手翻車了！":"A rival rolled over!",
 "肇事逃逸！警車來了":"Hit and run! The police are coming",
 "撞車":"Crash",
 "迎面擦過":"Head-on near miss",
