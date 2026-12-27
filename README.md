@@ -86,7 +86,7 @@ Acceleration, top speed, grip and turning circle are worked out from factory fig
 
 The throttle is automatic. The car never steers for you: hold to turn, let go to drive straight. In a slide, keep holding to tighten the line, let go to straighten up, and steer the other way to open the line. For a rally-style hairpin turn, brake in a straight line to about 70 km/h, then hold a direction and the brake together: the tail swings round to about 65 degrees. Let go of the brake just before the nose points at the exit. A quick flick the other way first lets you start it at a higher speed. The brake assist only slows you down, and it can be set to strong or off.
 
-Graphics adapt to the speed of the device. A browser with WebGL 2 is needed: iOS 15 or later, or a recent Chrome. For full screen on an iPhone, choose Share, then Add to Home Screen.
+Graphics adapt to the speed of the device, and there is a Minimum setting for old phones (Game settings, Graphics). A browser with WebGL 2 is needed: iOS 15 or later, or a recent Chrome. For full screen on an iPhone, choose Share, then Add to Home Screen.
 
 ## Languages
 

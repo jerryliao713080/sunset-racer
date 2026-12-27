@@ -24,7 +24,7 @@ G.init = THREE => {
     uSH: { value: Array.from({ length: 9 }, () => v3(0, 0, 0)) }, uBn: { value: v3(0, 0, 0) }, uSunR: { value: new THREE.Vector2(1, 0) }, uFS: { value: null }, uFM: { value: new THREE.Matrix4() }, uFQ: { value: new THREE.Vector4(0, 0, 0, 0) }, uNS: { value: new THREE.Vector4() }, uLX: { value: v3(1, 0, 0) }, uLY: { value: v3(0, 0, 1) },
     uTA: { value: null }, uTN: { value: null }, uLi: { value: new Float32Array(15) }, uTD: { value: 62 }, uPr: { value: null }, uPK: { value: 0 } };
   // look of one track: sun, sky exposure, haze, ambient light
-  G.setLook = D => { const U = G.U, el = D.sun[1] * Math.PI / 180; G.sunAz = D.sun[0]; G.sun.set(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el)); G.SZ = D.SZ; U.uShK.value = D.night ? 0 : G.ss(1.4, 3.8, D.light[1]); U.uSunAz.value = G.sunAz; U.uSZ.value = D.SZ; const SK = window.SKY[D.sky], sg = D.skyG || 1, amb = D.night || D.grey ? 1 : .80; U.uSkyK.value = SK.k * sg; SK.sh.forEach((c, i) => U.uSH.value[i].set(...c).multiplyScalar(sg * amb)); U.uBn.value.set(...D.bounce.match(/[\d.]+/g).slice(1).map(Number)); U.uSunR.value.set(Math.cos(G.sunAz), Math.sin(G.sunAz)); U.uFQ.value.set(0, 0, 0, 0); U.uFog.value = D.fog; U.uFogS.value.set(...D.fogS); U.uAmb0.value.set(...D.amb0); U.uAmb1.value.set(...D.amb1); U.uDisc.value.set(...D.disc); U.uDay.value = D.night ? 0 : 1; U.uBS.value = 0; U.uUG.value = D.under || 0; U.uTNL.value.set(1, .63, .29).multiplyScalar(D.under || 0); U.uGA.value.set(...(D.gorgeA || [1, 1, 1])); U.uEm.value = D.em ?? 1; U.uGrey.value = D.grey || 0; U.uClr.value = D.night || D.wx ? 0 : D.clr ?? 1; U.uSnow.value = D.snowy || 0; U.uHB.value = D.hb || 0; { const a = D.alp || [0, 0, 0, 0]; U.uSL.value.set(a[0], a[1], D.wx ? -9e3 : a[2], D.wx ? -8e3 : a[3]); } U.uLM.value = U.uLS.value = U.uRM.value = blk; G.light.color.set(D.light[0]); G.light.intensity = D.light[1] * (D.night || D.grey ? 1 : 1.32); G.light.castShadow = !D.night; };
+  G.setLook = D => { const U = G.U, el = D.sun[1] * Math.PI / 180; G.sunAz = D.sun[0]; G.sun.set(Math.sin(G.sunAz) * Math.cos(el), Math.sin(el), Math.cos(G.sunAz) * Math.cos(el)); G.SZ = D.SZ; U.uShK.value = D.night ? 0 : G.ss(1.4, 3.8, D.light[1]); U.uSunAz.value = G.sunAz; U.uSZ.value = D.SZ; const SK = window.SKY[D.sky], sg = D.skyG || 1, amb = D.night || D.grey ? 1 : .80; U.uSkyK.value = SK.k * sg; SK.sh.forEach((c, i) => U.uSH.value[i].set(...c).multiplyScalar(sg * amb)); U.uBn.value.set(...D.bounce.match(/[\d.]+/g).slice(1).map(Number)); U.uSunR.value.set(Math.cos(G.sunAz), Math.sin(G.sunAz)); U.uFQ.value.set(0, 0, 0, 0); U.uFog.value = D.fog; U.uFogS.value.set(...D.fogS); U.uAmb0.value.set(...D.amb0); U.uAmb1.value.set(...D.amb1); U.uDisc.value.set(...D.disc); U.uDay.value = D.night ? 0 : 1; U.uBS.value = 0; U.uUG.value = D.under || 0; U.uTNL.value.set(1, .63, .29).multiplyScalar(D.under || 0); U.uGA.value.set(...(D.gorgeA || [1, 1, 1])); U.uEm.value = D.em ?? 1; U.uGrey.value = D.grey || 0; U.uClr.value = D.night || D.wx ? 0 : D.clr ?? 1; U.uSnow.value = D.snowy || 0; U.uHB.value = D.hb || 0; { const a = D.alp || [0, 0, 0, 0]; U.uSL.value.set(a[0], a[1], D.wx ? -9e3 : a[2], D.wx ? -8e3 : a[3]); } U.uLM.value = U.uLS.value = U.uRM.value = blk; G.light.color.set(D.light[0]); G.light.intensity = D.light[1] * (D.night || D.grey ? 1 : 1.32); G.light.castShadow = !D.night && !G.lite; };
   // throw away everything that belongs to the current track
   G.clear = () => { const seen = new Set(), drop = o => { if (o && !seen.has(o)) { seen.add(o); o.dispose?.(); } }; G.world.traverse(o => { if (o.geometry) drop(o.geometry); for (const m of [o.material].flat()) if (m) { if (m.map) drop(m.map); if (m.emissiveMap) drop(m.emissiveMap); drop(m); } if (o.isInstancedMesh) drop(o); }); G.world.clear(); G.trash.splice(0).forEach(drop); G.lawn = null; G.pend = null; G.lod.length = 0; G.anim.length = 0; };
 
@@ -44,13 +44,32 @@ G.init = THREE => {
   // Cheap layered ground: each pixel reads ONE material and one of its two rotations, picked with per-frame noise; the temporal pass blends the picks.
   // Gradients are taken once up front so that the reads may sit inside branches.
   vec3 gX,gY;float gZ;
+#ifdef LOWQ
+  #define LT(a,b) a
+#else
+  #define LT(a,b) b
+#endif
   void gI(vec3 w){gX=dFdx(w)*.72;gY=dFdy(w)*.72;gZ=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uTime*41.7);}
-  vec3 ng(vec3 w,float k){return textureGrad(uNoise,w.xz*k,gX.xz*k*1.39,gY.xz*k*1.39).rgb;}
-  void txG(int l,vec2 u,vec2 a,vec2 b,out vec3 c,out vec3 n){vec3 e=textureGrad(uTA,vec3(u,uLi[l]),a,b).rgb;c=4.*e*e;e=textureGrad(uTN,vec3(u,uLi[l]),a,b).rgb;n=vec3(e.xy*2.-1.,e.z);}
+  vec3 ng(vec3 w,float k){return LT(texture2D(uNoise,w.xz*k).rgb,textureGrad(uNoise,w.xz*k,gX.xz*k*1.39,gY.xz*k*1.39).rgb);}
+  void txG(int l,vec2 u,vec2 a,vec2 b,out vec3 c,out vec3 n){vec3 e=textureGrad(uTA,vec3(u,uLi[l]),a,b).rgb;c=4.*e*e;
+#ifdef LOWQ
+  n=vec3(0.,0.,.8);
+#else
+  e=textureGrad(uTN,vec3(u,uLi[l]),a,b).rgb;n=vec3(e.xy*2.-1.,e.z);
+#endif
+  }
   vec2 rt2(vec2 u){return vec2(u.x*.8-u.y*.6,u.x*.6+u.y*.8)*.73;}
-  void tx1(int l,vec3 w,float k,out vec3 c,out vec3 n){vec2 u=w.xz*k,a=gX.xz*k,b=gY.xz*k;if(gZ<smoothstep(.45,.55,ng(w,k*.071).r)){txG(l,rv2(u),rt2(a),rt2(b),c,n);n.xy=vec2(n.x*.8+n.y*.6,-n.x*.6+n.y*.8);}else txG(l,u,a,b,c,n);}
+  void tx1(int l,vec3 w,float k,out vec3 c,out vec3 n){vec2 u=w.xz*k,a=gX.xz*k,b=gY.xz*k;
+#ifndef LOWQ
+  if(gZ<smoothstep(.45,.55,ng(w,k*.071).r)){txG(l,rv2(u),rt2(a),rt2(b),c,n);n.xy=vec2(n.x*.8+n.y*.6,-n.x*.6+n.y*.8);}else
+#endif
+  txG(l,u,a,b,c,n);}
   // shadows of the whole track from one map drawn when it loads; the sharp map near the car takes over close by
-  float farS(vec3 w){if(uFQ.w<.5)return 1.;vec3 p=(uFM*vec4(w,1.)).xyz*.5+.5;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.||p.z>1.)return 1.;p.z-=uFQ.y;float t=uFQ.x;return .25*(texture(uFS,p+vec3(t,t*.4,0.))+texture(uFS,p+vec3(-t*.4,t,0.))+texture(uFS,p+vec3(-t,-t*.4,0.))+texture(uFS,p+vec3(t*.4,-t,0.)));}
+  float farS(vec3 w){if(uFQ.w<.5)return 1.;vec3 p=(uFM*vec4(w,1.)).xyz*.5+.5;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.||p.z>1.)return 1.;p.z-=uFQ.y;float t=uFQ.x;
+#ifdef LOWQ
+  return texture(uFS,p);
+#endif
+  return .25*(texture(uFS,p+vec3(t,t*.4,0.))+texture(uFS,p+vec3(-t*.4,t,0.))+texture(uFS,p+vec3(-t,-t*.4,0.))+texture(uFS,p+vec3(t*.4,-t,0.)));}
   float nearW(vec3 w){vec2 a=abs(vec2(dot(w,uLX),dot(w,uLY))-uNS.xy)/max(uNS.z,1.);return uNS.w*(1.-smoothstep(.78,.94,max(a.x,a.y)));}
   vec3 skyL(vec3 d,float lod){float e=asin(clamp(d.y,0.,1.));vec2 u=vec2((atan(d.x,d.z)-uSunAz)/6.2831853+.5,sqrt(e/1.5707963));
     vec3 c=textureLod(uSky,vec2(u.x,clamp(u.y,.004,.996)),lod).rgb;if(uGrey>0.){float l=dot(c,vec3(.45,.35,.2));c=mix(c,vec3(.74,.785,.83)*(.60+.36*l)*(1.08-.22*u.y),uGrey);}c=pow(c,vec3(2.2))*uSkyK;
@@ -73,6 +92,9 @@ G.init = THREE => {
   // how much sky a point between buildings can see
   vec3 skyO(vec3 w){if(uBS<.5)return (uUG>0.?mix(vec3(1.),uGA*(1.+.9*(1.-gSV)*uDay),1.-smoothstep(215.,300.,w.y)):vec3(1.))*(1.-.955*ugd(w));vec2 u=w.xz/uSZ+.5;float k=min(1.,texture2D(uLS,u).g*2.3)*exp(-max(w.y-uHB-texture2D(uHT,u).r,0.)/26.);if(max(abs(u.x-.5),abs(u.y-.5))>.499)k=.4;return 1.10-k*vec3(.52,.60,.70);}
   vec3 fogMix(vec3 c,vec3 w){float d=length(w);vec3 v=w/max(d,.001);float f=1.-exp(-pow(d*uFog,1.35));
+#ifdef LOWQ
+  f=(f-.02)/.98;if(f<=0.)return c;
+#endif
     float s=max(dot(v,uSun),0.);vec3 fc=skyL(vec3(v.x,.035,v.z),5.5)*.92+uFogS*pow(s,10.)*.35;return mix(c,fc,f);}
   // night: street light and shop light from a baked map, plus the player's headlamps
   vec3 lampL(vec3 w,vec3 n){vec3 ul=vec3(0.);if(uUG>0.){float g=ugd(w);if(g>0.)ul=g*uTNL*(.62+.38*n.y)*(.75+.5*texture2D(uNoise,w.xz/37.).g);}if(uDay>.5)return ul;vec2 u=w.xz/uSZ+.5;vec3 c=texture2D(uLM,u).rgb;c*=c*8.5;float h=max(w.y-uHB-texture2D(uHT,u).r-.6,0.);c*=exp(-h*.115)*(.40+.60*clamp(n.y*.7+.4,0.,1.));
@@ -87,7 +109,8 @@ G.init = THREE => {
   if(uGap.w>0.){vec3 q=vFogW+cameraPosition-uGap.xyz;vec2 o=vec2(-uGapD.y,uGapD.x)*uGapD.z;float al=abs(dot(q.xz,uGapD.xy)),ac=dot(q.xz,o);
   if(al<7.&&abs(ac)<1.1&&q.y>-.2&&q.y<1.5){float h=clamp((q.y+.1)*1.3,0.,1.),k=uGap.w*h*(1.-smoothstep(1.6,6.6,al));vec3 d=vec3(o.x*1.15*k,-.45*k*q.y,o.y*1.15*k);vFogW+=d;mvPosition.xyz+=(viewMatrix*vec4(d,0.)).xyz;gl_Position=projectionMatrix*mvPosition;}}
 #endif\n#endif`;
-  C.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vFogW;\n${G.GLSL}\n#endif`;
+  // the lowest quality compiles its own, shorter versions (LOWQ)
+  G.setLite = on => { C.fog_pars_fragment = `#ifdef USE_FOG\n${on ? '#define LOWQ\n' : ''}varying vec3 vFogW;\n${G.GLSL}\n#endif`; G.scene.traverse(o => { for (const m of [o.material].flat()) if (m) m.needsUpdate = true; }); }; G.setLite(G.lite);
   C.fog_fragment = `#ifdef USE_FOG\ngl_FragColor.rgb=fogMix(gl_FragColor.rgb,vFogW);\n#endif`;
   C.lights_fragment_begin = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',
     'getDirectionalLightInfo( directionalLight, directLight );\n#ifdef USE_FOG\n{float sv0=sunVis(vFogW+cameraPosition);directLight.color*=sv0;gSV=sv0;}\n#endif')
@@ -109,7 +132,7 @@ G.init = THREE => {
   const LIB = { MeshLambertMaterial: 'lambert', MeshStandardMaterial: 'physical', MeshPhysicalMaterial: 'physical', MeshBasicMaterial: 'basic', MeshPhongMaterial: 'phong', MeshDepthMaterial: 'depth', PointsMaterial: 'points', LineBasicMaterial: 'basic' }, texts = new Map(); let key = 0;
   const srcKey = m => { const l = THREE.ShaderLib[LIB[m.type]]; if (!l && !m.isShaderMaterial) return 'g' + (key++); const s = { uniforms: { ...(m.uniforms || l.uniforms) }, vertexShader: m.isShaderMaterial ? m.vertexShader : l.vertexShader, fragmentShader: m.isShaderMaterial ? m.fragmentShader : l.fragmentShader, defines: {} }; m.onBeforeCompile(s, G.renderer); const t = s.vertexShader + '\n//\n' + s.fragmentShader; if (!texts.has(t)) texts.set(t, 's' + texts.size); return texts.get(t); };
   // every material goes through here so it receives the shared uniforms
-  G.mat = (m, fn) => { let k; m.onBeforeCompile = s => { Object.assign(s.uniforms, G.U); fn && fn(s); }; m.customProgramCacheKey = () => k ??= srcKey(m); return m; };
+  G.mat = (m, fn) => { let k; m.onBeforeCompile = s => { Object.assign(s.uniforms, G.U); fn && fn(s); }; m.customProgramCacheKey = () => (k ??= srcKey(m)) + (G.lite ? 'L' : ''); return m; };
   // Lambert with a cheap sky ambient, back-light glow and optional wind
   G.lambert = (p, o = {}) => G.mat(new THREE.MeshLambertMaterial(p), s => {
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', C.lights_fragment_begin.replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );',

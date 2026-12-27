@@ -180,7 +180,7 @@ G.trackByRec = rec => G.allTracks().find(t => (t.rec || t.id) == rec);
 // swap the world for another track
 // ask for everything a track needs at once instead of one step after another
 G.pre = D => { for (const f of [...D.files, ...(D.tex || TEXS[D.kind]).map(k => `tex/s/${k}.js`), ...(D.trees || G.FLORA[D.kind]).map(k => `tex/tr-${k}.js`)]) G.load(f).catch(() => 0); };
-G.setTrack = async (id, say = () => 0, wx) => { const D = G.weather(G.trackById(id), wx), THREE = G.THREE; if (G.D == D) return D;
+G.setTrack = async (id, say = () => 0, wx) => { const D = G.weather(G.trackById(id), wx), THREE = G.THREE; if (G.D == D && G.built == (G.lite | 0)) return D; G.built = G.lite | 0;
   G.pre(D); await say($t('下載賽道'), 12); await Promise.all(D.files.map(G.load)); await say($t('載入材質'), 18); await Promise.all([G.setTex(D.tex || TEXS[D.kind]), G.loadTrees(D.trees || G.FLORA[D.kind])]); D.data = window.TRACKS[D.dataId || D.id];
   const im = new Image(); im.src = window.SKY[D.sky].img; await im.decode(); const t = new THREE.Texture(im); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   if (D.text) await Promise.race([document.fonts.load("900 80px 'Noto Sans TC'", D.text).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);

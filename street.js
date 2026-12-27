@@ -9,7 +9,7 @@ const W = { P: null, list: [], sl: 0, side: 1 }, FL = {};
 const COL = ['#e9e8e4', '#d9dbdd', '#8d9296', '#4a4e54', '#15171a', '#7a1420', '#1c3d74', '#5d6b52', '#b9b2a4'], KIND = { camry: [6, 5, 1500, 16, COL], hatch: [4, 4, 1150, 16, [...COL, '#1f6fb2', '#c22a1e']], rav4: [3, 3, 1650, 16, COL], minivan: [2, 2, 1750, 15, ['#d7d9da', '#7d8084', '#22262b', '#5b2230']], l300: [2, 2, 1350, 14, ['#1f55b0', '#e6e6e2', '#3f8a5a']], bus: [2, 1.3, 11500, 12, ['#3aa35c']], gravel: [5, 8, 34000, 15, ['#e6e5df', '#2b62b4', '#c3301f', '#e6e5df', '#2f8f78']] };
 // gravel trucks only run where the track says so (the coast road)
 const here = k => k == 'gravel' ? G.D.truck : k != 'bus' || !G.D.wd, huge = k => k == 'bus' || k == 'gravel';
-const COPS = { camry: [4, 1600], evo: [3, 1450], r35: [3, 1750] }, LOW = () => G.low || S.q == 2;
+const COPS = { camry: [4, 1600], evo: [3, 1450], r35: [3, 1750] }, LOW = () => G.low || S.q > 1;
 const P = new V3(), TT = new V3(), RR = new V3(), UU = new V3(), Q = new V3(), m4 = new THREE.Matrix4(), r4 = new THREE.Matrix4();
 const solo = k => k == 'drift' || k == 'toll' || k == 'tt', wantT = k => S.tf && !solo(k), wantP = k => k == 'cop' || S.cp && !solo(k);
 W.traffic = () => W.on && W.tfOn; W.busy = () => !!(W.P && W.P.units.length);
