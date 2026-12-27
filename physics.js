@@ -31,7 +31,7 @@ P.plan = s => lerpA(P.PLAN, s);
 // where the bend is about to open up it already answers with the pace of the way out, so the car is let go before the exit, not after it
 P.help = (s, u, c) => Math.max(lerpA(P.HV, s + u * .05), lerpA(P.HV, s + u * .34)) * (P.hx || 1.04) * Math.sqrt(c && c.pf ? c.pf.mu : 1);
 
-P.reset = c => Object.assign(c, { u: 0, w: 0, r: 0, psi: 0, delta: 0, z: 0, vz: 0, N: g, lift: 0, air: 0, rp: 0, str: 0, turnT: 0, wall: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, ax: 0, ay: 0, gx: 0, gy: 0, beta: 0, sat: 0, drift: 0, da: 0, land: 0, gear: 0, sh: 0, up: 0, tb: 0, rpm: .2, wet: 0, grip: 1, brSt: 0, stuck: 0, jolt: 0, hurt: 0, ds: 0, dl: 0, brOk: 0 });
+P.reset = c => Object.assign(c, { u: 0, w: 0, r: 0, psi: 0, delta: 0, z: 0, vz: 0, N: g, lift: 0, air: 0, rp: 0, str: 0, turnT: 0, wall: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, ax: 0, ay: 0, gx: 0, gy: 0, beta: 0, sat: 0, drift: 0, da: 0, land: 0, gear: 0, sh: 0, up: 0, tb: 0, rpm: .2, wet: 0, grip: 1, brSt: 0, stuck: 0, jolt: 0, hurt: 0, ds: 0, dl: 0, brOk: 0, hb: 0, fl: 0, fs: 0, piv: 0 });
 
 // ---------- springs, dampers and gravity: shared by every car ----------
 P.body = (c, u, ax, ay, h) => { const kv = P.kv(c.s), aero = P.AERO * u * u * (c.air > .05 ? .25 : 1); // the wings only bite with the road close under the floor
@@ -54,25 +54,29 @@ P.fly = (o, v, dt) => { const kv = P.kv(o.s), a = -g - v * v * kv; if (!o.lz && 
    4. sliding on purpose is a state of its own, entered with the brake in mid-turn. The car then follows its nose: the button into the
       bend swings the tail further out and pulls the line tighter, the other one opens the line up, nothing at all lets both settle,
       and more brake digs in deeper. The slide is over when the nose is back in line, not at the touch of a button.
+   5. the hairpin turn of a rally car: at hairpin speed the brake, held together with the arrow, is a handbrake. The tail keeps coming
+      round, to 65 degrees or so, while the car still travels round the bend; off the brake, the engine pulls it out nose first.
+      A flick the other way just before (the pendulum) starts it at a higher speed and brings the tail round faster.
    Nothing in here looks at which way the road goes. (q.auto is the cool-down lap after the flag, when nobody is driving.)
    in: { st: -1|0|1 steer, br: 0|1 brake, bo: 0|1 nitro, auto, assist: brake helper, draft, sens: 0 calm, 1 normal, 2 sharp } */
 const SENS = [[.28, .12, 1.35, 1.06], [.15, .08, 1.12, 1.10], [.09, .055, 1.0, 1.13]]; // seconds to full lock, seconds back to straight, curve, grip
-const DEEP = .46; // the angle a held slide settles at (26 degrees)
+const DEEP = .46, PIV = 1.13; // the angle a held slide settles at (26 degrees), and where the handbrake takes it (65)
 P.step = (c, q, dt) => { const o = c.eq || c.spec, p = c.pf || G.perf(o), oDirt = o.dirt || 1, dr = o.dr || 1, pud = P.puddle(c.s, c.x), n = Math.max(2, Math.ceil(dt / .0042)), h = dt / n; c.hit = 0; const [tIn, tOut, cv, sG] = SENS[q.sens ?? 1];
   // Steering and a touch of the brake, in either order, starts a slide; only a brake that was already well down before the turn is
   // ordinary braking into a bend. The brake may then be let go. Taps on either arrow place the car while it slides; the other arrow
   // with the brake swings it over into a slide to that side.
   c.turnT = q.st ? (c.turnT || 0) + dt : 0; c.brSt = q.br ? (c.brSt || 0) + dt : 0; c.ped = q.br ? 1 : 0; // foot on the brake: the lamps follow the pedal, also in a slide
-  if (q.br && q.st && (c.brSt < .32 || c.brOk === q.st) && c.u > 12 && !c.air) { if (!c.drift) { c.da = clamp(-c.beta, -.3, .3); c.ds = .8; } else if (c.drift !== q.st) c.ds = -c.ds; c.drift = q.st; c.dl = .22; c.brOk = q.st; } if (!q.br) c.brOk = 0;
-  if (c.drift) { c.dl -= dt; if (c.u < 8 || c.dl <= 0 && q.st !== c.drift && c.da * c.drift < .05 && -c.beta * c.drift < .05) c.drift = 0; }
+  c.fl = Math.max(0, c.fl - dt); if (q.st && c.fs && c.fs !== q.st && c.fl > 0) c.fk = .9; if (q.st) { c.fs = q.st; c.fl = .4; } c.fk = Math.max(0, (c.fk || 0) - dt); // flicked: the other arrow was held a moment ago
+  if (q.br && q.st && (c.brSt < .32 || c.brOk === q.st) && Math.hypot(c.u, c.w) > 8.5 && !c.air) { if (!c.drift) { c.da = clamp(-c.beta, -.3, .3); c.ds = .8; } else if (c.drift !== q.st) c.ds = -c.ds; c.drift = q.st; c.dl = .22; c.brOk = q.st; } if (!q.br) c.brOk = 0;
+  if (c.drift) { c.dl -= dt; if (Math.hypot(c.u, c.w) < 6 || c.dl <= 0 && q.st !== c.drift && c.da * c.drift < .05 && -c.beta * c.drift < .05) c.drift = 0; }
   c.wet += (pud - c.wet) * Math.min(1, dt * 14);
-  for (let i = 0; i < n; i++) { const k = P.k(c.s), slope = P.slope(c.s), gb = c.air ? 0 : g * Math.sin(T.bank(k)), u = c.u, uu = Math.max(u, 4.5), aero = P.AERO * u * u;
+  for (let i = 0; i < n; i++) { const k = P.k(c.s), slope = P.slope(c.s), gb = c.air ? 0 : g * Math.sin(T.bank(k)), u = c.u, uu = Math.max(u, c.drift ? 1.5 : 4.5), v = Math.hypot(u, c.w), aero = P.AERO * u * u;
     P.body(c, u, c.ax, c.ay, h); const N = c.N, off = Math.abs(c.x) > 8.5, gf = P.gf(u, c.s) * (1 - .34 * c.wet * ss(17, 48, u)), gut = c.gut = D.gut && !c.air && Math.abs(c.x) > 6.3 && Math.abs(c.x) < 7.9 && k * c.x > .05 && u > 12 ? 1 : 0, mu = P.MU * p.mu * (q.auto ? 1 : sG) * (off ? 1 - .34 * oDirt : gf) * (1 + .11 * gut), Gx = mu * N + 1e-6, beta = Math.atan2(c.w, uu);
     // pedals: automatic throttle, optional brake helper
     let thr = 1, bk = q.br && !c.drift ? 1 : q.br ? .16 : 0;
-    if (c.drift) { const d = c.drift, I = q.st * d, a = c.da * d, deep = (DEEP + .07 * (dr - 1)) * ss(8, 18, u); // I: 1 into the bend, 0 hands off, -1 out of it
-      c.da = d * (a + clamp((I > 0 ? deep + (q.br ? .13 : 0) : I < 0 ? -.12 : q.br ? a : 0) - a, -h * (I < 0 ? 1.35 : .75), h * (a < 0 ? 3 : 1.5)));
-      c.ds += clamp((I > 0 ? .84 + .26 * clamp(a / DEEP, 0, 1.2) : I < 0 ? -.34 : .22 * clamp(a / DEEP, 0, 1)) - c.ds, -h / .13, h / .10); } if (q.auto) { const tg = Math.min(27, P.plan(c.s) * .9); thr = u < tg ? .35 : 0; if (u > tg + 3) bk = clamp((u - tg) * .1, .4, .9); } else if (q.assist && !c.drift) { // helper: only what the bend needs, and off the brake the moment the speed fits. 1 = light, 2 = careful
+    if (c.drift) { const d = c.drift, I = q.st * d, a = c.da * d, deep = (DEEP + .07 * (dr - 1)) * ss(6.5, 15, v), fk = c.fk > 0 ? 1 : 0; c.hb += clamp((q.br && I > 0 ? 1 - ss(20 + 6 * fk, 28 + 7 * fk, v) : 0) - c.hb, -h / .5, h / .12); c.piv = Math.max(c.hb, ss(.62, .85, Math.abs(beta))); // I: 1 into the bend, 0 hands off, -1 out of it
+      c.da = d * (a + clamp((I > 0 ? (q.br ? lerp(deep + .13, PIV + .07 * fk, c.hb) : deep) : I < 0 ? -.12 : q.br ? a : 0) - a, -h * ((I < 0 ? 1.35 : .75) + .9 * c.piv), h * (a < 0 ? 3 : 1.5 + (1.3 + .5 * fk) * c.hb)));
+      c.ds += clamp((I > 0 ? .84 + .26 * clamp(a / DEEP, 0, 1.2) : I < 0 ? -.34 : .22 * clamp(a / DEEP, 0, 1)) - c.ds, -h / .13, h / .10); } else c.piv = 0; if (q.auto) { const tg = Math.min(27, P.plan(c.s) * .9); thr = u < tg ? .35 : 0; if (u > tg + 3) bk = clamp((u - tg) * .1, .4, .9); } else if (q.assist && !c.drift) { // helper: only what the bend needs, and off the brake the moment the speed fits. 1 = light, 2 = careful
       const x = u / (P.help(c.s, u, c) * (q.assist === 2 ? .91 : 1)); thr *= 1 - ss(.985, 1.01, x); bk = Math.max(bk, clamp((x - .995) / .03, 0, 1.25) * P.HD(u, c.s) / (Gx * .90)); } else if (q.assist && c.drift) { const x = u / (P.help(c.s, u, c) * 1.03); thr *= 1 - ss(1, 1.08, x); bk = Math.max(bk, clamp((x - 1.02) / .12, 0, .42)); } // sliding too fast for the bend: a little less, never a stab
     bk = Math.min(bk, 1.15); // light over a crest there is nothing to brake with
     if (bk > .02) thr *= c.drift ? .5 : 0;
@@ -82,19 +86,22 @@ P.step = (c, q, dt) => { const o = c.eq || c.spec, p = c.pf || G.perf(o), oDirt 
     let f; if (q.auto) { const want = u * P.k(c.s + u * .10) - clamp(c.psi + beta, -.3, .3) * 1.6 - clamp(c.x, -4, 4) * .012; f = c.str = clamp(want * uu / Gs, -1, 1); }
     else { const back = c.str * q.st < 0 || !q.st, rate = h / ((back ? tOut : tIn * lerp(1, 1.25, ss(35, 65, u))) * p.resp), to = back ? 0 : q.st; c.str += clamp(to - c.str, -rate, rate); f = Math.sign(c.str) * Math.pow(Math.abs(c.str), cv); }
     // sideways: what the tyres would need to do, cut to what they can
-    let aLat, path, M; if (c.drift) { aLat = c.air ? 0 : clamp(c.drift * Gs * (.94 + .06 * dr) * c.ds, -Gs * 1.12, Gs * 1.12); path = (aLat + gb) / uu; M = path + clamp((beta + c.da) * 6.5, -2.8, 2.8); }
+    let aLat, path, M; if (c.drift) { aLat = c.air ? 0 : clamp(c.drift * Gs * (.94 + .06 * dr) * c.ds, -Gs * 1.12, Gs * 1.12); path = lerp((aLat + gb) / uu, (aLat + gb * Math.cos(beta)) / Math.max(v, 3), c.piv); M = path + clamp((beta + c.da) * 6.5, -2.8 - c.piv, 2.8 + c.piv); }
     else { const ask = f * Math.min(Gs * .97 + Math.max(0, gb * Math.sign(f)), u * uu / p.rmin), nose = -f * .035 * ss(8, 25, u); aLat = c.air ? f * 3.2 : clamp((nose * uu - c.w) / .04 + c.r * u - gb, -Gs, Gs); path = (aLat + gb) / uu; M = ask / uu + (c.wall > 0 ? clamp((beta - nose) * 5, -.22, .22) : (beta - nose) * 5); }
     // the nose: goes where the wheel points it, at once; in the air it swings towards the way the car is flying (never towards the road)
     c.r += c.air ? (beta * 2.4 - c.r) * Math.min(1, h * 4) : (M - c.r) * Math.min(1, h / (c.drift ? .07 : .03));
     // engine: the pull comes from the torque curve in this gear; a gap while it changes up; a turbo takes a moment to breathe again
-    { const tp = p.tops, last = tp.length - 1; if (c.gear > last) c.gear = last; if (c.sh > 0) c.sh -= h; else if (c.gear < last && u > tp[c.gear] * .985 && thr > .2) { c.gear++; c.sh = p.qs; c.up = 1; } else if (c.gear > 0 && u < tp[c.gear - 1] * (thr > .3 ? .80 : .70)) { c.gear--; c.sh = .06; c.up = 0; } c.tb += ((thr > .4 ? 1 : .15) - c.tb) * Math.min(1, h * (thr > .4 ? 2.6 : 5)); c.rpm = u / tp[c.gear]; }
+    { const tp = p.tops, last = tp.length - 1; if (c.gear > last) c.gear = last; if (c.sh > 0) c.sh -= h; else if (c.gear < last && u > tp[c.gear] * .985 && thr > .2) { c.gear++; c.sh = p.qs; c.up = 1; } else if (c.gear > 0 && u < tp[c.gear - 1] * (thr > .3 ? .80 : .70)) { c.gear--; c.sh = .06; c.up = 0; } c.tb += ((thr > .4 ? 1 : .15) - c.tb) * Math.min(1, h * (thr > .4 ? 2.6 : 5)); c.rpm = lerp(u, v, c.piv) / tp[c.gear]; }
     const pull = (c.sh > 0 && c.up ? .12 : 1) * G.pull(p, u, c.gear) * (1 - p.lag * (1 - c.tb) * (1 - Math.min(1, q.bo))) * (1 + .58 * q.bo), drive = pull * thr, room = Gx * .60 * p.trac * Math.sqrt(Math.max(c.drift ? .20 : .05, 1 - (aLat / Gx) ** 2));
     const Xb = u < .3 ? 0 : bk * Gx * .90, scrub = (u > 3 ? Math.abs(aLat) * (c.drift ? .16 : .045 * (p.scr || 1)) : 0) + (c.wall > 0 && u > .5 ? 11 * ss(.04, .35, c.psi * Math.sign(c.x)) : 0);
     // a held slide keeps most of its pace: the engine pulls the car round instead of letting the angle eat the speed
     const hold = c.drift && !c.air ? Math.abs(aLat * Math.sin(beta)) * .74 : 0;
-    const ax = Math.min(drive, room) + hold - Xb - scrub - p.drag * u * u * (q.draft || c.air ? .72 : 1) - 3.2 * c.wet * ss(12, 45, u) - (u > .2 ? .12 + (off && !c.air ? (1.4 + (4.1 + (Math.abs(c.x) - 8.5) * .5) * ss(8, 30, u)) * oDirt : 0) : 0) - (c.air ? 0 : g * slope);
-    c.u = Math.max(0, u + (ax + c.w * c.r) * h); c.w += (aLat + gb - u * c.r) * h; if (u < 4) c.w *= 1 - .3 * (1 - u / 4);
-    const cp = Math.cos(c.psi), sp = Math.sin(c.psi), vs = (c.u * cp - c.w * sp) / (1 - k * c.x * W), vx = c.u * sp + c.w * cp; c.s += vs * h; c.x += vx * h / W; c.psi += (c.r - k * vs) * h; c.beta = beta;
+    // far round, the tyres are pushing the whole car round the bend, whichever way it points: the same grip, square to the way it travels
+    // instead of square to its nose. On the handbrake it slows, down to a walk round the inside; off it, the engine takes over.
+    let fx = Math.min(drive, room) + hold - Xb - scrub; if (c.piv > 0 && !c.air) { const cb = Math.cos(beta), sb = Math.sin(beta), L = q.br ? -6.5 * ss(8, 13, v) : Math.min(drive, room) * .9 - 1.5; fx = lerp(fx, L * cb - aLat * sb, c.piv); aLat = lerp(aLat, aLat * cb + L * sb, c.piv); }
+    const ax = fx - p.drag * u * u * (q.draft || c.air ? .72 : 1) - 3.2 * c.wet * ss(12, 45, u) - (u > .2 ? .12 + (off && !c.air ? (1.4 + (4.1 + (Math.abs(c.x) - 8.5) * .5) * ss(8, 30, u)) * oDirt : 0) : 0) - (c.air ? 0 : g * slope);
+    c.u = Math.max(0, u + (ax + c.w * c.r) * h); c.w += (aLat + gb - u * c.r) * h; if (v < 4) c.w *= 1 - .3 * (1 - v / 4);
+    const cp = Math.cos(c.psi), sp = Math.sin(c.psi), vs = (c.u * cp - c.w * sp) / (1 - k * c.x * W), vx = c.u * sp + c.w * cp; c.s += vs * h; c.x += vx * h / W; c.psi += (c.r - k * vs) * h; if (Math.abs(c.psi) > Math.PI) c.psi -= Math.sign(c.psi) * 2 * Math.PI; c.beta = beta;
     // for the eyes and ears: front wheel angle, how hard the tyres work (1 = all they have)
     c.delta = c.drift ? clamp(q.st ? q.st * .52 : -c.da * .85, -.6, .6) : f * lerp(.42, .13, ss(6, 50, u)); c.sat = c.drift ? 1.6 : Math.abs(aLat) / Gx * .98 + Math.abs(beta) * 2.2;
     c.ax += (ax - c.ax) * Math.min(1, h * 22); c.ay += (aLat - c.ay) * Math.min(1, h * 30); c.brk = bk; c.thr = thr; c.grip = off ? 1 - .34 * oDirt : gf;
@@ -104,6 +111,6 @@ P.step = (c, q, dt) => { const o = c.eq || c.spec, p = c.pf || G.perf(o), oDirt 
     c.wall = Math.max(0, (c.wall || 0) - h); const sd = Math.sign(c.x), lim = P.LIM - Math.max(0, Math.abs(sp) * 2.1 + Math.abs(cp) * .9 - .95) / W; if (Math.abs(c.x) > lim) { c.x = sd * lim; const vn = vx * sd; if (vn > 0) { const va = vs * (1 - k * c.x * W), inc = Math.atan2(vn, Math.abs(va) + 1), J = vn * 1.22, vt = Math.max(va * .22, va - J * (.24 + .28 * ss(28, 62, va)) * lerp(1, 2, ss(.16, .60, inc))), a = Math.cos(c.psi), b = Math.sin(c.psi), y = -sd * Math.min(vn * .22, 1.5);
       c.u = Math.max(0, vt * a + y * b); c.w = y * a - vt * b; c.wall = .12; c.hit = Math.max(c.hit, vn); if (vn > (c.drift && c.psi * sd < 0 ? 5 : 1)) { c.drift = 0; c.r -= sd * Math.min(.5, vn * .04); } /* the tail may brush along it in a slide */ c.jolt += vn; if (c.jolt > 9) c.hurt = Math.min(1.5, Math.max(c.hurt, (c.jolt - 9) * .07)); }
       if (c.psi * sd > 0) c.r = sd * Math.min(c.r * sd, q.st * sd < 0 ? -1.1 : -.22); } }
-  c.stuck = !q.auto && (c.u < 2.5 && !q.br || Math.abs(c.psi) > 1.7) ? c.stuck + dt : 0;
+  c.stuck = !q.auto && (Math.hypot(c.u, c.w) < 2.5 && !q.br || Math.abs(c.psi) > 1.7) ? c.stuck + dt : 0;
   const f = 1 - Math.exp(-dt * 9); c.gx += (c.ax / g - c.gx) * f; c.gy += (c.ay / g - c.gy) * f; c.v = Math.hypot(c.u, c.w); };
 });
