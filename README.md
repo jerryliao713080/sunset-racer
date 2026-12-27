@@ -38,7 +38,7 @@ The mountain roads can be run downhill, uphill, or down and back with oncoming r
 - **Single race** in seven modes, on every track:
   - Race: eight cars, first over the line wins.
   - Duel: one against one with a blacklist driver.
-  - Police chase: up to five wanted levels, roadblocks and bounties. Stop and you are caught.
+  - Police chase: up to five wanted levels, roadblocks and bounties. Stop next to a patrol car and you are caught. If you roll over, tap left and right to get back on your wheels before they reach you.
   - Knockout: the last car drops out at every mark.
   - Drift run: score by sliding, with a rising multiplier. Hit a wall and it is gone.
   - Toll run: reach the next toll gate before time runs out.
