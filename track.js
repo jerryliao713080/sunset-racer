@@ -1,6 +1,15 @@
 'use strict';
 /* Course path, terrain, road surface, sky and sea. Rebuilt from data (D = entry in tracks.js, D.data = tracks/<id>.js) for every track */
 G.T = {};
+// ---------- sky ----------
+G.makeSky = D => { const THREE = G.THREE, dome = new THREE.Mesh(new THREE.SphereGeometry(4000, 48, 24), new THREE.ShaderMaterial({ uniforms: G.U, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',
+    fragmentShader: `varying vec3 vD;${G.GLSL}void main(){vec3 d=normalize(vD);vec3 c=skyTex(vec3(d.x,max(d.y,.004),d.z));float s=dot(d,uSun);c=c*1.02+uDisc*smoothstep(.99955,.99985,s);${D.skyline || ''}gl_FragColor=vec4(c,1.);}` }));
+  dome.frustumCulled = false; dome.renderOrder = 5; G.world.add(dome);
+  // image-based light: same sky plus a warm ground bounce
+  const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 64, 32), new THREE.ShaderMaterial({ uniforms: G.U, side: THREE.BackSide, vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec3 vD;${G.GLSL}void main(){vec3 d=normalize(vD);vec3 c=skyTex(d)+uDisc*.27*pow(max(dot(d,uSun),0.),220.);vec3 g=mix(${D.bounce},skyTex(vec3(d.x,.03,d.z))*.55,smoothstep(-.22,0.,d.y));gl_FragColor=vec4(mix(g,c,smoothstep(-.02,.03,d.y)),1.);}` })));
+  const pm = new THREE.PMREMGenerator(G.renderer), rt = pm.fromScene(es, 0, .1, 100); G.scene.environment = G.keep(rt).texture; pm.dispose(); es.children[0].geometry.dispose(); es.children[0].material.dispose(); };
 G.builds.push(D => {
 const THREE = G.THREE, V3 = THREE.Vector3, { clamp, lerp, ss, fbm } = G;
 const HW = 7.5, T = G.T, DT = D.data, kind = D.kind, dem = DT.dem && G.i16(DT.dem), DN = 64, demAt = (x, z) => { const u = clamp((x / D.SZ + .5) * DN - .5, 0, DN - 1.001), v = clamp((z / D.SZ + .5) * DN - .5, 0, DN - 1.001), X = u | 0, Z = v | 0, a = u - X, b = v - Z, i = Z * DN + X; return ((dem[i] * (1 - a) + dem[i + 1] * a) * (1 - b) + (dem[i + DN] * (1 - a) + dem[i + DN + 1] * a) * b) / 20; }, field = dem ? demAt : D.field || (() => 0), LIM = D.lim, W = D.wd || 1, EDGE = (kind == 'park' ? LIM + 2.4 : kind == 'city' ? 14 : 11.4) * W; // W: a narrow road squeezes every sideways measure; offsets handed to T.at are in road units
@@ -73,6 +82,8 @@ if (D.gorge) { const A = new Float32Array(N).fill(-1), S = Float32Array.from(DT.
   T.rm = s => A[T.i(s)]; T.RM = A; T.inTn = m => { let d = -999; for (const [a, b] of DT.tn) { d = Math.max(d, Math.min(m - a, b - m)); if (DT.loop && b > T.road) d = Math.max(d, Math.min(m + T.road - a, b - m - T.road)); } return d; }; T.brAt = (m, pad = 0) => DT.br.find(([a, b]) => m > a - pad && m < b + pad); for (let i = 0; i < N; i++) U[i] = T.inTn(A[i]); T.tun = s => U[T.i(s)];
   const v = G.i16(DT.gz), n = v.length / 5, K = [.1, .1, .1, .01, .1]; T.gz = (m, k) => { const f = clamp(m / DT.gd, 0, n - 1.001), a = f | 0; return lerp(v[a * 5 + k], v[a * 5 + 5 + k], f - a) * K[k]; }; T.gm0 = DT.sec.find(q => q[0] == D.gorge)[1]; T.secAt = m => { let q = DT.sec[0]; for (const e of DT.sec) if (m > e[1] - 60) q = e; return q; };
   if (T.SN) for (let i = 0; i < N; i++) { const w = 1 - ss(0, 14, U[i]); T.SN[i] *= w; T.WT[i] *= w; } }
+
+if (D.stage) return G.makeSky(D); // the apron behind the menu has a place for every car, but no landscape
 
 // ---------- terrain ----------
 const SZ = G.SZ, GN = D.gn || 384, CS = SZ / GN, H = new Float32Array((GN + 1) ** 2);
@@ -296,15 +307,7 @@ const rMat = rough({ roughness: .8, metalness: 0, envMapIntensity: 1.2 }, s => {
     const g = G.geo({ position: [pos, 3], aR: [aR, 4] }, idx); g.computeVertexNormals(); const n = g.attributes.normal; for (let i = 0; i <= e - c; i++) for (let j = J0; j <= J0 + 5; j++) { T.at((c + i) * T.ds, 0, p, t, r, u); n.setXYZ(i * W + j, u.x, u.y, u.z); }
     const m = new THREE.Mesh(g, rMat); m.receiveShadow = true; m.renderOrder = 3; G.world.add(m); } }
 
-// ---------- sky ----------
-{ const dome = new THREE.Mesh(new THREE.SphereGeometry(4000, 48, 24), new THREE.ShaderMaterial({ uniforms: G.U, side: THREE.BackSide, depthWrite: false, fog: false,
-    vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',
-    fragmentShader: `varying vec3 vD;${G.GLSL}void main(){vec3 d=normalize(vD);vec3 c=skyTex(vec3(d.x,max(d.y,.004),d.z));float s=dot(d,uSun);c=c*1.02+uDisc*smoothstep(.99955,.99985,s);${D.skyline || ''}gl_FragColor=vec4(c,1.);}` }));
-  dome.frustumCulled = false; dome.renderOrder = 5; G.world.add(dome);
-  // image-based light: same sky plus a warm ground bounce
-  const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 64, 32), new THREE.ShaderMaterial({ uniforms: G.U, side: THREE.BackSide, vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 vD;${G.GLSL}void main(){vec3 d=normalize(vD);vec3 c=skyTex(d)+uDisc*.27*pow(max(dot(d,uSun),0.),220.);vec3 g=mix(${D.bounce},skyTex(vec3(d.x,.03,d.z))*.55,smoothstep(-.22,0.,d.y));gl_FragColor=vec4(mix(g,c,smoothstep(-.02,.03,d.y)),1.);}` })));
-  const pm = new THREE.PMREMGenerator(G.renderer), rt = pm.fromScene(es, 0, .1, 100); G.scene.environment = G.keep(rt).texture; pm.dispose(); es.children[0].geometry.dispose(); es.children[0].material.dispose(); }
+G.makeSky(D);
 
 // ---------- sea ----------
 const SEA = kind == 'island' || DT.coast, LEV = SEA ? 0 : DT.lev; if (LEV != null) { const m = new THREE.Mesh((D.seaR ? new THREE.CircleGeometry(D.seaR, 64) : new THREE.PlaneGeometry(SZ - 4, SZ - 4)).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: G.U, fog: false,

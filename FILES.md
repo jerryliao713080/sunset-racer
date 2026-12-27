@@ -6,6 +6,7 @@ Plain JavaScript, no build step. Everything hangs on one object, `window.G`. Com
 
 - `index.html`: the page, the interface and the loading sequence
 - `i18n.js`, `lang/`: picks the language. In `lang/`, the left side is the original sentence and the right side its translation; anything missing is shown in Chinese
+- `stage.js`: the wet tarmac behind the menu. It is all the game loads when it opens; a track is read when a race on it starts, and the one before it is dropped
 - `game.js`: driving, rivals, cameras, garage and scoring
 - `three.module.min.js`: [Three.js](https://threejs.org/) r170 (MIT), used when the copy on the CDN cannot be loaded
 

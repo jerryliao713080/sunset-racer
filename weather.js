@@ -1,7 +1,7 @@
 'use strict';
 /* Weather: turns any track into a rainy or snowy version (light, haze, grip, puddles, snow cover) and draws the falling drops and flakes */
 {
-const G = window.G, made = {};
+const G = window.G, made = G.wxMade = {};
 G.WX = [['dry', $t('原本')], ['rain', $t('下雨')], ['snow', $t('下雪')]];
 G.wxKey = (id, w) => id + (w && w != 'dry' ? ':' + w : '');
 G.weather = (D, w) => { if (!w || w == 'dry') return D; const k = G.wxKey(D.rec || D.id, w); if (made[k]) return made[k]; const N = D.night, R = w == 'rain', mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
