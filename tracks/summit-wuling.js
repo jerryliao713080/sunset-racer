@@ -102,7 +102,7 @@ for (const [m, off, yaw] of [[99.5, -8.8, -Math.PI / 2 - .5], [97, 8.9, Math.PI 
 add(P0, ON);
 
 // ---------- yellow guard rail on red posts, white reflectors ----------
-{ const ym = G.mat(new THREE.MeshStandardMaterial({ color: '#d9a412', roughness: .50, metalness: .25, side: THREE.DoubleSide, envMapIntensity: 1 })), po = [], run = (a, b, sd) => { sweep([[RO, .40], [RO - u(.05), .46], [RO, .54], [RO, .58], [RO - u(.05), .66], [RO, .72]].map(q => [q[0] * sd, q[1]]), bs(a), bs(b), 4, ym); for (let m = a; m <= b; m += 2) po.push({ m: T.frame(bs(m), sd * (RO + u(.12)), 0, 0, 1) }); }; run(12, 150, -1);
+{ const ym = G.mat(new THREE.MeshStandardMaterial({ color: '#d9a412', roughness: .50, metalness: .25, side: THREE.DoubleSide, envMapIntensity: 1 })), po = [], run = (a, b, sd) => { sweep([[RO, .40], [RO - u(.05), .46], [RO, .54], [RO, .58], [RO - u(.05), .66], [RO, .72]].map(q => [q[0] * T.W * sd, q[1]]), bs(a), bs(b), 4, ym); for (let m = a; m <= b; m += 2) po.push({ m: T.frame(bs(m), sd * (RO + u(.12)), 0, 0, 1) }); }; run(12, 150, -1);
   G.scatter(G.merge([{ g: cyl(.065, .065, 1.35, 10), m: M(0, .28, 0), c: [.60, .06, .04] }, { g: cyl(.067, .067, .12, 10), m: M(0, .80, 0), c: [.94, .94, .92], e: NT ? 1.2 : .1 }, { g: cyl(.07, .07, .03, 10), m: M(0, .965, 0), c: [.45, .05, .03] }]), propM, po, { cell: 150, far: 260 }); }
 
 // ---------- snow the plough has pushed aside, cars, people, lamps ----------
