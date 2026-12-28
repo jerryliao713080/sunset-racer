@@ -128,7 +128,7 @@ P.step = (c, q, dt) => { const o = c.eq || c.spec, p = c.pf || G.perf(o), oDirt 
    then it slides, runs wide or hits the wall, exactly as the player would. */
 P.pilot = (c, dt, o) => { const v = Math.max(c.v, 8), mu = c.pf.mu || 1, s1 = c.s + v * (.12 + o.lag);
   c.et = (c.et || 0) - dt; if (c.et < 0) { c.et = 1.2 + Math.random() * 2.5; c.err = Math.random() < o.err ? .06 + Math.random() * .14 : 0; } // a bend taken too hot
-  let vt = Math.min(lerpA(P.RV, s1) * Math.sqrt(mu * o.f) * (1 + (c.err || 0)), c.hold || 1e9); if (c.done) vt = Math.min(vt, 34);
+  let vt = Math.min(lerpA(P.RV, s1) * Math.sqrt(mu * o.f) * (1 + (c.err || 0)), c.hold || 1e9); if (c.done) vt = Math.min(vt, 34); if (!c.err && Math.abs(c.x - c.tx) > 2.2) vt *= .93;
   // steering: the wheel is pressed on and off so that, on average, it asks for the sideways pull that holds the chosen line
   const vl = v * Math.sin(c.psi + c.beta), ar = 1.7 * (c.tx - c.x - vl * .28) - 2.4 * vl, ad = v * v * P.k(c.s + v * .30) + ar, am = P.MU * mu * P.gf(v, c.s) * (g + P.AERO * v * v), duty = clamp(ad / am, -1.5, 1.5);
   c.acc = clamp((c.acc || 0) + duty * dt / .096, -1.5, 1.5); let st = c.acc > .5 ? 1 : c.acc < -.5 ? -1 : 0; c.acc -= st * dt / .096;
@@ -137,8 +137,8 @@ P.pilot = (c, dt, o) => { const v = Math.max(c.v, 8), mu = c.pf.mu || 1, s1 = c.
   let br = c.v > vt + 2.5 && (Math.abs(duty) < .35 || c.err) ? 1 : 0; if (br && !c.err) st = 0; /* a misjudged bend: braking late, still turning in, which unsettles the car as it would the player's */ const gas = br ? 0 : clamp((vt - c.v) * .45 + .55, 0, 1);
   // a drift into a tight bend, as the player does it: arrow held towards the bend, one short tap of the brake. Better drivers choose it more often and at the right moment
   { const kk = P.k(c.s + v * .7), tight = Math.abs(kk) > 1 / 55 && c.v > 13 && c.v < 31 && !c.done && !c.air; c.dc = Math.max(0, (c.dc || 0) - dt);
-    if (tight && !c.drift && !(c.dt > 0) && !c.dc) { c.dc = 2.5; if (Math.random() < .25 + .55 * o.f) c.dt = .16; }
-    if (c.dt > 0) { c.dt -= dt; st = Math.sign(kk) || st; br = 1; } else if (c.drift && tight && c.dT < 1.6 && Math.abs(c.beta) < .6) st = c.drift; c.dT = c.drift ? (c.dT || 0) + dt : 0; } // hold the slide only while it is tidy; a spin is left to the normal steering to catch
+    const flip = c.drift && Math.sign(kk) == -c.drift && c.dT > .35; if (tight && (!c.drift || flip) && !(c.dt > 0) && !c.dc) { c.dc = flip ? .9 : 2.5; if (Math.random() < .25 + .55 * o.f) c.dt = .16; }
+    if (c.dt > 0) { c.dt -= dt; st = Math.sign(kk) || st; br = 1; } else if (c.drift && tight && c.dT < 1.6 && Math.abs(c.beta) < .6) st = c.drift; if (c.wd && !c.drift && c.bq >= 1 && !(c.bt > 0) && !c.done && c.v > 15 && Math.abs(c.beta) < .25 && Math.random() < .3 + .7 * o.f) { c.bq -= 1; c.bt = .95; } c.wd = c.drift; c.dT = c.drift ? (c.dT || 0) + dt : 0; } // hold the slide only while it is tidy; a spin is left to the normal steering to catch
   const gas2 = br && c.dt > 0 ? 0 : c.drift ? Math.max(gas, .7) : gas;
   // nitro: one press runs the bottle dry, as for the player; only with a long enough way ahead
   if (!c.burn && o.nos && !c.done && c.nos > .35 && c.v > 22 && lerpA(P.RV, c.s + 150) > c.v + 8 && Math.random() < dt * o.nos) c.burn = 1;
