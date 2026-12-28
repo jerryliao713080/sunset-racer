@@ -135,9 +135,14 @@ P.pilot = (c, dt, o) => { const v = Math.max(c.v, 8), mu = c.pf.mu || 1, s1 = c.
   const qs = c.qs || (c.qs = []); qs.push([c.t0 = (c.t0 || 0) + dt, st]); while (qs.length > 1 && qs[1][0] <= c.t0 - o.lag) qs.shift(); st = qs[0][1]; // reaction time
   // feet: brake when well over the pace, never while turning (brake with an arrow is a slide); otherwise throttle to the pace
   let br = c.v > vt + 2.5 && (Math.abs(duty) < .35 || c.err) ? 1 : 0; if (br && !c.err) st = 0; /* a misjudged bend: braking late, still turning in, which unsettles the car as it would the player's */ const gas = br ? 0 : clamp((vt - c.v) * .45 + .55, 0, 1);
+  // a drift into a tight bend, as the player does it: arrow held towards the bend, one short tap of the brake. Better drivers choose it more often and at the right moment
+  { const kk = P.k(c.s + v * .7), tight = Math.abs(kk) > 1 / 55 && c.v > 13 && c.v < 31 && !c.done && !c.air; c.dc = Math.max(0, (c.dc || 0) - dt);
+    if (tight && !c.drift && !(c.dt > 0) && !c.dc) { c.dc = 2.5; if (Math.random() < .25 + .55 * o.f) c.dt = .16; }
+    if (c.dt > 0) { c.dt -= dt; st = Math.sign(kk) || st; br = 1; } else if (c.drift && tight && c.dT < 1.6 && Math.abs(c.beta) < .6) st = c.drift; c.dT = c.drift ? (c.dT || 0) + dt : 0; } // hold the slide only while it is tidy; a spin is left to the normal steering to catch
+  const gas2 = br && c.dt > 0 ? 0 : c.drift ? Math.max(gas, .7) : gas;
   // nitro: one press runs the bottle dry, as for the player; only with a long enough way ahead
   if (!c.burn && o.nos && !c.done && c.nos > .35 && c.v > 22 && lerpA(P.RV, c.s + 150) > c.v + 8 && Math.random() < dt * o.nos) c.burn = 1;
   if (c.burn && (c.nos <= 0 || c.done)) c.burn = 0;
   if (c.bq >= 1 && !(c.bt > 0) && !c.done && c.v > 18 && lerpA(P.RV, c.s + 60) > c.v + 6 && Math.random() < dt * (o.nos + .2)) { c.bq -= 1; c.bt = .95; }
-  return { st, br, gas, bo: 0, assist: c.err ? 0 : 1 }; };
+  return { st, br, gas: gas2, bo: 0, assist: c.err || c.drift || c.dt > 0 ? 0 : 1 }; };
 });

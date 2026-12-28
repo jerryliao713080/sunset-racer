@@ -121,7 +121,7 @@ M.car = async run => { if (kept) { C.hide(1); C.riv[0] = kept[0]; Object.assign(
 M.par = p => { const n = T.n, ds = T.ds, E = T.goal ? Math.min(n, Math.round(T.goal / ds)) : n, A = profile(F.MU / 1.9, p, F.gf); let ref = 0; for (let i = 0; i < E; i++) ref += ds / Math.max(A[i], 4); return M.ref = ref * G.hard(p, G.D.wx); };
 // A rival's skill is how much of its own car's grip it dares to use in a bend (1 = right at the limit, like the best player).
 // q is the lap the difficulty asks for against the best lap a player's car can do (1 = as fast); the car's own power and grip do the rest.
-M.skill = (p, q) => { q += G.D.ease || 0; return clamp((.97 / q) ** 2, .45, 1); };
+M.skill = (p, q, f = 0) => { q += (G.D.ease || 0) * (1 - f); return clamp((.97 / q) ** 2, .45, 1.1); }; // above 1 a driver leans on the tyres past the safe line, as a fast player does; the physics decides whether it sticks
 M.begin = () => { lapsFor(G.perf(me.spec)); const k = S.run, L = T.len, tot = X.goal(), R = M.R = { got: 0, tq: 0, n: 8 }; Object.assign(me, { bq: 0, bt: 0 }); near.fill(0); M.ps = me.s; R.z = null; chipOff(); $('goal').hidden = true; if (M.gate) M.gate.visible = false; gh.p = 0;
   cars.forEach((c, i) => { c.out = 0; c.bo = 0; const off = i && (alone(k) || one(k) && i > 1); if (off) { C.hide(i); c.s = -1e5; } c.off = off ? 1 : 0; });
   if (alone(k)) { me.s = -7; me.x = 0; R.n = 1; } if (one(k)) { cars[1].s = -7; cars[1].x = cars[1].tx = 3; me.s = -14.5; me.x = -3; R.n = 2; cars[1].skill = M.skill(cars[1].pf, k == 'vs' ? X.dif().lap - .006 + T.wk : lerp(1.075, .955, bi() / 9) + [.03, .01, 0, -.012][S.diff] + M.se + (k == 'vs' ? 0 : T.wk)); R.cool = 6; } M.ps = me.s;
