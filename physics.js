@@ -67,7 +67,7 @@ P.fly = (o, v, dt) => { const kv = P.kv(o.s), a = -g - v * v * kv; if (!o.lz && 
    in: { st: -1|0|1 steer, br: 0|1 brake, bo: 0|1 nitro, auto, assist: brake helper, draft, sens: 0 calm, 1 normal, 2 sharp } */
 const SENS = [[.28, .12, 1.35, 1.06], [.15, .08, 1.12, 1.10], [.09, .055, 1.0, 1.13]]; // seconds to full lock, seconds back to straight, curve, grip
 const DEEP = .46, PIV = 1.13; // the angle a held slide settles at (26 degrees), and where the handbrake takes it (65)
-P.step = (c, q, dt) => { const o = c.eq || c.spec, p = c.pf || G.perf(o), oDirt = o.dirt || 1, dr = o.dr || 1, pud = P.puddle(c.s, c.x), n = Math.max(2, Math.ceil(dt / .0042)), h = dt / n; c.hit = 0; const [tIn, tOut, cv, sG] = SENS[q.sens ?? 1];
+P.step = (c, q, dt) => { const o = c.eq || c.spec, p = c.pf || G.perf(o), oDirt = o.dirt || 1, dr = o.dr || 1, pud = P.puddle(c.s, c.x), n = Math.max(q.h ? 1 : 2, Math.ceil(dt / (q.h || .0042) - 1e-6)), h = dt / n; c.hit = 0; const [tIn, tOut, cv, sG] = SENS[q.sens ?? 1];
   // Steering and a touch of the brake, in either order, starts a slide; only a brake that was already well down before the turn is
   // ordinary braking into a bend. The brake may then be let go. Taps on either arrow place the car while it slides; the other arrow
   // with the brake swings it over into a slide to that side.
@@ -122,27 +122,48 @@ P.step = (c, q, dt) => { const o = c.eq || c.spec, p = c.pf || G.perf(o), oDirt 
   const f = 1 - Math.exp(-dt * 9); c.gx += (c.ax / g - c.gx) * f; c.gy += (c.ay / g - c.gy) * f; c.v = Math.hypot(c.u, c.w); };
 
 /* ---------- the rivals' driver ----------
-   A rival is a car like the player's: P.step moves it, from the same buttons a thumb presses (left, right, brake, throttle, nitro).
-   This decides what to press. Skill o.f is the share of its own car's grip it dares to use in a bend (1 = the limit); below that it
-   brakes earlier and turns in slower. It also reacts later (o.lag), and now and then it misjudges a bend and arrives too fast (o.err):
-   then it slides, runs wide or hits the wall, exactly as the player would. */
-P.pilot = (c, dt, o) => { const v = Math.max(c.v, 8), mu = c.pf.mu || 1, s1 = c.s + v * (.12 + o.lag);
-  c.et = (c.et || 0) - dt; if (c.et < 0) { c.et = 1.2 + Math.random() * 2.5; c.err = Math.random() < o.err ? .06 + Math.random() * .14 : 0; } // a bend taken too hot
-  let vt = Math.min(lerpA(P.RV, s1) * Math.sqrt(mu * o.f) * (1 + (c.err || 0)), c.hold || 1e9); if (c.done) vt = Math.min(vt, 34); if (!c.err && Math.abs(c.x - c.tx) > 2.2) vt *= .93;
-  // steering: the wheel is pressed on and off so that, on average, it asks for the sideways pull that holds the chosen line
-  const vl = v * Math.sin(c.psi + c.beta), ar = 1.7 * (c.tx - c.x - vl * .28) - 2.4 * vl, ad = v * v * P.k(c.s + v * .30) + ar, am = P.MU * mu * P.gf(v, c.s) * (g + P.AERO * v * v), duty = clamp(ad / am, -1.5, 1.5);
-  c.acc = clamp((c.acc || 0) + duty * dt / .096, -1.5, 1.5); let st = c.acc > .5 ? 1 : c.acc < -.5 ? -1 : 0; c.acc -= st * dt / .096;
-  const qs = c.qs || (c.qs = []); qs.push([c.t0 = (c.t0 || 0) + dt, st]); while (qs.length > 1 && qs[1][0] <= c.t0 - o.lag) qs.shift(); st = qs[0][1]; // reaction time
-  // feet: brake when well over the pace, never while turning (brake with an arrow is a slide); otherwise throttle to the pace
-  let br = c.v > vt + 2.5 && (Math.abs(duty) < .35 || c.err) ? 1 : 0; if (br && !c.err) st = 0; /* a misjudged bend: braking late, still turning in, which unsettles the car as it would the player's */ const gas = br ? 0 : clamp((vt - c.v) * .45 + .55, 0, 1);
-  // a drift into a tight bend, as the player does it: arrow held towards the bend, one short tap of the brake. Better drivers choose it more often and at the right moment
-  { const kk = P.k(c.s + v * .7), tight = Math.abs(kk) > 1 / 55 && c.v > 13 && c.v < 31 && !c.done && !c.air; c.dc = Math.max(0, (c.dc || 0) - dt);
-    const flip = c.drift && Math.sign(kk) == -c.drift && c.dT > .35; if (tight && (!c.drift || flip) && !(c.dt > 0) && !c.dc) { c.dc = flip ? .9 : 2.5; if (Math.random() < .25 + .55 * o.f) c.dt = .16; }
-    if (c.dt > 0) { c.dt -= dt; st = Math.sign(kk) || st; br = 1; } else if (c.drift && tight && c.dT < 1.6 && Math.abs(c.beta) < .6) st = c.drift; if (c.wd && !c.drift && c.bq >= 1 && !(c.bt > 0) && !c.done && c.v > 15 && Math.abs(c.beta) < .25 && Math.random() < .3 + .7 * o.f) { c.bq -= 1; c.bt = .95; } c.wd = c.drift; c.dT = c.drift ? (c.dT || 0) + dt : 0; } // hold the slide only while it is tidy; a spin is left to the normal steering to catch
-  const gas2 = br && c.dt > 0 ? 0 : c.drift ? Math.max(gas, .7) : gas;
-  // nitro: one press runs the bottle dry, as for the player; only with a long enough way ahead
-  if (!c.burn && o.nos && !c.done && c.nos > .35 && c.v > 22 && lerpA(P.RV, c.s + 150) > c.v + 8 && Math.random() < dt * o.nos) c.burn = 1;
+   A rival is a car like the player's: P.step moves it, from the same buttons. Nothing here says "drift in a hairpin" or "nitro on a
+   straight". The driver imagines the next few seconds with the very same physics, for several ways of driving them (how fast in, which
+   line, gripping or sliding, from when, nitro or not), and does what gets it furthest without leaving the road. A bend that can be
+   taken flat is taken flat; one that is quicker sideways is taken sideways.
+   Skill (o.f, 1 = the best) is how good that imagination is: how many ways it tries, how often, and how wrong it is about the grip.
+   A poor driver believes in grip that is not there and runs wide; the best one is right, and makes no such mistakes. */
+const Z = {}, U = { st: 0, br: 0, gas: 1, bo: 0, assist: 0, draft: 0, sens: 1, h: .025 }, EDGE = Math.min(8.2, P.LIM - 1.3), rnd = (a, b) => a + Math.random() * (b - a);
+// one way of driving, turned into buttons. l: { m pace against the plain table, a line now, b line later, t when to change over, sl when to start sliding (99 never), n nitro }
+const hands = (c, l, t, dt, out) => { const v = Math.max(c.v, 6), mu = c.pf.mu || 1, slide = t >= l.sl && t < l.sl + 6, tx = c.lx ?? (t < l.t ? l.a : l.b);
+  const vl = v * Math.sin(c.psi + c.beta), k = P.k(c.s + v * (c.drift ? .22 : .28)), need = v * v * k / Math.max(.6, 1 - k * c.x * W) + 1.7 * (tx - c.x) * W - 3.0 * vl, G1 = P.MU * mu * 1.1 * P.gf(v, c.s) * (g + P.AERO * v * v);
+  let vt = Math.min(lerpA(P.RV, c.s + v * .10) * Math.sqrt(mu) * l.m, c.hold || 1e9, c === Z ? 1e9 : c.tail || 1e9); if (c.done) vt = Math.min(vt, 34);
+  let st, br = 0, d = need / G1;
+  if (c.drift) { const D = c.drift, w = d * D; st = w > .42 ? D : w < -.02 ? -D : 0; if (slide && t < l.sl + .12) { br = 1; st = Math.sign(k) || D; } else if (c.v > vt * 1.25 && st === D) br = 1; }
+  else { d = clamp(d, -1.3, 1.3); c.acc = clamp((c.acc || 0) + (Math.sign(d) * Math.pow(Math.abs(d), 1 / 1.12) - (c.str || 0)) * dt / .05, -1, 1); st = d > .9 ? 1 : d < -.9 ? -1 : c.acc > .3 ? 1 : c.acc < -.3 ? -1 : 0;
+    if (slide && t < l.sl + .2) { br = 1; st = Math.sign(k) || st; }
+    else if (c.v > vt + (c.br0 ? .3 : 1.5)) { br = 1; if ((c.brSt || 0) < .33) st = 0; } } // a brake that is already well down does not start a slide
+  c.br0 = br; out.st = st; out.br = br; out.gas = br && !c.drift ? 0 : c.drift ? (c.v > vt * 1.12 ? .3 : 1) : clamp((vt - c.v) * .5 + .6, 0, 1); if (l.g < out.gas) out.gas = l.g; return out; }; // l.g: a timid right foot
+// how a way of driving would turn out by the moment te: metres gained, what the speed is worth by then, less the trouble met on the way
+const KEYS = ['s', 'x', 'v', 'nos', 'hold', 'done', 'acc', 'br0', 'gut', 'fk'], PF = {}, ST = Object.keys(P.reset({}));
+const look = (c, l, H, mk, t0) => { for (const k of KEYS) Z[k] = c[k]; for (const k of ST) Z[k] = c[k]; Z.spec = c.spec; Z.eq = c.eq; Z.lx = c.lx; const p0 = c.pf; Z.pf = PF; if (PF.of !== p0 || PF.mk !== mk) { Object.assign(PF, p0); PF.of = p0; PF.mk = mk; PF.mu = p0.mu * mk; }
+  const dt = .05; const nb = c.nb, nn = nb ? c.nn : 0; for (let i = 0; i < nn; i++) { const o = nb[i]; o.qs = o.s; o.qr = Math.min(1.1, o.v / lerpA(P.RV, o.s)); } let bad = 0, slid = 0, bt = l.q ? .95 : c.bt || 0, nos = c.nos;
+  for (let t = 0; t < H; t += dt) { hands(Z, l, t + t0, dt, U); const b2 = bt > 0; if (b2) bt -= dt; const bo = l.n && nos > 0 ? 1 : 0; if (bo) nos -= dt * .30 * (p0.nk || 1); else nos = Math.min(1, nos + dt * .03); if (Z.drift) { nos = Math.min(1, nos + dt * .26); slid += dt; } U.bo = b2 ? 2 + bo * .4 : bo; U.draft = 0;
+    // the cars around: each is expected to keep its line and its share of the pace. Running into one costs, sitting in its slipstream pays
+    for (let i = 0; i < nn; i++) { const o = nb[i]; o.qs += (o.k ? o.v : Math.min(o.v + 7 * t, lerpA(P.RV, o.qs) * o.qr)) * dt; const d = o.qs - Z.s, e = Math.abs(o.x - Z.x) - o.w; if (!o.k && d > 5 && d < 26 && e < -.4) U.draft = 1; if (Math.abs(d) < o.h + (o.k ? Math.abs(Z.v - o.v) * dt * .5 : 0) && e < .4) bad += o.k ? e < 0 ? 5 + Math.abs(Z.v - o.v) * .5 : 1 : dt * (e < 0 ? 34 : 12); }
+    P.step(Z, U, dt); if (Z.hit > .8) bad += 6 + Z.hit * 3; const o = Math.abs(Z.x) - EDGE; if (o > -.6) bad += dt * (o > 0 ? 30 : 10) * (1 + Math.max(0, o)); if (Math.abs(Z.psi) > 1.25) bad += dt * 60; if (bad > 90) break; } P.bad = bad;
+  const cap = lerpA(P.RV, Z.s) * Math.sqrt(PF.mu) * 1.12; // more than what comes next allows is worth less than nothing
+  return Z.s + Math.min(Z.v, cap) * 1.1 - Math.max(0, Z.v - cap) * 2.5 - Math.abs(Z.beta) * 5 - bad + nos * (9) - slid * (5); }; // sideways only when it clearly pays
+/* Thinking is spread out: a few glances a second for each car (o.rate), one at a time. Everything tried in one round of thought is judged
+   at the same moment te, so a new idea can be compared with the plan at any time, and is acted on at once when it is better. */
+P.pilot = (c, dt, o) => { const sk = clamp((o.f - .45) / .55, 0, 1); let l = c.pl || (c.pl = { m: .95, a: 0, b: 0, t: 1, sl: 99, n: 0, q: 0 });
+  c.pt = (c.pt || 0) + dt; c.te = (c.te || 0) - dt; c.pn = Math.min(1, (c.pn ?? Math.random()) + dt * o.rate * lerp(.55, 1, sk) * (c.woe > 2 || c.nn ? 1.5 : lerpA(P.RV, c.s + c.v * .8) > c.v * 1.2 && lerpA(P.RV, c.s + c.v * 1.8) > c.v * 1.2 && !c.drift ? .35 : 1)); /* hardly a thought on an open road, all of it when it looks like trouble */ c.et = (c.et || 0) - dt;
+  if (c.et < 0) { c.et = rnd(2, 5); l.g = lerp(.72, 1, Math.min(1, sk * 1.15)); c.mk = 1 + (1 - sk) * rnd(-.10, .02) + (Math.random() < o.err ? rnd(.12, .30) : 0); } // what it believes about the grip, for the next bend or two
+  if (c.pn >= 1 && !c.done) { c.pn--; const H = lerp(1.9, 2.9, sk), mk = c.mk, top = lerp(.74, 1.3, sk), n = c.pi = (c.pi || 0) + 1; l.n = c.burn ? 1 : 0; l.q = 0;
+    if (c.te < H - (o.span || .3) || c.lx !== c.lo) { c.te = H; c.lo = c.lx; c.bv = look(c, l, H, mk, c.pt) + .3; c.woe = P.bad; }
+    else { const q = { ...l }; q.t -= c.pt; if (q.sl < 99) q.sl -= c.pt; const can = o.nos && !c.burn && c.nos > .3 && c.v > 9, cq = c.bq >= 1 && !(c.bt > 0) && c.v > 7; let cost = 0, i = n % 5;
+      if (c.woe > 2 && n % 2) { if (n % 4 == 1) Object.assign(q, { m: clamp(l.m * rnd(.6, .95), .5, top), a: clamp(c.x, -3, 3) * rnd(0, 1), b: 0, t: 1, sl: 99 }); else Object.assign(q, { sl: rnd(0, .3), m: l.m * rnd(.8, 1) }); } // in trouble: slow down, or throw it sideways
+      else if (i == 3 && can) { q.n = 1; cost = c.nos * lerp(14, 3, ss(.6, 1, c.nos)); } // the fuller the bottle, the less there is to wait for
+      else if (i == 4 && cq) { q.q = 1; cost = c.bq > 1.7 ? 3 : 7; }
+      else if (i == 0) { q.sl = q.sl < 99 ? 99 : rnd(0, 1); q.m = clamp(l.m + rnd(-.05, .12), .7, top); }
+      else if (i == 1 || i == 3) { q.a = clamp(l.a + rnd(-2.5, 2.5), 1 - EDGE, EDGE - 1); q.b = clamp(l.b + rnd(-3, 3), 1 - EDGE, EDGE - 1); q.t = rnd(.3, 1.8); }
+      else { q.m = clamp(l.m + rnd(-.12, .10), .7, top); if (q.sl < 99) q.sl += rnd(-.2, .2); else if (Math.random() < .3) q.sl = rnd(0, .8); }
+      const w = look(c, q, c.te, mk, 0) - cost; if (w > c.bv) { c.bv = w; c.woe = P.bad; if (q.q) { c.bq -= 1; c.bt = .95; } if (q.n) c.burn = 1; q.q = 0; l = c.pl = q; c.pt = 0; } } }
   if (c.burn && (c.nos <= 0 || c.done)) c.burn = 0;
-  if (c.bq >= 1 && !(c.bt > 0) && !c.done && c.v > 18 && lerpA(P.RV, c.s + 60) > c.v + 6 && Math.random() < dt * (o.nos + .2)) { c.bq -= 1; c.bt = .95; }
-  return { st, br, gas: gas2, bo: 0, assist: c.err || c.drift || c.dt > 0 ? 0 : 1 }; };
+  const q = hands(c, l, c.pt, dt, {}); q.bo = 0; q.assist = 0; return q; };
 });
