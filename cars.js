@@ -44,6 +44,7 @@ G.perf = c => { if (c.perf) return c.perf; const top = c.top / 3.6, n = c.ng, t0
 /* How close ordinary driving gets to the best possible lap, car against car, in per cent more time than the R34 needs on a dry road: dry, rain, snow.
    Two kinds of simulated driver took every car round the circuits. Rivals are paced with it, so that no car is a lost cause and none a sure win. */
 const HARD = { r34: [0, 4.5, -1.5], r35: [0.4, 2.2, -3.7], a80: [1.2, 2.8, -3.4], fd: [0.9, 0.8, -4.7], evo: [-0.1, 3.5, -1.6], gc8: [0, 3.7, -1.9], ek9: [1.7, 0.9, -5.4], ae86: [0.1, 3.7, -0.3], e30: [0.4, 3.8, -2.1], p930: [0.6, 3.2, -3.2], gallardo: [0.3, 1.7, -4.5], veneno: [0, 1.4, -4.4] };
+G.tuneUp = (p, a, b = a) => a || b ? { ...p, cap: p.cap * (1 + .018 * a), drag: p.drag * (1 - .005 * a), mu: p.mu * (1 + .010 * b) } : p; // engine and tyre upgrade levels (0 to 6)
 G.hard = (p, wx) => Math.exp((HARD[p.c.id] || HARD.r34)[wx == 'rain' ? 1 : wx == 'snow' ? 2 : 0] / 100);
 // the same car, brought most of the way to another car's pace (rivals drive in the player's class)
 G.perfNear = (c, to, k) => { const a = G.perf(c), b = to; return { ...a, cap: lerp(a.cap, b.cap, k) * 1, drag: lerp(a.drag, b.drag, k), mu: lerp(a.mu, b.mu, k), tops: b.tops, c: b.c, top: lerp(a.top, b.top, k) }; };

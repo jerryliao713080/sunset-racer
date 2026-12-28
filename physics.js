@@ -120,4 +120,24 @@ P.step = (c, q, dt) => { const o = c.eq || c.spec, p = c.pf || G.perf(o), oDirt 
       if (c.psi * sd > 0) c.r = sd * Math.min(c.r * sd, q.st * sd < 0 ? -1.1 : -.22); } }
   c.stuck = !q.auto && (Math.hypot(c.u, c.w) < 2.5 && !q.br && (q.gas ?? 1) > .5 || Math.abs(c.psi) > 1.7) ? c.stuck + dt : 0;
   const f = 1 - Math.exp(-dt * 9); c.gx += (c.ax / g - c.gx) * f; c.gy += (c.ay / g - c.gy) * f; c.v = Math.hypot(c.u, c.w); };
+
+/* ---------- the rivals' driver ----------
+   A rival is a car like the player's: P.step moves it, from the same buttons a thumb presses (left, right, brake, throttle, nitro).
+   This decides what to press. Skill o.f is the share of its own car's grip it dares to use in a bend (1 = the limit); below that it
+   brakes earlier and turns in slower. It also reacts later (o.lag), and now and then it misjudges a bend and arrives too fast (o.err):
+   then it slides, runs wide or hits the wall, exactly as the player would. */
+P.pilot = (c, dt, o) => { const v = Math.max(c.v, 8), mu = c.pf.mu || 1, s1 = c.s + v * (.12 + o.lag);
+  c.et = (c.et || 0) - dt; if (c.et < 0) { c.et = 1.2 + Math.random() * 2.5; c.err = Math.random() < o.err ? .06 + Math.random() * .14 : 0; } // a bend taken too hot
+  let vt = Math.min(lerpA(P.RV, s1) * Math.sqrt(mu * o.f) * (1 + (c.err || 0)), c.hold || 1e9); if (c.done) vt = Math.min(vt, 34);
+  // steering: the wheel is pressed on and off so that, on average, it asks for the sideways pull that holds the chosen line
+  const vl = v * Math.sin(c.psi + c.beta), ar = 1.7 * (c.tx - c.x - vl * .28) - 2.4 * vl, ad = v * v * P.k(c.s + v * .30) + ar, am = P.MU * mu * P.gf(v, c.s) * (g + P.AERO * v * v), duty = clamp(ad / am, -1.5, 1.5);
+  c.acc = clamp((c.acc || 0) + duty * dt / .096, -1.5, 1.5); let st = c.acc > .5 ? 1 : c.acc < -.5 ? -1 : 0; c.acc -= st * dt / .096;
+  const qs = c.qs || (c.qs = []); qs.push([c.t0 = (c.t0 || 0) + dt, st]); while (qs.length > 1 && qs[1][0] <= c.t0 - o.lag) qs.shift(); st = qs[0][1]; // reaction time
+  // feet: brake when well over the pace, never while turning (brake with an arrow is a slide); otherwise throttle to the pace
+  let br = c.v > vt + 2.5 && (Math.abs(duty) < .35 || c.err) ? 1 : 0; if (br && !c.err) st = 0; /* a misjudged bend: braking late, still turning in, which unsettles the car as it would the player's */ const gas = br ? 0 : clamp((vt - c.v) * .45 + .55, 0, 1);
+  // nitro: one press runs the bottle dry, as for the player; only with a long enough way ahead
+  if (!c.burn && o.nos && !c.done && c.nos > .35 && c.v > 22 && lerpA(P.RV, c.s + 150) > c.v + 8 && Math.random() < dt * o.nos) c.burn = 1;
+  if (c.burn && (c.nos <= 0 || c.done)) c.burn = 0;
+  if (c.bq >= 1 && !(c.bt > 0) && !c.done && c.v > 18 && lerpA(P.RV, c.s + 60) > c.v + 6 && Math.random() < dt * (o.nos + .2)) { c.bq -= 1; c.bt = .95; }
+  return { st, br, gas, bo: 0, assist: c.err ? 0 : 1 }; };
 });
