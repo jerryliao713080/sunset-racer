@@ -23,6 +23,12 @@ P.gf = SN ? (u, s) => { const i = T.i(s), a = SN[i], b = WT[i]; return (1 - a - 
   for (let i = 0; i < n; i++) { const k = Math.abs(T.K[i]), bk = Math.sin(T.bank(k)); let v = 42; for (let q = 0; q < 4; q++) { const mu = P.MU * .90 * P.gf(v, i * T.ds), den = k - mu * (P.AERO + Math.min(T.KC[i], 0) * Math.min(1, .2 + k * 90)); v = (v + Math.min(MAX, den > 1e-4 ? Math.sqrt((mu * g + g * bk) / den) : MAX)) / 2; } C[i] = v; }
   V.set(C); for (let i = 2 * n - 1; i >= 0; i--) { const a = i % n, b = (a + 1) % n, v = V[b], dec = 11.5 * Math.min(1, P.MU / 1.9) * P.gf(v, a * T.ds) + P.MU * P.gf(v, a * T.ds) * .45 * P.AERO * v * v + P.DRAG * v * v + g * T.TY[a]; V[a] = Math.min(V[a], Math.sqrt(v * v + 2 * dec * T.ds)); } }
 P.plan = s => lerpA(P.PLAN, s);
+// Rivals have no tyre model, so they get a ceiling: the pace their own grip allows on the line they drive (close to the middle,
+// curvature smoothed over only a few metres), slowing in time for what comes next. Above it they would corner on rails.
+{ const n = T.n, C = P.RC = new Float32Array(n), V = P.RV = new Float32Array(n), W = Math.max(1, Math.round(5 / T.ds));
+  for (let i = 0; i < n; i++) { let k = 0; for (let j = -W; j <= W; j++) k += Math.abs(T.K[(i + j + n) % n]); k /= 2 * W + 1; const bk = Math.sin(T.bank(k)), U = v => { const mu = P.MU * P.gf(v, i * T.ds), den = k - mu * (P.AERO + Math.min(T.KC[i], 0) * Math.min(1, .2 + k * 90)); return (v + Math.min(92, den > 1e-4 ? Math.sqrt((mu * g + g * bk) / den) : 92)) / 2; }; C[i] = U(U(U(U(U(42))))); }
+  V.set(C); for (let i = 2 * n - 1; i >= 0; i--) { const a = i % n, v = V[(a + 1) % n]; V[a] = Math.min(V[a], Math.sqrt(v * v + 2 * (12.5 * Math.min(1, P.MU / 1.9) * P.gf(v, a * T.ds) + P.DRAG * v * v + g * T.TY[a]) * T.ds)); } }
+P.cap = (s, mu) => lerpA(P.RV, s) * Math.sqrt(mu || 1);
 // The brake helper has its own table: the pace the player's car can really carry, taking the bend a little wide-tight-wide
 // (curvature averaged over the few metres a driver uses to open it up), and the point where it has to start slowing for it.
 { const n = T.n, C = P.HC = new Float32Array(n), V = P.HV = new Float32Array(n), W = Math.round(13 / T.ds), gr = Math.min(1, P.MU / 1.9); P.HD = (u, s) => 12.5 * gr * P.gf(u, s);
