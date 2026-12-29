@@ -4,7 +4,7 @@
 G.makeStory = X => {
 const { S, $, cars, me, C, M, NC, keep, show, race, toMenu, go, toast, line, fmt, RC, calm, prof, snd, setCar, dif, goal, beep, prep } = X, TL = G.TALE, CH = TL.ch, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), Z = {};
 const UP = [[$t('引擎'), $t('馬力')], [$t('輪胎'), $t('抓地力')], [$t('氮氣'), $t('噴更久')]], MAXU = 6, cost = l => 1 + (l >> 1), prize = ev => ev.boss == null ? 1 : 2; // parts: what the next level takes (1 1 2 2 3 3) and what a win brings
-const FOE = [8, 0, 5, 2, 3, 4, 7], STR = [8, 7, 5, 4, 3, 2, 0]; // the final: which boss sits in car slot 1..7, and their order of strength
+const FOE = [8, 0, 5, 2, 3, 4, 7]; // the final: which boss sits in car slot 1..7, and their order of strength
 const FIN = CH.findIndex(q => q.final), SIDE = CH.findIndex(q => q.late), at = id => id == 'end' ? CH.length : CH.findIndex(q => q.id == id), idOf = c => c >= CH.length ? 'end' : CH[c].id;
 /* The record in memory counts chapters as they stand in script.js. Stored, it names them (w), so chapters may be added in between. Next to that it still carries the
    numbers that the first eight chapters had: records from before are read by them, and a page with an older version, left open somewhere, stays at the right place.
@@ -95,7 +95,7 @@ const play = async x => { const to = Array.isArray(x) ? x : null; if (!to || !xt
 // the final: the other seven cars are driven by people you have beaten
 Z.dress = async () => { undress(); if (!on || !cur || !chap().final) return; kept = []; const load = []; for (let i = 1; i < NC; i++) { const b = M.BL[FOE[i - 1]], sp = G.carById(b.car); kept[i] = { r: C.riv[i - 1], spec: cars[i].spec, name: cars[i].name, col: cars[i].col }; load.push(sp == cars[i].spec ? C.riv[i - 1] : C.rival(sp)); } const R = await Promise.all(load); for (let i = 1; i < NC; i++) { const b = M.BL[FOE[i - 1]], sp = G.carById(b.car); C.hide(i); C.riv[i - 1] = R[i - 1]; C.spec[i] = sp; Object.assign(cars[i], { spec: sp, name: b.n, col: b.col }); C.color(i, b.col); } };
 const undress = Z.undress = () => { if (!kept) return; for (let i = 1; i < NC; i++) { const k = kept[i]; C.hide(i); C.riv[i - 1] = k.r; C.spec[i] = k.spec; Object.assign(cars[i], { spec: k.spec, name: k.name, col: k.col }); C.color(i, RC[i - 1]); } kept = null; };
-Z.form = i => { const d = dif().gap; return (i - 1 - STR.indexOf(FOE[i - 1])) * d + (Math.random() - .5) * .036; }; const LIFE = { tf: 't', cp: 'c', rk: 'r' }, LN = { t: $t('車流'), c: $t('警察'), r: $t('落石') }, lifeT = e => [...(e.x || '') + (e.run == 'cop' ? 'c' : '')].map(k => '・' + LN[k]).join('');
+const LIFE = { tf: 't', cp: 'c', rk: 'r' }, LN = { t: $t('車流'), c: $t('警察'), r: $t('落石') }, lifeT = e => [...(e.x || '') + (e.run == 'cop' ? 'c' : '')].map(k => '・' + LN[k]).join('');
 Z.life = k => on && cur && LIFE[k] ? +(cur.x || '').includes(LIFE[k]) : null; Z.final = () => on && !!chap().final && !over();
 Z.tune = p => { if (!on) { me.nosK = 1; return p; } const [a, b, c] = y.up; me.nosK = 1 / (1 + .12 * c); return { ...p, cap: p.cap * (1 + .018 * a), drag: p.drag * (1 - .005 * a), mu: p.mu * (1 + .010 * b) }; };
 // a really bad crash costs one level of whatever is tuned furthest, once per race that still has to be won: losing on the way there does not strip the car
